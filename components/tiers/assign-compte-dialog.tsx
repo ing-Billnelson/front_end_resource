@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input"
 import { useTiersStore } from "@/lib/tiers/store"
 import { Tier, CompteBancaire } from "@/types/tiers"
-import { Plus, Building, CreditCard } from "lucide-react"
+import { Plus, Building, CreditCard, Wand2, Loader2 } from "lucide-react"
 
 const comptableSchema = z.object({
     accountingAccount: z.string().min(3, "Le numéro de compte doit avoir au moins 3 caractères").regex(/^[0-9]/, "Doit commencer par un chiffre (ex: 411001, 401002)"),
@@ -30,6 +30,7 @@ interface AssignCompteDialogProps {
 
 export function AssignCompteDialog({ tier, type, compact = false }: AssignCompteDialogProps) {
     const [open, setOpen] = useState(false)
+    const [isGenerating, setIsGenerating] = useState(false)
     const { updateTier } = useTiersStore()
 
     const comptableForm = useForm<z.infer<typeof comptableSchema>>({
@@ -45,6 +46,54 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
     const handleAssignComptable = async (values: z.infer<typeof comptableSchema>) => {
         await updateTier(tier.id, { accountingAccount: values.accountingAccount })
         setOpen(false)
+    }
+
+    const handleGenerateAccount = async () => {
+        try {
+            setIsGenerating(true)
+            const response = await fetch('http://10.179.122.11:8081/api/accounting/comptes/generate', {
+                method: 'POST',
+                headers: {
+                    'accept': '*/*',
+                    'Authorization': 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6W3siYXV0aG9yaXR5IjoiUk9MRV9VU0VSIn1dLCJzdWIiOiI5NDJmODA2OC0zNzAyLTQ1NTctODYyYy1mMzAyODVlNzk4MGIiLCJpYXQiOjE3NzI0NTE2NzcsImV4cCI6MTc3MjUzODA3N30.hrtBkkcCf7BdNYQ6PHCYSvP1k59d0HTLbKaeqSdavdw',
+                    'X-Organization-ID': '4e177ff2-89b8-4d24-926a-5763dfa1b19a',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: tier.name,
+                    type: tier.type.toUpperCase(),
+                    notes: tier.description || `Compte pour ${tier.name}`,
+                    externalId: tier.id
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Erreur de l'API comptabilité");
+            }
+
+            const textResponse = await response.text();
+            let generatedAccount = textResponse;
+            try {
+                const jsonResponse = JSON.parse(textResponse);
+                if (jsonResponse.code) generatedAccount = jsonResponse.code;
+                else if (jsonResponse.numeroCompte) generatedAccount = jsonResponse.numeroCompte;
+                else if (jsonResponse.accountNumber) generatedAccount = jsonResponse.accountNumber;
+            } catch (e) {
+                // If textResponse is just a string, it will be mapped correctly
+            }
+
+            // Remove any potential quotes returned as text from API
+            generatedAccount = generatedAccount.replace(/^"(.*)"$/, '$1');
+
+            // Save the generated account directly using the store method as requested
+            await updateTier(tier.id, { accountingAccount: generatedAccount });
+            setOpen(false);
+        } catch (error) {
+            console.error("Erreur de génération:", error);
+            alert("Impossible de générer le compte comptable automatiquement.");
+        } finally {
+            setIsGenerating(false);
+        }
     }
 
     const handleAssignBancaire = async (values: z.infer<typeof bancaireSchema>) => {
@@ -105,13 +154,24 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Numéro de Compte Comptable</FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    placeholder={`${suggestedAccount}001`}
-                                                    className="font-mono text-lg"
-                                                    {...field}
-                                                />
-                                            </FormControl>
+                                            <div className="flex gap-2">
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder={`${suggestedAccount}001`}
+                                                        className="font-mono text-lg"
+                                                        {...field}
+                                                    />
+                                                </FormControl>
+                                                <Button
+                                                    type="button"
+                                                    variant="secondary"
+                                                    onClick={handleGenerateAccount}
+                                                    disabled={isGenerating}
+                                                >
+                                                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4 mr-2" />}
+                                                    {isGenerating ? "" : "Générer"}
+                                                </Button>
+                                            </div>
                                             <FormMessage />
                                         </FormItem>
                                     )}

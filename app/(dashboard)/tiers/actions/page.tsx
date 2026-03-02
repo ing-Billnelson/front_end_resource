@@ -37,8 +37,10 @@ export default function ActionsPage() {
     const markDone = (tierId: string, actionId: string) => {
         const tier = tiers.find(t => t.id === tierId)
         if (!tier) return
-        const updatedActions = (tier.actions || []).map(a => a.id === actionId ? { ...a, status: 'DONE' as const, completedAt: new Date() } : a)
-        updateTier(tierId, { actions: updatedActions })
+        const updatedActions = (tier.actions || []).map(a =>
+            a.id === actionId ? { ...a, status: 'DONE' as const, completedAt: new Date() } : a
+        )
+        updateTier(tierId, { actions: updatedActions as any })
     }
 
     return (

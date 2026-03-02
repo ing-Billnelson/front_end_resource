@@ -41,8 +41,8 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
             createdAt: new Date(),
             updatedAt: new Date(),
         }
-        await addTier(newClient)
-        await deleteTier(prospect.id)
+        await addTier(newClient as any)
+        await deleteTier(prospect.id, prospect.type)
         setOpen(false)
         onConvert()
     }

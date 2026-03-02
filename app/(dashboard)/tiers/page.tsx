@@ -5,21 +5,22 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Users, Truck, Briefcase, UserPlus, CheckCircle2, ArrowRight, Calendar } from "lucide-react"
+import { Tier, TiersAction } from "@/types/tiers"
 
 export default function TiersDashboardPage() {
     const { tiers, openScheduler } = useTiersStore()
 
-    const recentTiers = [...tiers].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5)
+    const recentTiers = [...tiers].sort((a: Tier, b: Tier) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5)
 
-    const pendingActions = tiers.flatMap(t =>
-        (t.actions || []).filter(a => a.status === 'PENDING').map(a => ({ ...a, tierName: t.name, tierId: t.id }))
-    ).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 5)
+    const pendingActions = tiers.flatMap((t: Tier) =>
+        (t.actions || []).filter((a: TiersAction) => a.status === 'PENDING').map((a: TiersAction) => ({ ...a, tierName: t.name, tierId: t.id }))
+    ).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 5)
 
     const modules = [
-        { title: 'Clients', href: '/tiers/clients', icon: Users, color: 'bg-blue-600', description: `${tiers.filter(t => t.type === 'client').length} enregistrés` },
-        { title: 'Fournisseurs', href: '/tiers/fournisseurs', icon: Truck, color: 'bg-purple-600', description: `${tiers.filter(t => t.type === 'fournisseur').length} enregistrés` },
-        { title: 'Commerciaux', href: '/tiers/commerciaux', icon: Briefcase, color: 'bg-green-600', description: `${tiers.filter(t => t.type === 'commercial').length} enregistrés` },
-        { title: 'Prospects', href: '/tiers/prospects', icon: UserPlus, color: 'bg-orange-600', description: `${tiers.filter(t => t.type === 'prospect').length} enregistrés` },
+        { title: 'Clients', href: '/tiers/clients', icon: Users, color: 'bg-blue-600', description: `${tiers.filter((t: Tier) => t.type === 'client').length} enregistrés` },
+        { title: 'Fournisseurs', href: '/tiers/fournisseurs', icon: Truck, color: 'bg-purple-600', description: `${tiers.filter((t: Tier) => t.type === 'fournisseur').length} enregistrés` },
+        { title: 'Commerciaux', href: '/tiers/commerciaux', icon: Briefcase, color: 'bg-green-600', description: `${tiers.filter((t: Tier) => t.type === 'commercial').length} enregistrés` },
+        { title: 'Prospects', href: '/tiers/prospects', icon: UserPlus, color: 'bg-orange-600', description: `${tiers.filter((t: Tier) => t.type === 'prospect').length} enregistrés` },
     ]
 
     return (
@@ -30,7 +31,7 @@ export default function TiersDashboardPage() {
                     <p className="text-sm text-gray-500 mt-1">Gérez vos clients, fournisseurs, commerciaux et prospects</p>
                 </div>
                 <Button
-                    onClick={() => openScheduler()}
+                    onClick={() => openScheduler("")}
                     className="bg-blue-600 hover:bg-blue-700 text-white gap-2"
                 >
                     <Calendar className="h-4 w-4" />
@@ -76,8 +77,8 @@ export default function TiersDashboardPage() {
                         ) : recentTiers.map(tier => (
                             <div key={tier.id} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 transition-colors">
                                 <div className={`h-8 w-8 rounded-full flex items-center justify-center text-white text-sm font-semibold ${tier.type === 'client' ? 'bg-blue-500' :
-                                        tier.type === 'fournisseur' ? 'bg-purple-500' :
-                                            tier.type === 'commercial' ? 'bg-green-500' : 'bg-orange-500'
+                                    tier.type === 'fournisseur' ? 'bg-purple-500' :
+                                        tier.type === 'commercial' ? 'bg-green-500' : 'bg-orange-500'
                                     }`}>
                                     {tier.name.charAt(0)}
                                 </div>
@@ -103,7 +104,7 @@ export default function TiersDashboardPage() {
                     <div className="divide-y divide-gray-50">
                         {pendingActions.length === 0 ? (
                             <p className="text-sm text-gray-400 text-center py-8">Aucune action en attente</p>
-                        ) : pendingActions.map(action => (
+                        ) : pendingActions.map((action: any) => (
                             <div key={action.id} className="flex items-start gap-3 px-5 py-3 hover:bg-gray-50 transition-colors">
                                 <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
                                     <CheckCircle2 className="h-4 w-4 text-orange-600" />
