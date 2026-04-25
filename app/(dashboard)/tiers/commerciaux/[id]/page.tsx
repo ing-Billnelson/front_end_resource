@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -30,18 +30,36 @@ const commStatutConfig = {
 }
 
 const typeCommercialColors: Record<string, string> = {
-    INTERNE: 'bg-green-100 text-green-800',
-    EXTERNE: 'bg-blue-100 text-blue-800',
-    INDEPENDANT: 'bg-orange-100 text-orange-800',
+    INTERNAL: 'bg-green-100 text-green-800',
+    EXTERNAL: 'bg-blue-100 text-blue-800',
+    INDEPENDENT: 'bg-orange-100 text-orange-800',
+}
+
+const typeCommercialLabels: Record<string, string> = {
+    INTERNAL: 'Interne',
+    EXTERNAL: 'Externe',
+    INDEPENDENT: 'Indépendant',
 }
 
 export default function CommercialDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, openScheduler, updateTier } = useTiersStore()
+    const { tiers, isLoading, fetchTiers, openScheduler, updateTier } = useTiersStore()
     const [activeTab, setActiveTab] = useState<'commissions' | 'affaires' | 'paiements' | 'actions'>('commissions')
 
+    useEffect(() => {
+        if (tiers.length === 0 && !isLoading) fetchTiers()
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
     const commercial = tiers.find(t => t.id === params.id && t.type === 'commercial') as TiersCommercial | undefined
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center py-20">
+                <p className="text-muted-foreground text-sm">Chargement…</p>
+            </div>
+        )
+    }
 
     if (!commercial) {
         return (

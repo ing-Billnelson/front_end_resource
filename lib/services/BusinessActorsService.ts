@@ -1,62 +1,52 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
 import type { BusinessActor } from '../models/BusinessActor';
 import type { BusinessActorRequest } from '../models/BusinessActorRequest';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
+
 export class BusinessActorsService {
-    /**
-     * Obtenir son profil Business Actor
-     * Récupère les détails du profil Business Actor associé à l'utilisateur connecté.
-     * @returns BusinessActor Profil Business Actor
-     * @throws ApiError
-     */
+
+    /** GET /api/v1/actors/me — profil Business Actor de l'utilisateur connecté */
     public static getMyProfile(): CancelablePromise<BusinessActor> {
         return __request(OpenAPI, {
             method: 'GET',
-            url: '/actors/me',
-            errors: {
-                404: `Aucun profil Business Actor trouvé pour cet utilisateur`,
-            },
+            url: '/api/v1/actors/me',
+            errors: { 404: 'Aucun profil Business Actor trouvé' },
         });
     }
-    /**
-     * Mettre à jour son profil Business Actor
-     * @param requestBody
-     * @returns BusinessActor Profil mis à jour
-     * @throws ApiError
-     */
-    public static updateProfile(
-        requestBody: BusinessActorRequest,
-    ): CancelablePromise<BusinessActor> {
+
+    /** GET /api/v1/actors/{id} — Business Actor par UUID */
+    public static getById(id: string): CancelablePromise<BusinessActor> {
         return __request(OpenAPI, {
-            method: 'PUT',
-            url: '/actors/me',
-            body: requestBody,
-            mediaType: 'application/json',
+            method: 'GET',
+            url: '/api/v1/actors/{id}',
+            path: { id },
+            errors: { 404: 'Business Actor introuvable' },
         });
     }
-    /**
-     * Créer son profil Business Actor
-     * Étape d'onboarding où l'utilisateur (futur propriétaire) enregistre ses informations légales. Prérequis à la création d'organisation.
-     * @param requestBody
-     * @returns BusinessActor Profil Business Actor créé avec succès
-     * @throws ApiError
-     */
+
+    /** POST /api/v1/actors/onboarding — crée le profil Business Actor (étape onboarding) */
     public static onboardUser(
         requestBody: BusinessActorRequest,
     ): CancelablePromise<BusinessActor> {
         return __request(OpenAPI, {
             method: 'POST',
-            url: '/actors/onboarding',
+            url: '/api/v1/actors/onboarding',
             body: requestBody,
             mediaType: 'application/json',
-            errors: {
-                400: `Utilisateur déjà lié à un Business Actor`,
-            },
+            errors: { 409: 'Utilisateur déjà lié à un Business Actor' },
+        });
+    }
+
+    /** PUT /api/v1/actors/me — mise à jour partielle du profil (null = champ non modifié) */
+    public static updateProfile(
+        requestBody: Partial<BusinessActorRequest>,
+    ): CancelablePromise<BusinessActor> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/actors/me',
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
 }

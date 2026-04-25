@@ -55,13 +55,26 @@ export function Header() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel>Paramètres rapides</DropdownMenuLabel>
+            <DropdownMenuLabel>Paramètres</DropdownMenuLabel>
             <DropdownMenuItem asChild>
-              <Link href="/settings/company">Voir tous les paramètres</Link>
+              <Link href="/settings/company">Organisation</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/agencies">Agences &amp; Sites</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/business-actor">Mon Profil Pro</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Densité</DropdownMenuItem>
-            <DropdownMenuItem>Thème</DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/users">Employés</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/roles">Rôles &amp; Droits</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/audits">Journal d'audit</Link>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 

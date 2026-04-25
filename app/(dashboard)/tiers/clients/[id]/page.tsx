@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,8 @@ import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
+import { InvoicesTab } from "@/components/tiers/tabs/InvoicesTab"
+import { PaymentsTab } from "@/components/tiers/tabs/PaymentsTab"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -48,10 +50,22 @@ function SectionCard({ title, icon, children, actions }: { title: string; icon: 
 export default function ClientDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, openScheduler, updateTier } = useTiersStore()
+    const { tiers, isLoading, fetchTiers, openScheduler, updateTier } = useTiersStore()
     const [activeActionsTab, setActiveActionsTab] = useState<'actions' | 'factures' | 'produits' | 'bons_livraison' | 'devis' | 'paiements'>('actions')
 
+    useEffect(() => {
+        if (tiers.length === 0 && !isLoading) fetchTiers()
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
     const client = tiers.find(t => t.id === params.id && t.type === 'client') as TiersClient | undefined
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center py-20">
+                <p className="text-muted-foreground text-sm">Chargement…</p>
+            </div>
+        )
+    }
 
     if (!client) {
         return (
@@ -242,67 +256,8 @@ export default function ClientDetailPage() {
                                 <h2 className="font-semibold text-gray-800 text-sm flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-blue-600" /> Factures
                                 </h2>
-                                <Button size="sm" variant="outline" onClick={() => openScheduler(client.id)}>
-                                    <Calendar className="h-4 w-4 mr-1" /> Planifier Suivi
-                                </Button>
                             </div>
-                            {(!client.factures || client.factures.length === 0) ? (
-                                <div className="text-center py-10">
-                                    <FileText className="h-10 w-10 text-gray-200 mx-auto mb-3" />
-                                    <p className="text-sm text-gray-400">Aucune facture enregistrée</p>
-                                </div>
-                            ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-xs">
-                                        <thead className="bg-gray-50">
-                                            <tr>
-                                                {['N° Facture', 'Date', 'Montant TTC', 'Échéance', 'Statut', 'Suivi'].map(h => (
-                                                    <th key={h} className="px-4 py-3 text-left font-semibold text-gray-600">{h}</th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-50">
-                                            {client.factures.map(facture => {
-                                                const sConf = factureStatutConfig[facture.statut] || factureStatutConfig['brouillon']
-                                                return (
-                                                    <tr key={facture.id} className="hover:bg-gray-50">
-                                                        <td className="px-4 py-3 font-mono text-gray-700 font-medium">{facture.numero}</td>
-                                                        <td className="px-4 py-3 text-gray-600">{format(new Date(facture.date), 'dd/MM/yyyy')}</td>
-                                                        <td className="px-4 py-3 font-semibold text-gray-800">{facture.montantTTC.toLocaleString('fr-FR')} XAF</td>
-                                                        <td className="px-4 py-3 text-gray-600">
-                                                            {facture.echeance ? (
-                                                                <span className={new Date(facture.echeance) < new Date() && facture.statut !== 'payée' ? 'text-red-600 font-medium' : ''}>
-                                                                    {format(new Date(facture.echeance), 'dd/MM/yyyy')}
-                                                                </span>
-                                                            ) : '—'}
-                                                        </td>
-                                                        <td className="px-4 py-3">
-                                                            <Badge className={`${sConf.bg} ${sConf.color} text-[10px]`}>{sConf.label}</Badge>
-                                                        </td>
-                                                        <td className="px-4 py-3">
-                                                            {facture.actionSuivi ? (
-                                                                <div className="flex items-center gap-1">
-                                                                    <CheckCircle2 className="h-3 w-3 text-green-500" />
-                                                                    <span className="text-gray-500">Planifié</span>
-                                                                </div>
-                                                            ) : (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="ghost"
-                                                                    className="h-6 text-[11px] text-blue-600 hover:text-blue-700 px-2"
-                                                                    onClick={() => openScheduler(client.id)}
-                                                                >
-                                                                    <Calendar className="h-3 w-3 mr-1" /> Planifier
-                                                                </Button>
-                                                            )}
-                                                        </td>
-                                                    </tr>
-                                                )
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
+                            <InvoicesTab tierId={client.id} tierType="client" />
                         </div>
                     )}
 
@@ -399,38 +354,7 @@ export default function ClientDetailPage() {
                                     <Banknote className="h-4 w-4 text-green-600" /> Paiements Réalisés
                                 </h2>
                             </div>
-                            {(!client.paiements || client.paiements.length === 0) ? (
-                                <div className="text-center py-10">
-                                    <Banknote className="h-10 w-10 text-gray-200 mx-auto mb-3" />
-                                    <p className="text-sm text-gray-400">Aucun paiement enregistré</p>
-                                </div>
-                            ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-xs">
-                                        <thead className="bg-gray-50">
-                                            <tr>
-                                                {['Date', 'Mode', 'Journal', 'Réf Facture', 'Mémo', 'Montant'].map(h => (
-                                                    <th key={h} className="px-4 py-3 text-left font-semibold text-gray-600">{h}</th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-50">
-                                            {client.paiements.map((p: PaiementTiers) => (
-                                                <tr key={p.idPaiement} className="hover:bg-gray-50">
-                                                    <td className="px-4 py-3 text-gray-600 font-medium">{format(new Date(p.date), 'dd/MM/yyyy')}</td>
-                                                    <td className="px-4 py-3">
-                                                        <Badge variant="outline" className="text-[10px] bg-white">{p.modePaiement}</Badge>
-                                                    </td>
-                                                    <td className="px-4 py-3 text-gray-600">{p.journal}</td>
-                                                    <td className="px-4 py-3 font-mono text-gray-500">{p.idFacture || '-'}</td>
-                                                    <td className="px-4 py-3 text-gray-500 max-w-[150px] truncate" title={p.memo}>{p.memo || '-'}</td>
-                                                    <td className="px-4 py-3 font-semibold text-green-700">+{p.montant.toLocaleString('fr-FR')} XAF</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
+                            <PaymentsTab tierId={client.id} tierType="client" />
                         </div>
                     )}
 

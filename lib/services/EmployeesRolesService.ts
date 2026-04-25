@@ -1,109 +1,250 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
-import type { CreateEmployeeRequest } from '../models/CreateEmployeeRequest';
-import type { CreateRoleRequest } from '../models/CreateRoleRequest';
 import type { OrganizationMember } from '../models/OrganizationMember';
 import type { Role } from '../models/Role';
+import type { Permission } from '../models/Permission';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
+
+export type InviteEmployeeRequest = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    roleId: string;
+    agencyId?: string;
+    jobTitle?: string;
+    department?: string;
+    phoneNumber?: string;
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+};
+
+export type CreateEmployeeRequest = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    roleId?: string;
+    agencyId?: string;
+    permissionIds?: string[];
+    jobTitle?: string;
+    department?: string;
+    phoneNumber?: string;
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+};
+
+export type UpdateEmployeeRequest = {
+    roleId?: string;
+    agencyId?: string;
+    jobTitle?: string;
+    department?: string;
+    phoneNumber?: string;
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+};
+
+export type CreateRoleRequest = {
+    name: string;
+    description?: string;
+};
+
+export type PermissionAssignRequest = {
+    permissionIds: string[];
+};
+
 export class EmployeesRolesService {
-    /**
-     * Lister les employés
-     * Récupère la liste des employés de l'organisation courante. La visibilité dépend des droits de l'utilisateur (Owner/Admin voit tout, Manager voit son agence).
-     * @returns OrganizationMember OK
-     * @throws ApiError
-     */
+
+    // ── Membres ────────────────────────────────────────────────────────────────
+
+    /** GET /api/v1/employees */
     public static getEmployees(): CancelablePromise<Array<OrganizationMember>> {
         return __request(OpenAPI, {
             method: 'GET',
-            url: '/employees',
+            url: '/api/v1/employees',
         });
     }
-    /**
-     * Créer un nouvel employé
-     * Crée un nouveau compte utilisateur et l'ajoute comme membre à l'organisation. Nécessite des droits RH.
-     * @param requestBody
-     * @returns OrganizationMember Employé créé avec succès
-     * @throws ApiError
-     */
+
+    /** GET /api/v1/employees/active */
+    public static getActiveEmployees(): CancelablePromise<Array<OrganizationMember>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/active',
+        });
+    }
+
+    /** GET /api/v1/employees/by-agency/{agencyId} */
+    public static getByAgency(agencyId: string): CancelablePromise<Array<OrganizationMember>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/by-agency/{agencyId}',
+            path: { agencyId },
+        });
+    }
+
+    /** GET /api/v1/employees/{id} */
+    public static getEmployeeById(id: string): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/{id}',
+            path: { id },
+            errors: { 404: 'Membre introuvable' },
+        });
+    }
+
+    /** POST /api/v1/employees/invite — mot de passe auto-généré, email envoyé (201) */
+    public static inviteEmployee(
+        requestBody: InviteEmployeeRequest,
+    ): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/employees/invite',
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+
+    /** POST /api/v1/employees — création directe avec mot de passe (201) */
     public static createEmployee(
         requestBody: CreateEmployeeRequest,
     ): CancelablePromise<OrganizationMember> {
         return __request(OpenAPI, {
             method: 'POST',
-            url: '/employees',
+            url: '/api/v1/employees',
             body: requestBody,
             mediaType: 'application/json',
         });
     }
-    /**
-     * Lister tous les rôles
-     * Récupère la liste de tous les rôles disponibles dans le système.
-     * @returns Role OK
-     * @throws ApiError
-     */
+
+    /** PUT /api/v1/employees/{id} — mise à jour partielle */
+    public static updateEmployee(
+        id: string,
+        requestBody: UpdateEmployeeRequest,
+    ): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/employees/{id}',
+            path: { id },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+
+    /** PATCH /api/v1/employees/{id}/activate */
+    public static activateEmployee(id: string): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'PATCH',
+            url: '/api/v1/employees/{id}/activate',
+            path: { id },
+        });
+    }
+
+    /** PATCH /api/v1/employees/{id}/deactivate — désactive sans supprimer le compte */
+    public static deactivateEmployee(id: string): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'PATCH',
+            url: '/api/v1/employees/{id}/deactivate',
+            path: { id },
+        });
+    }
+
+    /** DELETE /api/v1/employees/{id} — supprime membre ET compte utilisateur (204) */
+    public static removeEmployee(id: string): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/employees/{id}',
+            path: { id },
+        });
+    }
+
+    /** POST /api/v1/employees/{id}/resend-invitation — regénère mdp + renvoi email (204) */
+    public static resendInvitation(id: string): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/employees/{id}/resend-invitation',
+            path: { id },
+        });
+    }
+
+    // ── Rôles ─────────────────────────────────────────────────────────────────
+
+    /** GET /api/v1/employees/roles */
     public static getRoles(): CancelablePromise<Array<Role>> {
         return __request(OpenAPI, {
             method: 'GET',
-            url: '/employees/roles',
+            url: '/api/v1/employees/roles',
         });
     }
-    /**
-     * Créer un nouveau rôle global
-     * Crée un nouveau rôle réutilisable. Seul le propriétaire de l'organisation peut le faire.
-     * @param requestBody
-     * @returns Role OK
-     * @throws ApiError
-     */
-    public static createRole(
-        requestBody: CreateRoleRequest,
-    ): CancelablePromise<Role> {
+
+    /** GET /api/v1/employees/roles/{roleId} */
+    public static getRoleById(roleId: string): CancelablePromise<Role> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/roles/{roleId}',
+            path: { roleId },
+            errors: { 404: 'Rôle introuvable' },
+        });
+    }
+
+    /** POST /api/v1/employees/roles — Owner uniquement (201) */
+    public static createRole(requestBody: CreateRoleRequest): CancelablePromise<Role> {
         return __request(OpenAPI, {
             method: 'POST',
-            url: '/employees/roles',
+            url: '/api/v1/employees/roles',
             body: requestBody,
             mediaType: 'application/json',
         });
     }
-    /**
-     * Obtenir un employé par son ID de membre
-     * @param id
-     * @returns OrganizationMember Détails de l'employé
-     * @throws ApiError
-     */
-    public static getEmployeeById(
-        id: string,
-    ): CancelablePromise<OrganizationMember> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/employees/{id}',
-            path: {
-                'id': id,
-            },
-            errors: {
-                404: `Employé non trouvé`,
-            },
-        });
-    }
-    /**
-     * Supprimer un employé
-     * Supprime le lien membre et le compte utilisateur associé. Nécessite des droits RH.
-     * @param id
-     * @returns any OK
-     * @throws ApiError
-     */
-    public static removeEmployee(
-        id: string,
-    ): CancelablePromise<any> {
+
+    /** DELETE /api/v1/employees/roles/{roleId} — Owner uniquement (204) */
+    public static deleteRole(roleId: string): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'DELETE',
-            url: '/employees/{id}',
-            path: {
-                'id': id,
-            },
+            url: '/api/v1/employees/roles/{roleId}',
+            path: { roleId },
+        });
+    }
+
+    // ── Permissions ────────────────────────────────────────────────────────────
+
+    /** GET /api/v1/employees/permissions — catalogue complet */
+    public static getAllPermissions(): CancelablePromise<Array<Permission>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/permissions',
+        });
+    }
+
+    /** GET /api/v1/employees/roles/{roleId}/permissions */
+    public static getPermissionsByRole(roleId: string): CancelablePromise<Array<Permission>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/roles/{roleId}/permissions',
+            path: { roleId },
+        });
+    }
+
+    /** PUT /api/v1/employees/roles/{roleId}/permissions — remplacement complet (Owner) */
+    public static replaceRolePermissions(
+        roleId: string,
+        requestBody: PermissionAssignRequest,
+    ): CancelablePromise<Role> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/employees/roles/{roleId}/permissions',
+            path: { roleId },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+
+    /** POST /api/v1/employees/roles/{roleId}/permissions — ajout sans retrait (Owner, 204) */
+    public static addRolePermissions(
+        roleId: string,
+        requestBody: PermissionAssignRequest,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/employees/roles/{roleId}/permissions',
+            path: { roleId },
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
 }

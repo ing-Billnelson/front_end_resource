@@ -10,14 +10,21 @@ import { TiersProspect, TiersClient } from "@/types/tiers"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { Progress } from "@/components/ui/progress"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 
 const potentielColors: Record<string, string> = {
-    FAIBLE: 'bg-gray-100 text-gray-800',
-    MOYEN: 'bg-yellow-100 text-yellow-800',
-    ELEVE: 'bg-orange-100 text-orange-800',
-    STRATEGIQUE: 'bg-red-100 text-red-800',
+    LOW: 'bg-gray-100 text-gray-800',
+    MEDIUM: 'bg-yellow-100 text-yellow-800',
+    HIGH: 'bg-orange-100 text-orange-800',
+    STRATEGIC: 'bg-red-100 text-red-800',
+}
+
+const potentielLabels: Record<string, string> = {
+    LOW: 'Faible',
+    MEDIUM: 'Moyen',
+    HIGH: 'Élevé',
+    STRATEGIC: 'Stratégique',
 }
 
 const statusConfig = {
@@ -36,7 +43,7 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
             type: 'client',
             id: crypto.randomUUID(),
             accountingAccount: undefined,
-            segment: 'ENTREPRISE',
+            segment: 'COMPANY',
             active: true,
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -89,8 +96,21 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
 export default function ProspectDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, openScheduler } = useTiersStore()
+    const { tiers, isLoading, fetchTiers, openScheduler } = useTiersStore()
+
+    useEffect(() => {
+        if (tiers.length === 0 && !isLoading) fetchTiers()
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
     const prospect = tiers.find(t => t.id === params.id && t.type === 'prospect') as TiersProspect | undefined
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center py-20">
+                <p className="text-muted-foreground text-sm">Chargement…</p>
+            </div>
+        )
+    }
 
     if (!prospect) {
         return (
@@ -123,7 +143,7 @@ export default function ProspectDetailPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-2xl font-bold text-gray-900">{prospect.name}</h1>
                             <Badge className="bg-orange-100 text-orange-800">Prospect</Badge>
-                            {prospect.potential && <Badge className={potentielColors[prospect.potential]}>{prospect.potential}</Badge>}
+                            {prospect.potential && <Badge className={potentielColors[prospect.potential] || 'bg-gray-100 text-gray-800'}>{potentielLabels[prospect.potential] || prospect.potential}</Badge>}
                         </div>
                         <p className="text-sm text-gray-500">{prospect.code} · {prospect.contact} · {prospect.city}</p>
                     </div>

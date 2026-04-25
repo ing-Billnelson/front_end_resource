@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: yowyob.comops.api.domain.service.organization.BusinessActorServiceTest$Create
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in yowyob.comops.api.domain.service.organization.BusinessActorServiceTest$Create

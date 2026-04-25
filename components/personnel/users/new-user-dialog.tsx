@@ -1,87 +1,298 @@
-"use client";
+"use client"
 
-import { useForm } from 'react-hook-form';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { User, Profile } from '@/types/personnel';
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import type { Role } from "@/lib/models/Role"
+import type { Agency } from "@/lib/models/Agency"
+import {
+    EmployeesRolesService,
+    type InviteEmployeeRequest,
+    type CreateEmployeeRequest,
+} from "@/lib/services/EmployeesRolesService"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Mail, UserPlus } from "lucide-react"
 
-interface NewUserDialogProps {
-    isOpen: boolean;
-    onClose: () => void;
-    profiles: Profile[];
-    onSubmit: (data: Omit<User, 'id' | 'creationDate'>) => void;
+interface Props {
+    isOpen: boolean
+    onClose: () => void
+    roles: Role[]
+    agencies: Agency[]
+    onSuccess: () => void
 }
 
-type NewUserFormData = Omit<User, 'id' | 'creationDate'> & { confirmPassword?: string };
+const baseSchema = z.object({
+    firstName: z.string().min(2, "Prénom requis"),
+    lastName: z.string().min(2, "Nom requis"),
+    email: z.string().email("Email invalide"),
+    roleId: z.string().min(1, "Rôle requis"),
+    agencyId: z.string().optional(),
+    jobTitle: z.string().optional(),
+    department: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACTOR', 'INTERN']).optional().or(z.literal("")),
+})
 
-export function NewUserDialog({ isOpen, onClose, profiles, onSubmit }: NewUserDialogProps) {
-    const form = useForm<NewUserFormData>({
-        defaultValues: {
-            code: '',
-            name: '',
-            title: '',
-            password: '',
-            confirmPassword: '',
-            profileId: '',
-        }
-    });
+const inviteSchema = baseSchema
+const directSchema = baseSchema.extend({
+    password: z.string().min(8, "8 caractères minimum"),
+    confirmPassword: z.string(),
+}).refine(d => d.password === d.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas",
+    path: ["confirmPassword"],
+})
 
-    const handleFormSubmit = (data: NewUserFormData) => {
-        if (data.password !== data.confirmPassword) {
-            form.setError("confirmPassword", {
-                type: "manual",
-                message: "Les mots de passe ne correspondent pas.",
-            });
-            return;
+type InviteForm = z.infer<typeof inviteSchema>
+type DirectForm = z.infer<typeof directSchema>
+
+const EMPLOYMENT_TYPES = [
+    { value: 'FULL_TIME', label: 'Temps plein' },
+    { value: 'PART_TIME', label: 'Temps partiel' },
+    { value: 'CONTRACTOR', label: 'Prestataire' },
+    { value: 'INTERN', label: 'Stagiaire' },
+]
+
+function SharedFields({ form, roles, agencies }: { form: any; roles: Role[]; agencies: Agency[] }) {
+    return (
+        <>
+            <div className="grid grid-cols-2 gap-3">
+                <FormField control={form.control} name="firstName" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Prénom <span className="text-red-500">*</span></FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="lastName" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nom <span className="text-red-500">*</span></FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </div>
+            <FormField control={form.control} name="email" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Email professionnel <span className="text-red-500">*</span></FormLabel>
+                    <FormControl><Input type="email" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <div className="grid grid-cols-2 gap-3">
+                <FormField control={form.control} name="roleId" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Rôle <span className="text-red-500">*</span></FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                {roles.map(r => (
+                                    <SelectItem key={r.id!} value={r.id!}>{r.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="agencyId" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Agence / Site</FormLabel>
+                        <Select
+                            onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
+                            value={field.value || "__none__"}
+                        >
+                            <FormControl><SelectTrigger><SelectValue placeholder="Aucune" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                <SelectItem value="__none__">Aucune</SelectItem>
+                                {agencies.map(a => (
+                                    <SelectItem key={a.id!} value={a.id!}>{a.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormItem>
+                )} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+                <FormField control={form.control} name="jobTitle" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Poste / Titre</FormLabel>
+                        <FormControl><Input placeholder="Ex: Comptable" {...field} /></FormControl>
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="department" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Département</FormLabel>
+                        <FormControl><Input placeholder="Ex: Finance" {...field} /></FormControl>
+                    </FormItem>
+                )} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+                <FormField control={form.control} name="phoneNumber" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Téléphone</FormLabel>
+                        <FormControl><Input placeholder="+237 6XX XXX XXX" {...field} /></FormControl>
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="employmentType" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Type de contrat</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                {EMPLOYMENT_TYPES.map(t => (
+                                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormItem>
+                )} />
+            </div>
+        </>
+    )
+}
+
+export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: Props) {
+    const [submitting, setSubmitting] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    const inviteForm = useForm<InviteForm>({
+        resolver: zodResolver(inviteSchema),
+        defaultValues: { firstName: "", lastName: "", email: "", roleId: "", agencyId: "", jobTitle: "", department: "", phoneNumber: "", employmentType: "" },
+    })
+
+    const directForm = useForm<DirectForm>({
+        resolver: zodResolver(directSchema),
+        defaultValues: { firstName: "", lastName: "", email: "", roleId: "", agencyId: "", jobTitle: "", department: "", phoneNumber: "", employmentType: "", password: "", confirmPassword: "" },
+    })
+
+    const handleInvite = async (values: InviteForm) => {
+        setSubmitting(true)
+        setError(null)
+        try {
+            const body: InviteEmployeeRequest = {
+                firstName: values.firstName,
+                lastName: values.lastName,
+                email: values.email,
+                roleId: values.roleId,
+                ...(values.agencyId && { agencyId: values.agencyId }),
+                ...(values.jobTitle && { jobTitle: values.jobTitle }),
+                ...(values.department && { department: values.department }),
+                ...(values.phoneNumber && { phoneNumber: values.phoneNumber }),
+                ...(values.employmentType && { employmentType: values.employmentType as InviteEmployeeRequest['employmentType'] }),
+            }
+            await EmployeesRolesService.inviteEmployee(body)
+            inviteForm.reset()
+            onSuccess()
+        } catch (e: any) {
+            setError(e?.message ?? "Erreur lors de l'invitation")
+        } finally {
+            setSubmitting(false)
         }
-        const { confirmPassword, ...userData } = data;
-        onSubmit(userData);
-    };
+    }
+
+    const handleDirect = async (values: DirectForm) => {
+        setSubmitting(true)
+        setError(null)
+        try {
+            const body: CreateEmployeeRequest = {
+                firstName: values.firstName,
+                lastName: values.lastName,
+                email: values.email,
+                password: values.password,
+                ...(values.roleId && { roleId: values.roleId }),
+                ...(values.agencyId && { agencyId: values.agencyId }),
+                ...(values.jobTitle && { jobTitle: values.jobTitle }),
+                ...(values.department && { department: values.department }),
+                ...(values.phoneNumber && { phoneNumber: values.phoneNumber }),
+                ...(values.employmentType && { employmentType: values.employmentType as CreateEmployeeRequest['employmentType'] }),
+            }
+            await EmployeesRolesService.createEmployee(body)
+            directForm.reset()
+            onSuccess()
+        } catch (e: any) {
+            setError(e?.message ?? "Erreur lors de la création")
+        } finally {
+            setSubmitting(false)
+        }
+    }
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px]">
+        <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose() }}>
+            <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Créer un nouvel utilisateur</DialogTitle>
+                    <DialogTitle>Ajouter un employé</DialogTitle>
                     <DialogDescription>
-                        Remplissez les informations ci-dessous et assignez un profil.
+                        Choisissez entre une invitation par email (recommandé) ou une création directe avec mot de passe.
                     </DialogDescription>
                 </DialogHeader>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4 py-2">
-                        <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem><FormLabel>Nom et prénom</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="code" render={({ field }) => (
-                            <FormItem><FormLabel>Code (identifiant)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="title" render={({ field }) => (
-                            <FormItem><FormLabel>Titre / Fonction</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                         <FormField control={form.control} name="profileId" render={({ field }) => (
-                            <FormItem><FormLabel>Profil</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Choisir un profil..."/></SelectTrigger></FormControl><SelectContent>
-                                    {profiles.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                </SelectContent></Select>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="password" render={({ field }) => (
-                            <FormItem><FormLabel>Mot de passe</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="confirmPassword" render={({ field }) => (
-                            <FormItem><FormLabel>Confirmer le mot de passe</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
-                            <Button type="submit">Créer l'utilisateur</Button>
-                        </DialogFooter>
-                    </form>
-                </Form>
+
+                <Tabs defaultValue="invite">
+                    <TabsList className="w-full">
+                        <TabsTrigger value="invite" className="flex-1">
+                            <Mail className="mr-2 h-4 w-4" /> Invitation par email
+                        </TabsTrigger>
+                        <TabsTrigger value="direct" className="flex-1">
+                            <UserPlus className="mr-2 h-4 w-4" /> Création directe
+                        </TabsTrigger>
+                    </TabsList>
+
+                    {/* INVITE TAB */}
+                    <TabsContent value="invite">
+                        <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 mb-4">
+                            Un email contenant les identifiants de connexion sera envoyé automatiquement à l'employé.
+                        </div>
+                        <Form {...inviteForm}>
+                            <form onSubmit={inviteForm.handleSubmit(handleInvite)} className="space-y-3">
+                                <SharedFields form={inviteForm} roles={roles} agencies={agencies} />
+                                {error && <p className="text-sm text-red-600">{error}</p>}
+                                <DialogFooter className="pt-2">
+                                    <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
+                                    <Button type="submit" disabled={submitting}>
+                                        {submitting ? "Envoi en cours..." : "Envoyer l'invitation"}
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        </Form>
+                    </TabsContent>
+
+                    {/* DIRECT CREATE TAB */}
+                    <TabsContent value="direct">
+                        <Form {...directForm}>
+                            <form onSubmit={directForm.handleSubmit(handleDirect)} className="space-y-3">
+                                <SharedFields form={directForm} roles={roles} agencies={agencies} />
+                                <div className="grid grid-cols-2 gap-3 pt-1 border-t">
+                                    <FormField control={directForm.control} name="password" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Mot de passe <span className="text-red-500">*</span></FormLabel>
+                                            <FormControl><Input type="password" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={directForm.control} name="confirmPassword" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Confirmer</FormLabel>
+                                            <FormControl><Input type="password" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                {error && <p className="text-sm text-red-600">{error}</p>}
+                                <DialogFooter className="pt-2">
+                                    <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
+                                    <Button type="submit" disabled={submitting}>
+                                        {submitting ? "Création..." : "Créer l'employé"}
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        </Form>
+                    </TabsContent>
+                </Tabs>
             </DialogContent>
         </Dialog>
-    );
+    )
 }

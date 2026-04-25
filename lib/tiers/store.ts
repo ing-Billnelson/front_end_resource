@@ -4,9 +4,50 @@ import { CustomerManagementService } from "@/lib/services/CustomerManagementServ
 import { SupplierManagementService } from "@/lib/services/SupplierManagementService"
 import { SalesAgentManagementService } from "@/lib/services/SalesAgentManagementService"
 import { ProspectManagementService } from "@/lib/services/ProspectManagementService"
+import { getStoredToken } from "@/lib/stores/auth.store"
+import { resolveOrganizationId } from "@/lib/auth/resolve-org"
+import { ACCOUNTING_API_URL } from "@/lib/api"
 
-// Assume a generic tenant/organization ID to pass for standard requests if not from context
-const DEFAULT_TENANT_ID = "4e177ff2-89b8-4d24-926a-5763dfa1b19a"
+const ACCOUNTING_API = `${ACCOUNTING_API_URL}/accounting/comptes/generate`
+
+/**
+ * Calls the external accounting service to auto-generate an account number for a newly created tier.
+ * Returns the generated code, or null if the service is unavailable.
+ */
+async function generateAccountingCode(
+    tierId: string,
+    tierName: string,
+    tierType: string,
+): Promise<string | null> {
+    try {
+        const token = getStoredToken()
+        const orgId = await resolveOrganizationId()
+        const res = await fetch(ACCOUNTING_API, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token ?? ''}`,
+                'X-Organization-ID': orgId ?? '',
+            },
+            body: JSON.stringify({
+                name: tierName,
+                type: tierType.toUpperCase(),
+                notes: `Compte généré automatiquement pour ${tierName}`,
+                externalId: tierId,
+            }),
+        })
+        if (!res.ok) return null
+        const text = await res.text()
+        try {
+            const json = JSON.parse(text)
+            return json.code ?? json.numeroCompte ?? json.accountNumber ?? null
+        } catch {
+            return text.replace(/^"|"$/g, '') || null
+        }
+    } catch {
+        return null
+    }
+}
 
 interface TiersStore {
     tiers: Tier[]
@@ -46,13 +87,16 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
     closeScheduler: () => set({ isSchedulerOpen: false, schedulerTierId: null }),
 
     fetchTiers: async () => {
+        const tenantId = await resolveOrganizationId()
+        if (!tenantId) return
+
         set({ isLoading: true })
         try {
             const [customers, suppliers, agents, prospects] = await Promise.all([
-                CustomerManagementService.getAllCustomers(DEFAULT_TENANT_ID).catch(() => []),
-                SupplierManagementService.getAllSuppliers(DEFAULT_TENANT_ID).catch(() => []),
-                SalesAgentManagementService.getAllAgents(DEFAULT_TENANT_ID).catch(() => []),
-                ProspectManagementService.getAllProspects(DEFAULT_TENANT_ID).catch(() => [])
+                CustomerManagementService.getAllCustomers(tenantId).catch(() => []),
+                SupplierManagementService.getAllSuppliers(tenantId).catch(() => []),
+                SalesAgentManagementService.getAllAgents(tenantId).catch(() => []),
+                ProspectManagementService.getAllProspects(tenantId).catch(() => [])
             ])
 
             const mappedCustomers = customers.map(c => ({
@@ -100,34 +144,78 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
     },
 
     addTier: async (tierData) => {
+        const tenantId = await resolveOrganizationId()
+        if (!tenantId) throw new Error("Aucune organisation active. Veuillez vous connecter ou créer une organisation.")
         try {
             let backendCreated;
 
-            // Map common fields properly if needed
-            const requestBody = {
-                ...tierData,
-                name: tierData.name
-            } as any;
+            // Strip server-assigned / frontend-only fields before sending to the backend
+            const {
+                type: _tierCategory,
+                id: _id, createdAt: _createdAt, updatedAt: _updatedAt, tenantId: _tenantId,
+                pays, complement, typeEntreprise,
+                categoriesVente, modesPaiementClient,
+                ...tierRest
+            } = tierData as any
+
+            const rawBody: Record<string, any> = {
+                ...tierRest,
+                ...(typeEntreprise && { type: typeEntreprise }),
+                ...(pays && { country: pays }),
+                ...(complement && { addressComplement: complement }),
+                // Map sale category checkboxes to backend boolean flags (client only)
+                ...(categoriesVente && {
+                    retailSale: (categoriesVente as string[]).includes('DETAIL'),
+                    semiWholesale: (categoriesVente as string[]).includes('DEMI_GROS'),
+                    wholesale: (categoriesVente as string[]).includes('GROS'),
+                    superWholesale: (categoriesVente as string[]).includes('SUPER_GROS'),
+                }),
+            }
+            // Spring Boot rejects empty strings on enum/numeric fields — strip them out
+            const requestBody = Object.fromEntries(
+                Object.entries(rawBody).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+            )
 
             if (tierData.type === 'client') {
-                backendCreated = await CustomerManagementService.createCustomer(DEFAULT_TENANT_ID, requestBody)
+                backendCreated = await CustomerManagementService.createCustomer(tenantId, requestBody)
             } else if (tierData.type === 'fournisseur') {
-                backendCreated = await SupplierManagementService.createSupplier(DEFAULT_TENANT_ID, requestBody)
+                backendCreated = await SupplierManagementService.createSupplier(tenantId, requestBody)
             } else if (tierData.type === 'commercial') {
-                backendCreated = await SalesAgentManagementService.createAgent(DEFAULT_TENANT_ID, requestBody)
+                backendCreated = await SalesAgentManagementService.createAgent(tenantId, requestBody)
             } else if (tierData.type === 'prospect') {
-                backendCreated = await ProspectManagementService.createProspect(DEFAULT_TENANT_ID, requestBody)
+                backendCreated = await ProspectManagementService.createProspect(tenantId, requestBody)
             }
+
+            const tierId = backendCreated?.id || crypto.randomUUID()
 
             const newTier = {
                 ...backendCreated,
                 ...tierData,
-                id: backendCreated?.id || crypto.randomUUID(),
+                id: tierId,
                 createdAt: backendCreated?.createdAt ? new Date(backendCreated.createdAt) : new Date(),
                 updatedAt: backendCreated?.updatedAt ? new Date(backendCreated.updatedAt) : new Date(),
             } as Tier
 
             set((state) => ({ tiers: [...state.tiers, newTier] }))
+
+            // Auto-generate accounting code (best-effort — does not block tier creation)
+            const accountCode = await generateAccountingCode(tierId, tierData.name, tierData.type)
+            if (accountCode) {
+                if (tierData.type === 'client') {
+                    await CustomerManagementService.defineAccountingAccount3(tierId, accountCode).catch(() => null)
+                } else if (tierData.type === 'fournisseur') {
+                    await SupplierManagementService.defineAccountingAccount(tierId, accountCode).catch(() => null)
+                } else if (tierData.type === 'commercial') {
+                    await SalesAgentManagementService.defineAccountingAccount1(tierId, accountCode).catch(() => null)
+                } else if (tierData.type === 'prospect') {
+                    await ProspectManagementService.defineAccountingAccount2(tierId, accountCode).catch(() => null)
+                }
+                set((state) => ({
+                    tiers: state.tiers.map(t =>
+                        t.id === tierId ? { ...t, accountingAccount: accountCode } as Tier : t
+                    )
+                }))
+            }
         } catch (error) {
             console.error("Error adding tier:", error)
             throw error;
@@ -153,15 +241,18 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
                     await ProspectManagementService.defineAccountingAccount2(id, updates.accountingAccount)
                 }
             } else {
-                // For full updates
+                // Strip empty strings so Spring Boot enum fields don't reject the request
+                const cleanUpdates = Object.fromEntries(
+                    Object.entries(updates).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+                )
                 if (existingTier.type === 'client') {
-                    await CustomerManagementService.updateCustomer(id, updates as any)
+                    await CustomerManagementService.updateCustomer(id, cleanUpdates as any)
                 } else if (existingTier.type === 'fournisseur') {
-                    await SupplierManagementService.updateSupplier(id, updates as any)
+                    await SupplierManagementService.updateSupplier(id, cleanUpdates as any)
                 } else if (existingTier.type === 'commercial') {
-                    await SalesAgentManagementService.updateAgent(id, updates as any)
+                    await SalesAgentManagementService.updateAgent(id, cleanUpdates as any)
                 } else if (existingTier.type === 'prospect') {
-                    await ProspectManagementService.updateProspect(id, updates as any)
+                    await ProspectManagementService.updateProspect(id, cleanUpdates as any)
                 }
             }
 

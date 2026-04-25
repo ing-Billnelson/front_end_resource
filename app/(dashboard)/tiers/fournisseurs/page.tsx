@@ -1,16 +1,19 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { TiersDataTable } from "@/components/tiers/ui/data-table"
 import { CreateTierDialog } from "@/components/tiers/forms/create-tier-dialog"
 import { TiersFournisseur } from "@/types/tiers"
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, ArrowUpDown, Eye, Ban, CheckCircle, Calendar } from "lucide-react"
+import { MoreHorizontal, ArrowUpDown, Eye, Ban, CheckCircle, Calendar, X, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { exportFournisseursCsv } from "@/lib/tiers/export-csv"
 
 function FournisseurActionCell({ f }: { f: TiersFournisseur }) {
     const { updateTier, openScheduler } = useTiersStore()
@@ -65,24 +68,80 @@ const columns: ColumnDef<TiersFournisseur>[] = [
     { accessorKey: "email", header: "Email" },
     { accessorKey: "phoneNumber", header: "Téléphone" },
     { accessorKey: "city", header: "Ville" },
-    { accessorKey: "familleFournisseur", header: "Famille" },
+    { accessorKey: "paymentMode", header: "Mode de paiement" },
     { id: "actions", cell: ({ row }) => <FournisseurActionCell f={row.original} /> },
 ]
 
+const PAYMENT_MODES = [
+    { value: 'TRANSFER', label: 'Virement' },
+    { value: 'CHECK', label: 'Chèque' },
+    { value: 'CASH', label: 'Espèces' },
+    { value: 'MOBILE_MONEY', label: 'Mobile Money' },
+]
+
 export default function FournisseursPage() {
-    const { tiers } = useTiersStore()
-    const fournisseurs = tiers.filter((t): t is TiersFournisseur => t.type === 'fournisseur')
+    const { tiers, isLoading, fetchTiers } = useTiersStore()
+    const [statusFilter, setStatusFilter] = useState<string>('all')
+    const [paymentFilter, setPaymentFilter] = useState<string>('all')
+
+    useEffect(() => {
+        if (tiers.length === 0 && !isLoading) fetchTiers()
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+    const allFournisseurs = tiers.filter((t): t is TiersFournisseur => t.type === 'fournisseur')
+    const fournisseurs = allFournisseurs.filter(f => {
+        if (statusFilter !== 'all' && String(f.active) !== statusFilter) return false
+        if (paymentFilter !== 'all' && f.paymentMode !== paymentFilter) return false
+        return true
+    })
+
+    const hasFilters = statusFilter !== 'all' || paymentFilter !== 'all'
+
+    const toolbar = (
+        <>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-9 w-36 text-sm">
+                    <SelectValue placeholder="Statut" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Tous les statuts</SelectItem>
+                    <SelectItem value="true">Actif</SelectItem>
+                    <SelectItem value="false">Inactif</SelectItem>
+                </SelectContent>
+            </Select>
+            <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                <SelectTrigger className="h-9 w-44 text-sm">
+                    <SelectValue placeholder="Mode de paiement" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Tous modes</SelectItem>
+                    {PAYMENT_MODES.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                </SelectContent>
+            </Select>
+            {hasFilters && (
+                <Button variant="ghost" size="sm" className="h-9 text-gray-500"
+                    onClick={() => { setStatusFilter('all'); setPaymentFilter('all') }}>
+                    <X className="h-3.5 w-3.5 mr-1" /> Effacer
+                </Button>
+            )}
+        </>
+    )
 
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight text-gray-900">Fournisseurs</h2>
-                    <p className="text-sm text-gray-500">Gérez votre base de fournisseurs.</p>
+                    <p className="text-sm text-gray-500">{allFournisseurs.length} fournisseur{allFournisseurs.length !== 1 ? 's' : ''} au total</p>
                 </div>
-                <CreateTierDialog type="fournisseur" label="Nouveau Fournisseur" />
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => exportFournisseursCsv(fournisseurs)} disabled={fournisseurs.length === 0}>
+                        <Download className="h-4 w-4 mr-1" /> Exporter
+                    </Button>
+                    <CreateTierDialog type="fournisseur" label="Nouveau Fournisseur" />
+                </div>
             </div>
-            <TiersDataTable columns={columns} data={fournisseurs} searchKey="name" searchPlaceholder="Rechercher par nom..." />
+            <TiersDataTable columns={columns} data={fournisseurs} searchKey="name" searchPlaceholder="Rechercher par nom..." toolbar={toolbar} />
         </div>
     )
 }

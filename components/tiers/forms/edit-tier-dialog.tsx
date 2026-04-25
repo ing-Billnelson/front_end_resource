@@ -4,10 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Edit2 } from "lucide-react"
 import { TiersDraggableDialog } from "@/components/tiers/ui/draggable-dialog"
-import {
-    Tier, TierType, ModePaiementClient, CategorieTransaction,
-    LABEL_MODE_PAIEMENT, LABEL_CATEGORIE_TRANSACTION
-} from "@/types/tiers"
+import { Tier, TierType, CategorieTransaction, LABEL_CATEGORIE_TRANSACTION } from "@/types/tiers"
 import { useTiersStore } from "@/lib/tiers/store"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -25,66 +22,87 @@ interface EditTierDialogProps {
     compact?: boolean
 }
 
-const MODES_PAIEMENT: ModePaiementClient[] = ['CHEQUE', 'PAR_COMPTE', 'CREDIT', 'ESPECES', 'VIREMENT']
-const CATEGORIES_TRANSACTION: CategorieTransaction[] = ['DETAIL', 'DEMI_GROS', 'GROS', 'SUPER_GROS']
+const CATEGORIES_VENTE: CategorieTransaction[] = ['DETAIL', 'DEMI_GROS', 'GROS', 'SUPER_GROS']
+
+const CAMEROONIAN_CITIES = [
+    'Yaoundé', 'Douala', 'Bafoussam', 'Bamenda', 'Garoua', 'Maroua',
+    'Ngaoundéré', 'Bertoua', 'Ebolowa', 'Buea', 'Limbé', 'Kumba',
+    'Nkongsamba', 'Edéa', 'Kribi',
+]
+
+const COUNTRIES = [
+    { value: 'Cameroun', label: 'Cameroun' },
+    { value: 'Nigéria', label: 'Nigéria' },
+    { value: 'Tchad', label: 'Tchad' },
+    { value: 'République Centrafricaine', label: 'République Centrafricaine' },
+    { value: 'Congo', label: 'Congo' },
+    { value: 'Gabon', label: 'Gabon' },
+    { value: "Guinée Équatoriale", label: "Guinée Équatoriale" },
+    { value: "Côte d'Ivoire", label: "Côte d'Ivoire" },
+    { value: 'Sénégal', label: 'Sénégal' },
+    { value: 'France', label: 'France' },
+]
 
 const editSchema = z.object({
     name: z.string().min(2, "Le nom est requis"),
     shortName: z.string().optional(),
     code: z.string().optional(),
-    typeEntreprise: z.enum(['PARTICULIER', 'ENTREPRISE', 'REVENDEUR']).optional().or(z.literal("")),
+    typeEntreprise: z.enum(['INDIVIDUAL', 'COMPANY', 'RESELLER']).optional().or(z.literal("")),
     formeJuridique: z.string().optional(),
-    businessSector: z.enum(['IT', 'FINANCE', 'SANTE', 'INDUSTRIE', 'COMMERCE']).optional().or(z.literal("")),
-    companySize: z.enum(['MICRO', 'PME', 'ETI', 'GE']).optional().or(z.literal("")),
-    dateCreation: z.string().optional(),
+    businessSector: z.enum(['IT', 'FINANCE', 'HEALTH', 'INDUSTRY', 'COMMERCE']).optional().or(z.literal("")),
+    companySize: z.enum(['MICRO', 'SME', 'ETI', 'LARGE']).optional().or(z.literal("")),
     description: z.string().optional(),
     email: z.string().email("Email invalide").optional().or(z.literal("")),
     phoneNumber: z.string().optional(),
     fax: z.string().optional(),
     website: z.string().optional(),
     address: z.string().optional(),
-    complement: z.string().optional(),
+    addressComplement: z.string().optional(),
     postalCode: z.string().optional(),
     city: z.string().optional(),
-    pays: z.enum(['CMR', 'CG', 'TC', 'GB', 'CI']).optional().or(z.literal("")),
-    preferredChannel: z.enum(['EMAIL', 'PHONE', 'COURRIER', 'IN_PERSON']).optional().or(z.literal("")),
+    country: z.string().optional(),
+    preferredChannel: z.enum(['EMAIL', 'PHONE', 'MAIL', 'IN_PERSON']).optional().or(z.literal("")),
     tradeRegistryNumber: z.string().optional(),
     taxNumber: z.string().optional(),
     nui: z.string().optional(),
     siret: z.string().optional(),
+    vatNumber: z.string().optional(),
     // Client
-    segment: z.enum(['PARTICULIER', 'ENTREPRISE', 'REVENDEUR']).optional().or(z.literal("")),
-    familleClient: z.string().optional(),
+    segment: z.enum(['INDIVIDUAL', 'COMPANY', 'RESELLER']).optional().or(z.literal("")),
+    ohadaType: z.enum(['ORDINARY', 'STATE', 'GROUP', 'DOUBTFUL', 'MISC']).optional().or(z.literal("")),
+    acquisitionChannel: z.enum(['WEB', 'NETWORK', 'RECOMMENDATION', 'PROSPECT_CONVERSION']).optional().or(z.literal("")),
     creditLimit: z.number().optional(),
-    acquisitionChannel: z.enum(['WEB', 'RESEAU', 'RECOMMANDATION']).optional().or(z.literal("")),
     vatSubject: z.boolean().optional(),
-    modesPaiementClient: z.array(z.string()).optional(),
     categoriesVente: z.array(z.string()).optional(),
+    notes: z.string().optional(),
     // Fournisseur
-    familleFournisseur: z.string().optional(),
+    paymentMode: z.enum(['TRANSFER', 'CHECK', 'CASH', 'MOBILE_MONEY']).optional().or(z.literal("")),
+    mainProductType: z.string().optional(),
     deliveryLeadTime: z.string().optional(),
     conditionsPaiement: z.string().optional(),
     certification: z.string().optional(),
-    modesPaiementFournisseur: z.array(z.string()).optional(),
-    categoriesAchat: z.array(z.string()).optional(),
     // Commercial
-    agentType: z.enum(['INTERNE', 'EXTERNE', 'INDEPENDANT']).optional().or(z.literal("")),
+    agentType: z.enum(['INTERNAL', 'EXTERNAL', 'INDEPENDENT']).optional().or(z.literal("")),
     commission: z.number().optional(),
     matricule: z.string().optional(),
+    coveredZones: z.string().optional(),
+    specializations: z.string().optional(),
+    contractStartDate: z.string().optional(),
+    contractEndDate: z.string().optional(),
     // Prospect
-    source: z.enum(['SITE_WEB', 'RESEAU_SOCIAL', 'SALON', 'RECOMMANDATION']).optional().or(z.literal("")),
-    potential: z.enum(['FAIBLE', 'MOYEN', 'ELEVE', 'STRATEGIQUE']).optional().or(z.literal("")),
+    source: z.enum(['WEBSITE', 'SOCIAL_NETWORK', 'EVENT', 'RECOMMENDATION']).optional().or(z.literal("")),
+    potential: z.enum(['LOW', 'MEDIUM', 'HIGH', 'STRATEGIC']).optional().or(z.literal("")),
     probability: z.number().optional(),
-    notes: z.string().optional(),
+    conversionDate: z.string().optional(),
 })
 
 type EditFormValues = z.infer<typeof editSchema>
 
-const typeLabels: Record<TierType, string> = {
-    client: 'Client',
-    fournisseur: 'Fournisseur',
-    commercial: 'Commercial',
-    prospect: 'Prospect',
+const typeTabLabel: Record<TierType, string> = {
+    client: 'Profil Client',
+    fournisseur: 'Profil Fourn.',
+    commercial: 'Profil Comm.',
+    prospect: 'Profil Prospect',
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -106,77 +124,73 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
             name: tier.name || "",
             shortName: tier.shortName || "",
             code: tier.code || "",
+            typeEntreprise: (tier as any).typeEntreprise || "",
             formeJuridique: (tier as any).formeJuridique || "",
+            businessSector: (tier.businessSector as any) || "",
+            companySize: (tier.companySize as any) || "",
             description: tier.description || "",
             email: tier.email || "",
             phoneNumber: tier.phoneNumber || "",
             fax: (tier as any).fax || "",
             website: tier.website || "",
             address: tier.address || "",
-            complement: tier.complement || "",
+            addressComplement: (tier as any).complement || (tier as any).addressComplement || "",
             postalCode: tier.postalCode || "",
             city: tier.city || "",
+            country: (tier as any).pays || (tier as any).country || "",
+            preferredChannel: (tier.preferredChannel as any) || "",
             tradeRegistryNumber: tier.tradeRegistryNumber || "",
             taxNumber: tier.taxNumber || "",
             nui: tier.nui || "",
             siret: (tier as any).siret || "",
+            vatNumber: (tier as any).vatNumber || "",
+            notes: (tier as any).notes || "",
             // Client-specific
-            ...(clientData && {
-                segment: clientData.segment,
-                familleClient: clientData.familleClient || "",
-                creditLimit: clientData.creditLimit,
-                vatSubject: clientData.vatSubject || false,
-                modesPaiementClient: clientData.modesPaiementClient || [],
-                categoriesVente: clientData.categoriesVente || [],
-                notes: clientData.notes || "",
-            }),
+            segment: clientData ? (clientData.segment || "") : "",
+            ohadaType: clientData ? ((clientData as any).ohadaType || "") : "",
+            acquisitionChannel: clientData ? (clientData.acquisitionChannel || "") : "",
+            creditLimit: clientData?.creditLimit,
+            vatSubject: clientData?.vatSubject || false,
+            categoriesVente: clientData?.categoriesVente || [],
             // Fournisseur-specific
-            ...(fournisseurData && {
-                familleFournisseur: fournisseurData.familleFournisseur || "",
-                deliveryLeadTime: fournisseurData.deliveryLeadTime || "",
-                conditionsPaiement: fournisseurData.conditionsPaiement || "",
-                certification: fournisseurData.certification || "",
-                modesPaiementFournisseur: fournisseurData.modesPaiementFournisseur || [],
-                categoriesAchat: fournisseurData.categoriesAchat || [],
-                notes: fournisseurData.notes || "",
-            }),
+            paymentMode: fournisseurData ? (fournisseurData.paymentMode || "") : "",
+            mainProductType: fournisseurData ? (fournisseurData.mainProductType || "") : "",
+            deliveryLeadTime: fournisseurData ? (fournisseurData.deliveryLeadTime || "") : "",
+            conditionsPaiement: fournisseurData ? ((fournisseurData as any).conditionsPaiement || "") : "",
+            certification: fournisseurData ? (fournisseurData.certification || "") : "",
             // Commercial-specific
-            ...(commercialData && {
-                matricule: commercialData.matricule || "",
-                commission: commercialData.commission,
-            }),
+            agentType: commercialData ? (commercialData.agentType || "") : "",
+            matricule: commercialData ? (commercialData.matricule || "") : "",
+            commission: commercialData?.commission,
+            coveredZones: commercialData ? (commercialData.coveredZones || "") : "",
+            specializations: commercialData ? (commercialData.specializations || "") : "",
+            contractStartDate: commercialData?.contractStartDate
+                ? new Date(commercialData.contractStartDate as any).toISOString().split('T')[0]
+                : "",
+            contractEndDate: commercialData?.contractEndDate
+                ? new Date(commercialData.contractEndDate as any).toISOString().split('T')[0]
+                : "",
             // Prospect-specific
-            ...(prospectData && {
-                probability: prospectData.probability,
-                notes: prospectData.notes || "",
-            }),
+            source: prospectData ? (prospectData.source || "") : "",
+            potential: prospectData ? (prospectData.potential || "") : "",
+            probability: prospectData?.probability,
+            conversionDate: prospectData?.conversionDate
+                ? new Date(prospectData.conversionDate as any).toISOString().split('T')[0]
+                : "",
         },
     })
 
-    const watchedModesCli = form.watch("modesPaiementClient") || []
     const watchedCatVente = form.watch("categoriesVente") || []
-    const watchedModesFou = form.watch("modesPaiementFournisseur") || []
-    const watchedCatAchat = form.watch("categoriesAchat") || []
 
-    const toggleArray = (fieldName: keyof EditFormValues, value: string) => {
-        const current = (form.getValues(fieldName) as string[]) || []
+    const toggleCatVente = (value: string) => {
+        const current = form.getValues("categoriesVente") || []
         const next = current.includes(value) ? current.filter(v => v !== value) : [...current, value]
-        form.setValue(fieldName, next)
+        form.setValue("categoriesVente", next)
     }
 
     const onSubmit = async (values: EditFormValues) => {
         try {
-            await updateTier(tier.id, {
-                ...values,
-                ...(tier.type === 'client' && {
-                    modesPaiementClient: values.modesPaiementClient as ModePaiementClient[],
-                    categoriesVente: values.categoriesVente as CategorieTransaction[],
-                }),
-                ...(tier.type === 'fournisseur' && {
-                    modesPaiementFournisseur: values.modesPaiementFournisseur as ModePaiementClient[],
-                    categoriesAchat: values.categoriesAchat as CategorieTransaction[],
-                }),
-            } as Partial<Tier>)
+            await updateTier(tier.id, values as Partial<Tier>)
             setOpen(false)
         } catch (error) {
             console.error("Error updating tier", error)
@@ -207,7 +221,7 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                             <TabsList className="grid w-full grid-cols-4">
                                 <TabsTrigger value="identite">Identité</TabsTrigger>
                                 <TabsTrigger value="contact">Contact</TabsTrigger>
-                                <TabsTrigger value="commercial">Commercial</TabsTrigger>
+                                <TabsTrigger value="specifique">{typeTabLabel[tier.type]}</TabsTrigger>
                                 <TabsTrigger value="documents">Documents</TabsTrigger>
                             </TabsList>
 
@@ -236,13 +250,45 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     )} />
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
+                                    <FormField control={form.control} name="typeEntreprise" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Type d'entreprise</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="INDIVIDUAL">Individuel / Particulier</SelectItem>
+                                                    <SelectItem value="COMPANY">Société / Entreprise</SelectItem>
+                                                    <SelectItem value="RESELLER">Revendeur</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </FormItem>
+                                    )} />
                                     <FormField control={form.control} name="formeJuridique" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Forme Juridique</FormLabel>
                                             <Select onValueChange={field.onChange} value={field.value || ""}>
                                                 <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
                                                 <SelectContent>
-                                                    {['SA', 'SARL', 'SAS', 'GIE', 'Individuel', 'Autre'].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                                                    {['SA', 'SARL', 'SAS', 'GIE', 'EURL', 'SNC', 'Individuel', 'Autre'].map(f => (
+                                                        <SelectItem key={f} value={f}>{f}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <FormField control={form.control} name="businessSector" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Secteur d'activité</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="COMMERCE">Commerce</SelectItem>
+                                                    <SelectItem value="INDUSTRY">Industrie</SelectItem>
+                                                    <SelectItem value="IT">Informatique / Tech</SelectItem>
+                                                    <SelectItem value="FINANCE">Finance / Banque</SelectItem>
+                                                    <SelectItem value="HEALTH">Santé</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </FormItem>
@@ -253,10 +299,10 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                             <Select onValueChange={field.onChange} value={field.value || ""}>
                                                 <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="MICRO">Micro</SelectItem>
-                                                    <SelectItem value="PME">PME</SelectItem>
-                                                    <SelectItem value="ETI">ETI</SelectItem>
-                                                    <SelectItem value="GE">Grande Entreprise</SelectItem>
+                                                    <SelectItem value="MICRO">Micro (&lt;10 employés)</SelectItem>
+                                                    <SelectItem value="SME">PME (10-249)</SelectItem>
+                                                    <SelectItem value="ETI">ETI (250-4999)</SelectItem>
+                                                    <SelectItem value="LARGE">Grande (5000+)</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </FormItem>
@@ -276,14 +322,14 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     <FormField control={form.control} name="email" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Email</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormControl><Input type="email" {...field} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="phoneNumber" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Téléphone</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormControl><Input placeholder="+237 6XX XXX XXX" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
                                 </div>
@@ -297,21 +343,46 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     <FormField control={form.control} name="website" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Site Web</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormControl><Input placeholder="https://" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
                                 </div>
+                                <FormField control={form.control} name="preferredChannel" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Canal préféré</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                <SelectItem value="EMAIL">Email</SelectItem>
+                                                <SelectItem value="PHONE">Téléphone</SelectItem>
+                                                <SelectItem value="MAIL">Courrier postal</SelectItem>
+                                                <SelectItem value="IN_PERSON">En personne</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )} />
                                 <FormField control={form.control} name="address" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Adresse</FormLabel>
                                         <FormControl><Input {...field} /></FormControl>
                                     </FormItem>
                                 )} />
+                                <FormField control={form.control} name="addressComplement" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Complément d'adresse</FormLabel>
+                                        <FormControl><Input placeholder="BP, Quartier, Immeuble..." {...field} /></FormControl>
+                                    </FormItem>
+                                )} />
                                 <div className="grid grid-cols-3 gap-4">
                                     <FormField control={form.control} name="city" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Ville</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Ville" /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    {CAMEROONIAN_CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="postalCode" render={({ field }) => (
@@ -320,17 +391,13 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                             <FormControl><Input {...field} /></FormControl>
                                         </FormItem>
                                     )} />
-                                    <FormField control={form.control} name="pays" render={({ field }) => (
+                                    <FormField control={form.control} name="country" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Pays</FormLabel>
                                             <Select onValueChange={field.onChange} value={field.value || ""}>
                                                 <FormControl><SelectTrigger><SelectValue placeholder="Pays" /></SelectTrigger></FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="CMR">Cameroun</SelectItem>
-                                                    <SelectItem value="CG">Congo</SelectItem>
-                                                    <SelectItem value="TC">Tchad</SelectItem>
-                                                    <SelectItem value="GB">Gabon</SelectItem>
-                                                    <SelectItem value="CI">Côte d'Ivoire</SelectItem>
+                                                    {COUNTRIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </FormItem>
@@ -338,8 +405,10 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                 </div>
                             </TabsContent>
 
-                            {/* TAB 3 – COMMERCIAL */}
-                            <TabsContent value="commercial" className="space-y-4 pt-4">
+                            {/* TAB 3 – TYPE-SPECIFIC */}
+                            <TabsContent value="specifique" className="space-y-4 pt-4">
+
+                                {/* CLIENT */}
                                 {tier.type === 'client' && (
                                     <>
                                         <SectionTitle>Profil Client</SectionTitle>
@@ -350,51 +419,57 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                                     <Select onValueChange={field.onChange} value={field.value || ""}>
                                                         <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
                                                         <SelectContent>
-                                                            <SelectItem value="PARTICULIER">Particulier</SelectItem>
-                                                            <SelectItem value="ENTREPRISE">Entreprise</SelectItem>
-                                                            <SelectItem value="REVENDEUR">Revendeur</SelectItem>
+                                                            <SelectItem value="INDIVIDUAL">Particulier</SelectItem>
+                                                            <SelectItem value="COMPANY">Entreprise</SelectItem>
+                                                            <SelectItem value="RESELLER">Revendeur</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </FormItem>
                                             )} />
-                                            <FormField control={form.control} name="familleClient" render={({ field }) => (
+                                            <FormField control={form.control} name="ohadaType" render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Famille Client</FormLabel>
-                                                    <FormControl><Input {...field} /></FormControl>
+                                                    <FormLabel>Type OHADA</FormLabel>
+                                                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="ORDINARY">Ordinaire (411x)</SelectItem>
+                                                            <SelectItem value="STATE">État / Administration (411x)</SelectItem>
+                                                            <SelectItem value="GROUP">Groupe / Filiale (411x)</SelectItem>
+                                                            <SelectItem value="DOUBTFUL">Douteux (416x)</SelectItem>
+                                                            <SelectItem value="MISC">Divers (419x)</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </FormItem>
                                             )} />
                                         </div>
-                                        <FormField control={form.control} name="creditLimit" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Plafond Crédit (XAF)</FormLabel>
-                                                <FormControl><Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /></FormControl>
-                                            </FormItem>
-                                        )} />
-                                        <SectionTitle>Moyens de Règlement</SectionTitle>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {MODES_PAIEMENT.map(m => (
-                                                <div key={m} className="flex items-center gap-2 p-2 rounded-md border border-gray-100 bg-gray-50">
-                                                    <Checkbox
-                                                        id={`edit-mp-${m}`}
-                                                        checked={watchedModesCli.includes(m)}
-                                                        onCheckedChange={() => toggleArray("modesPaiementClient", m)}
-                                                    />
-                                                    <label htmlFor={`edit-mp-${m}`} className="text-sm text-gray-700 cursor-pointer">{LABEL_MODE_PAIEMENT[m]}</label>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <SectionTitle>Catégories de Vente</SectionTitle>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {CATEGORIES_TRANSACTION.map(c => (
-                                                <div key={c} className="flex items-center gap-2 p-2 rounded-md border border-gray-100 bg-gray-50">
-                                                    <Checkbox
-                                                        id={`edit-cv-${c}`}
-                                                        checked={watchedCatVente.includes(c)}
-                                                        onCheckedChange={() => toggleArray("categoriesVente", c)}
-                                                    />
-                                                    <label htmlFor={`edit-cv-${c}`} className="text-sm text-gray-700 cursor-pointer">{LABEL_CATEGORIE_TRANSACTION[c]}</label>
-                                                </div>
-                                            ))}
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="acquisitionChannel" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Canal d'acquisition</FormLabel>
+                                                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="WEB">Site / Internet</SelectItem>
+                                                            <SelectItem value="NETWORK">Réseau / Bouche-à-oreille</SelectItem>
+                                                            <SelectItem value="RECOMMENDATION">Recommandation</SelectItem>
+                                                            <SelectItem value="PROSPECT_CONVERSION">Conversion Prospect</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="creditLimit" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Plafond Crédit (XAF)</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            type="number"
+                                                            min={0}
+                                                            value={field.value ?? ''}
+                                                            onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                                        />
+                                                    </FormControl>
+                                                </FormItem>
+                                            )} />
                                         </div>
                                         <FormField control={form.control} name="vatSubject" render={({ field }) => (
                                             <FormItem className="flex items-center gap-3 rounded-md border p-3">
@@ -402,6 +477,21 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                                 <FormLabel className="!mt-0">Assujetti à la TVA</FormLabel>
                                             </FormItem>
                                         )} />
+                                        <SectionTitle>Catégories de Vente</SectionTitle>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {CATEGORIES_VENTE.map(c => (
+                                                <div key={c} className="flex items-center gap-2 p-2 rounded-md border border-gray-100 bg-gray-50">
+                                                    <Checkbox
+                                                        id={`edit-cv-${c}`}
+                                                        checked={watchedCatVente.includes(c)}
+                                                        onCheckedChange={() => toggleCatVente(c)}
+                                                    />
+                                                    <label htmlFor={`edit-cv-${c}`} className="text-sm text-gray-700 cursor-pointer">
+                                                        {LABEL_CATEGORIE_TRANSACTION[c]}
+                                                    </label>
+                                                </div>
+                                            ))}
+                                        </div>
                                         <FormField control={form.control} name="notes" render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Notes</FormLabel>
@@ -411,63 +501,52 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     </>
                                 )}
 
+                                {/* FOURNISSEUR */}
                                 {tier.type === 'fournisseur' && (
                                     <>
                                         <SectionTitle>Profil Fournisseur</SectionTitle>
                                         <div className="grid grid-cols-2 gap-4">
-                                            <FormField control={form.control} name="familleFournisseur" render={({ field }) => (
+                                            <FormField control={form.control} name="paymentMode" render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Famille Fournisseur</FormLabel>
-                                                    <FormControl><Input {...field} /></FormControl>
+                                                    <FormLabel>Mode de paiement</FormLabel>
+                                                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="TRANSFER">Virement bancaire</SelectItem>
+                                                            <SelectItem value="CHECK">Chèque</SelectItem>
+                                                            <SelectItem value="CASH">Espèces</SelectItem>
+                                                            <SelectItem value="MOBILE_MONEY">Mobile Money</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </FormItem>
                                             )} />
-                                            <FormField control={form.control} name="deliveryLeadTime" render={({ field }) => (
+                                            <FormField control={form.control} name="mainProductType" render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Délai de Livraison</FormLabel>
-                                                    <FormControl><Input {...field} /></FormControl>
+                                                    <FormLabel>Type de produit principal</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: Équipements, Matières premières..." {...field} /></FormControl>
                                                 </FormItem>
                                             )} />
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="deliveryLeadTime" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Délai de livraison</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: 5-7 jours ouvrés" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
                                             <FormField control={form.control} name="conditionsPaiement" render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Conditions de Paiement</FormLabel>
-                                                    <FormControl><Input {...field} /></FormControl>
-                                                </FormItem>
-                                            )} />
-                                            <FormField control={form.control} name="certification" render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Certification</FormLabel>
-                                                    <FormControl><Input {...field} /></FormControl>
+                                                    <FormLabel>Conditions de paiement</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: 30 jours net" {...field} /></FormControl>
                                                 </FormItem>
                                             )} />
                                         </div>
-                                        <SectionTitle>Moyens de Règlement</SectionTitle>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {MODES_PAIEMENT.map(m => (
-                                                <div key={m} className="flex items-center gap-2 p-2 rounded-md border border-gray-100 bg-gray-50">
-                                                    <Checkbox
-                                                        id={`edit-mf-${m}`}
-                                                        checked={watchedModesFou.includes(m)}
-                                                        onCheckedChange={() => toggleArray("modesPaiementFournisseur", m)}
-                                                    />
-                                                    <label htmlFor={`edit-mf-${m}`} className="text-sm text-gray-700 cursor-pointer">{LABEL_MODE_PAIEMENT[m]}</label>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <SectionTitle>Catégories d'Achat</SectionTitle>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {CATEGORIES_TRANSACTION.map(c => (
-                                                <div key={c} className="flex items-center gap-2 p-2 rounded-md border border-gray-100 bg-gray-50">
-                                                    <Checkbox
-                                                        id={`edit-ca-${c}`}
-                                                        checked={watchedCatAchat.includes(c)}
-                                                        onCheckedChange={() => toggleArray("categoriesAchat", c)}
-                                                    />
-                                                    <label htmlFor={`edit-ca-${c}`} className="text-sm text-gray-700 cursor-pointer">{LABEL_CATEGORIE_TRANSACTION[c]}</label>
-                                                </div>
-                                            ))}
-                                        </div>
+                                        <FormField control={form.control} name="certification" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Certification / Label qualité</FormLabel>
+                                                <FormControl><Input placeholder="Ex: ISO 9001, CE..." {...field} /></FormControl>
+                                            </FormItem>
+                                        )} />
                                         <FormField control={form.control} name="notes" render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Notes</FormLabel>
@@ -477,6 +556,7 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     </>
                                 )}
 
+                                {/* COMMERCIAL */}
                                 {tier.type === 'commercial' && (
                                     <>
                                         <SectionTitle>Profil Commercial</SectionTitle>
@@ -487,9 +567,9 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                                     <Select onValueChange={field.onChange} value={field.value || ""}>
                                                         <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
                                                         <SelectContent>
-                                                            <SelectItem value="INTERNE">Interne</SelectItem>
-                                                            <SelectItem value="EXTERNE">Externe</SelectItem>
-                                                            <SelectItem value="INDEPENDANT">Indépendant</SelectItem>
+                                                            <SelectItem value="INTERNAL">Interne (salarié)</SelectItem>
+                                                            <SelectItem value="EXTERNAL">Externe (prestataire)</SelectItem>
+                                                            <SelectItem value="INDEPENDENT">Indépendant</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </FormItem>
@@ -501,29 +581,66 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                                 </FormItem>
                                             )} />
                                         </div>
-                                        <FormField control={form.control} name="commission" render={({ field }) => (
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="commission" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Commission (%)</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            type="number"
+                                                            min={0}
+                                                            max={100}
+                                                            value={field.value ?? ''}
+                                                            onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                                        />
+                                                    </FormControl>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="coveredZones" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Zones couvertes</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: Douala, Littoral..." {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                        </div>
+                                        <FormField control={form.control} name="specializations" render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Commission (%)</FormLabel>
-                                                <FormControl><Input type="number" min={0} max={100} {...field} onChange={e => field.onChange(Number(e.target.value))} /></FormControl>
+                                                <FormLabel>Spécialisations</FormLabel>
+                                                <FormControl><Input placeholder="Ex: Électronique, BTP..." {...field} /></FormControl>
                                             </FormItem>
                                         )} />
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="contractStartDate" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Début contrat</FormLabel>
+                                                    <FormControl><Input type="date" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="contractEndDate" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Fin contrat</FormLabel>
+                                                    <FormControl><Input type="date" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                        </div>
                                     </>
                                 )}
 
+                                {/* PROSPECT */}
                                 {tier.type === 'prospect' && (
                                     <>
                                         <SectionTitle>Profil Prospect</SectionTitle>
                                         <div className="grid grid-cols-2 gap-4">
                                             <FormField control={form.control} name="source" render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Source</FormLabel>
+                                                    <FormLabel>Source d'acquisition</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value || ""}>
                                                         <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
                                                         <SelectContent>
-                                                            <SelectItem value="SITE_WEB">Site Web</SelectItem>
-                                                            <SelectItem value="RESEAU_SOCIAL">Réseau Social</SelectItem>
-                                                            <SelectItem value="SALON">Salon</SelectItem>
-                                                            <SelectItem value="RECOMMANDATION">Recommandation</SelectItem>
+                                                            <SelectItem value="WEBSITE">Site Web</SelectItem>
+                                                            <SelectItem value="SOCIAL_NETWORK">Réseau Social</SelectItem>
+                                                            <SelectItem value="EVENT">Salon / Événement</SelectItem>
+                                                            <SelectItem value="RECOMMENDATION">Recommandation</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </FormItem>
@@ -534,21 +651,37 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                                     <Select onValueChange={field.onChange} value={field.value || ""}>
                                                         <FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl>
                                                         <SelectContent>
-                                                            <SelectItem value="FAIBLE">Faible</SelectItem>
-                                                            <SelectItem value="MOYEN">Moyen</SelectItem>
-                                                            <SelectItem value="ELEVE">Élevé</SelectItem>
-                                                            <SelectItem value="STRATEGIQUE">Stratégique</SelectItem>
+                                                            <SelectItem value="LOW">Faible</SelectItem>
+                                                            <SelectItem value="MEDIUM">Moyen</SelectItem>
+                                                            <SelectItem value="HIGH">Élevé</SelectItem>
+                                                            <SelectItem value="STRATEGIC">Stratégique</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </FormItem>
                                             )} />
                                         </div>
-                                        <FormField control={form.control} name="probability" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Probabilité (%)</FormLabel>
-                                                <FormControl><Input type="number" min={0} max={100} {...field} onChange={e => field.onChange(Number(e.target.value))} /></FormControl>
-                                            </FormItem>
-                                        )} />
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="probability" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Probabilité de conversion (%)</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            type="number"
+                                                            min={0}
+                                                            max={100}
+                                                            value={field.value ?? ''}
+                                                            onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                                        />
+                                                    </FormControl>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="conversionDate" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Date de conversion visée</FormLabel>
+                                                    <FormControl><Input type="date" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                        </div>
                                         <FormField control={form.control} name="notes" render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Notes prospect</FormLabel>
@@ -566,13 +699,13 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     <FormField control={form.control} name="tradeRegistryNumber" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>N° Registre de Commerce</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormControl><Input placeholder="RC/DLA/2024/A/XXXXX" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="taxNumber" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>N° Fiscal</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormLabel>N° Fiscal (NIU)</FormLabel>
+                                            <FormControl><Input placeholder="MXXXXXXXX" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
                                 </div>
@@ -583,13 +716,21 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                             <FormControl><Input {...field} /></FormControl>
                                         </FormItem>
                                     )} />
+                                    <FormField control={form.control} name="vatNumber" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>N° TVA Intracommunautaire</FormLabel>
+                                            <FormControl><Input placeholder="CMR..." {...field} /></FormControl>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                {(tier as any).siret !== undefined && (
                                     <FormField control={form.control} name="siret" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>SIRET</FormLabel>
                                             <FormControl><Input {...field} /></FormControl>
                                         </FormItem>
                                     )} />
-                                </div>
+                                )}
                             </TabsContent>
                         </Tabs>
 

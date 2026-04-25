@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { useTiersStore } from "@/lib/tiers/store"
+import { getStoredToken, getStoredOrganizationId } from "@/lib/stores/auth.store"
+import { ACCOUNTING_API_URL } from "@/lib/api"
 import { Tier, CompteBancaire } from "@/types/tiers"
 import { Plus, Building, CreditCard, Wand2, Loader2 } from "lucide-react"
 
@@ -51,12 +53,12 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
     const handleGenerateAccount = async () => {
         try {
             setIsGenerating(true)
-            const response = await fetch('http://10.179.122.11:8081/api/accounting/comptes/generate', {
+            const response = await fetch(`${ACCOUNTING_API_URL}/accounting/comptes/generate`, {
                 method: 'POST',
                 headers: {
                     'accept': '*/*',
-                    'Authorization': 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6W3siYXV0aG9yaXR5IjoiUk9MRV9VU0VSIn1dLCJzdWIiOiI5NDJmODA2OC0zNzAyLTQ1NTctODYyYy1mMzAyODVlNzk4MGIiLCJpYXQiOjE3NzI0NTE2NzcsImV4cCI6MTc3MjUzODA3N30.hrtBkkcCf7BdNYQ6PHCYSvP1k59d0HTLbKaeqSdavdw',
-                    'X-Organization-ID': '4e177ff2-89b8-4d24-926a-5763dfa1b19a',
+                    'Authorization': `Bearer ${getStoredToken() ?? ''}`,
+                    'X-Organization-ID': getStoredOrganizationId() ?? '',
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({

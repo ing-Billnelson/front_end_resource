@@ -1,23 +1,33 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { TiersDataTable } from "@/components/tiers/ui/data-table"
 import { CreateTierDialog } from "@/components/tiers/forms/create-tier-dialog"
 import { TiersProspect } from "@/types/tiers"
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, Eye, Calendar } from "lucide-react"
+import { MoreHorizontal, Eye, Calendar, X, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { exportProspectsCsv } from "@/lib/tiers/export-csv"
 
 const potentielColors: Record<string, string> = {
-    FAIBLE: 'bg-gray-100 text-gray-800',
-    MOYEN: 'bg-yellow-100 text-yellow-800',
-    ELEVE: 'bg-orange-100 text-orange-800',
-    STRATEGIQUE: 'bg-red-100 text-red-800',
+    LOW: 'bg-gray-100 text-gray-800',
+    MEDIUM: 'bg-yellow-100 text-yellow-800',
+    HIGH: 'bg-orange-100 text-orange-800',
+    STRATEGIC: 'bg-red-100 text-red-800',
+}
+
+const potentielLabels: Record<string, string> = {
+    LOW: 'Faible',
+    MEDIUM: 'Moyen',
+    HIGH: 'Élevé',
+    STRATEGIC: 'Stratégique',
 }
 
 function ProspectActionCell({ p }: { p: TiersProspect }) {
@@ -66,7 +76,7 @@ const columns: ColumnDef<TiersProspect>[] = [
     {
         accessorKey: "potential", header: "Potentiel", cell: ({ row }) => {
             const p = row.original.potential
-            return p ? <Badge className={potentielColors[p] || 'bg-gray-100 text-gray-800'}>{p}</Badge> : null
+            return p ? <Badge className={potentielColors[p] || 'bg-gray-100 text-gray-800'}>{potentielLabels[p] || p}</Badge> : null
         }
     },
     {
@@ -80,18 +90,73 @@ const columns: ColumnDef<TiersProspect>[] = [
 ]
 
 export default function ProspectsPage() {
-    const { tiers } = useTiersStore()
-    const prospects = tiers.filter((t): t is TiersProspect => t.type === 'prospect')
+    const { tiers, isLoading, fetchTiers } = useTiersStore()
+    const [potentialFilter, setPotentialFilter] = useState<string>('all')
+    const [sourceFilter, setSourceFilter] = useState<string>('all')
+
+    useEffect(() => {
+        if (tiers.length === 0 && !isLoading) fetchTiers()
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+    const allProspects = tiers.filter((t): t is TiersProspect => t.type === 'prospect')
+    const prospects = allProspects.filter(p => {
+        if (potentialFilter !== 'all' && p.potential !== potentialFilter) return false
+        if (sourceFilter !== 'all' && p.source !== sourceFilter) return false
+        return true
+    })
+
+    const hasFilters = potentialFilter !== 'all' || sourceFilter !== 'all'
+
+    const toolbar = (
+        <>
+            <Select value={potentialFilter} onValueChange={setPotentialFilter}>
+                <SelectTrigger className="h-9 w-36 text-sm">
+                    <SelectValue placeholder="Potentiel" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Tous niveaux</SelectItem>
+                    <SelectItem value="LOW">Faible</SelectItem>
+                    <SelectItem value="MEDIUM">Moyen</SelectItem>
+                    <SelectItem value="HIGH">Élevé</SelectItem>
+                    <SelectItem value="STRATEGIC">Stratégique</SelectItem>
+                </SelectContent>
+            </Select>
+            <Select value={sourceFilter} onValueChange={setSourceFilter}>
+                <SelectTrigger className="h-9 w-44 text-sm">
+                    <SelectValue placeholder="Source" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Toutes sources</SelectItem>
+                    <SelectItem value="WEBSITE">Site Web</SelectItem>
+                    <SelectItem value="SOCIAL_NETWORK">Réseaux Sociaux</SelectItem>
+                    <SelectItem value="EVENT">Salon / Événement</SelectItem>
+                    <SelectItem value="RECOMMENDATION">Recommandation</SelectItem>
+                </SelectContent>
+            </Select>
+            {hasFilters && (
+                <Button variant="ghost" size="sm" className="h-9 text-gray-500"
+                    onClick={() => { setPotentialFilter('all'); setSourceFilter('all') }}>
+                    <X className="h-3.5 w-3.5 mr-1" /> Effacer
+                </Button>
+            )}
+        </>
+    )
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight text-gray-900">Prospects</h2>
-                    <p className="text-sm text-gray-500">Gérez vos prospects et leur progression.</p>
+                    <p className="text-sm text-gray-500">{allProspects.length} prospect{allProspects.length !== 1 ? 's' : ''} au total</p>
                 </div>
-                <CreateTierDialog type="prospect" label="Nouveau Prospect" />
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => exportProspectsCsv(prospects)} disabled={prospects.length === 0}>
+                        <Download className="h-4 w-4 mr-1" /> Exporter
+                    </Button>
+                    <CreateTierDialog type="prospect" label="Nouveau Prospect" />
+                </div>
             </div>
-            <TiersDataTable columns={columns} data={prospects} searchKey="name" searchPlaceholder="Rechercher par nom..." />
+            <TiersDataTable columns={columns} data={prospects} searchKey="name" searchPlaceholder="Rechercher par nom..." toolbar={toolbar} />
         </div>
     )
 }

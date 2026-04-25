@@ -60,7 +60,7 @@ export default function TiersStatsPage() {
     const totalSoldeClients = clients.reduce((acc, c) => acc + (c.financial?.solde || 0), 0)
 
     // === PROSPECTS ===
-    const prospectsEleves = prospects.filter(p => p.potential === 'ELEVE' || p.potential === 'STRATEGIQUE')
+    const prospectsEleves = prospects.filter(p => p.potential === 'HIGH' || p.potential === 'STRATEGIC')
     const avgProbabilite = prospects.length > 0
         ? Math.round(prospects.reduce((acc, p) => acc + (p.probability || 0), 0) / prospects.length)
         : 0
@@ -135,7 +135,7 @@ export default function TiersStatsPage() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                     <StatCard label="Total prospects" value={prospects.length} sub={`${prospectsEleves.length} à fort potential`} icon={UserPlus} color="text-orange-600" bg="bg-orange-50" />
                     <StatCard label="Probabilité moy." value={`${avgProbabilite}%`} icon={TrendingUp} color="text-orange-600" bg="bg-orange-50" />
-                    <StatCard label="Forte priorité" value={prospectsEleves.length} sub="ELEVE + STRATEGIQUE" icon={Award} color="text-red-600" bg="bg-red-50" />
+                    <StatCard label="Forte priorité" value={prospectsEleves.length} sub="HIGH + STRATEGIC" icon={Award} color="text-red-600" bg="bg-red-50" />
                     <StatCard label="Prêts à convertir" value={prospects.filter(p => (p.probability || 0) >= 70).length} sub="Probabilité ≥ 70%" icon={CheckCircle2} color="text-green-600" bg="bg-green-50" />
                 </div>
                 {Object.keys(sourceCounts).length > 0 && (
@@ -158,10 +158,10 @@ export default function TiersStatsPage() {
                         <p className="text-sm font-medium text-gray-700 mb-4">Pipeline de conversion</p>
                         <div className="space-y-2">
                             {[
-                                { label: 'STRATEGIQUE', color: 'bg-red-500', data: prospects.filter(p => p.potential === 'STRATEGIQUE') },
-                                { label: 'ELEVE', color: 'bg-orange-500', data: prospects.filter(p => p.potential === 'ELEVE') },
-                                { label: 'MOYEN', color: 'bg-yellow-500', data: prospects.filter(p => p.potential === 'MOYEN') },
-                                { label: 'FAIBLE', color: 'bg-gray-400', data: prospects.filter(p => p.potential === 'FAIBLE') },
+                                { label: 'Stratégique', color: 'bg-red-500', data: prospects.filter(p => p.potential === 'STRATEGIC') },
+                                { label: 'Élevé', color: 'bg-orange-500', data: prospects.filter(p => p.potential === 'HIGH') },
+                                { label: 'Moyen', color: 'bg-yellow-500', data: prospects.filter(p => p.potential === 'MEDIUM') },
+                                { label: 'Faible', color: 'bg-gray-400', data: prospects.filter(p => p.potential === 'LOW') },
                             ].map(({ label, color, data }) => (
                                 <div key={label} className="flex items-center gap-3">
                                     <span className="text-xs w-24 text-gray-500">{label}</span>

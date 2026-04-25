@@ -1,8 +1,5 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
 import type { ApiRequestOptions } from './ApiRequestOptions';
+import { getStoredToken } from '@/lib/stores/auth.store';
 
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 type Headers = Record<string, string>;
@@ -20,11 +17,12 @@ export type OpenAPIConfig = {
 };
 
 export const OpenAPI: OpenAPIConfig = {
-    BASE: 'https://yowyob-backend.onrender.com',
+    BASE: 'http://localhost:8080',
     VERSION: '1',
     WITH_CREDENTIALS: false,
     CREDENTIALS: 'include',
-    TOKEN: undefined,
+    // Reads the JWT from localStorage on every request
+    TOKEN: async (_options: ApiRequestOptions) => getStoredToken() ?? '',
     USERNAME: undefined,
     PASSWORD: undefined,
     HEADERS: undefined,

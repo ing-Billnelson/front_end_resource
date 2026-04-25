@@ -47,9 +47,15 @@ const ActionCell = ({ client }: { client: TiersClient }) => {
 }
 
 const segmentColors: Record<string, string> = {
-    ENTREPRISE: 'bg-blue-100 text-blue-800',
-    REVENDEUR: 'bg-purple-100 text-purple-800',
-    PARTICULIER: 'bg-gray-100 text-gray-800',
+    COMPANY: 'bg-blue-100 text-blue-800',
+    RESELLER: 'bg-purple-100 text-purple-800',
+    INDIVIDUAL: 'bg-gray-100 text-gray-800',
+}
+
+const segmentLabels: Record<string, string> = {
+    COMPANY: 'Entreprise',
+    RESELLER: 'Revendeur',
+    INDIVIDUAL: 'Particulier',
 }
 
 export const clientColumns: ColumnDef<TiersClient>[] = [
@@ -85,7 +91,7 @@ export const clientColumns: ColumnDef<TiersClient>[] = [
         cell: ({ row }) => {
             const seg = row.original.segment
             if (!seg) return null
-            return <Badge className={segmentColors[seg] || 'bg-gray-100 text-gray-800'}>{seg}</Badge>
+            return <Badge className={segmentColors[seg] || 'bg-gray-100 text-gray-800'}>{segmentLabels[seg] || seg}</Badge>
         },
     },
     { id: "actions", cell: ({ row }) => <ActionCell client={row.original} /> },

@@ -11,23 +11,24 @@ export interface TiersUser {
     avatar?: string;
 }
 
-// Java Backend Enums
-export type Pays = 'CMR' | 'CG' | 'TC' | 'GB' | 'CI';
-export type SecteurActivite = 'IT' | 'FINANCE' | 'SANTE' | 'INDUSTRIE' | 'COMMERCE';
-export type TailleEntreprise = 'MICRO' | 'PME' | 'ETI' | 'GE';
-export type CanalPrefere = 'EMAIL' | 'PHONE' | 'COURRIER' | 'IN_PERSON';
-export type TypeEntreprise = 'PARTICULIER' | 'ENTREPRISE' | 'REVENDEUR';
+// Java Backend Enums — aligned with backend enum names
+export type Pays = string; // free-text country name (ex: "Cameroun")
+export type SecteurActivite = 'IT' | 'FINANCE' | 'HEALTH' | 'INDUSTRY' | 'COMMERCE';
+export type TailleEntreprise = 'MICRO' | 'SME' | 'ETI' | 'LARGE';
+export type CanalPrefere = 'EMAIL' | 'PHONE' | 'MAIL' | 'IN_PERSON';
+export type TypeEntreprise = 'INDIVIDUAL' | 'COMPANY' | 'RESELLER';
 
-// Specific Enums
-export type SourceProspect = 'SITE_WEB' | 'RESEAU_SOCIAL' | 'SALON' | 'RECOMMANDATION';
-export type Potentiel = 'FAIBLE' | 'MOYEN' | 'ELEVE' | 'STRATEGIQUE';
-export type ModePaiementFournisseur = 'VIREMENT' | 'CHEQUE' | 'TRAITE';
-export type ProduitPrincipal = 'ELECTRONIQUE' | 'MATERIEL' | 'LOGICIEL';
-export type TypeCommercial = 'INTERNE' | 'EXTERNE' | 'INDEPENDANT';
-export type ZoneCouverture = 'NORD' | 'SUD' | 'EST' | 'OUEST' | 'CENTRE' | 'LITTORAL' | 'INTERNATIONAL';
-export type Specialisation = 'B2B' | 'B2C' | 'SECTEUR_PUBLIC' | 'GRANDS_COMPTES';
-export type SegmentClient = 'PARTICULIER' | 'ENTREPRISE' | 'REVENDEUR';
-export type CanalAquisition = 'WEB' | 'RESEAU' | 'RECOMMANDATION';
+// Specific Enums — backend values
+export type SourceProspect = 'WEBSITE' | 'SOCIAL_NETWORK' | 'EVENT' | 'RECOMMENDATION';
+export type Potentiel = 'LOW' | 'MEDIUM' | 'HIGH' | 'STRATEGIC';
+export type ModePaiementFournisseur = 'TRANSFER' | 'CHECK' | 'CASH' | 'MOBILE_MONEY';
+export type ProduitPrincipal = string; // free-text or backend enum
+export type TypeCommercial = 'INTERNAL' | 'EXTERNAL' | 'INDEPENDENT';
+export type ZoneCouverture = string; // free-text zone
+export type Specialisation = string; // free-text specialization
+export type SegmentClient = 'INDIVIDUAL' | 'COMPANY' | 'RESELLER';
+export type CanalAquisition = 'WEB' | 'NETWORK' | 'RECOMMENDATION';
+export type OhadaType = 'ORDINARY' | 'STATE' | 'GROUP' | 'DOUBTFUL' | 'MISC';
 
 // Financial Types
 export type ModePaiementAutorise = 'CHEQUE' | 'VIREMENT' | 'ESPECE' | 'CREDIT' | 'MOBILE_MONEY';

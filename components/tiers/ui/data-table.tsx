@@ -27,13 +27,15 @@ interface DataTableProps<TData, TValue> {
     data: TData[]
     searchKey?: string
     searchPlaceholder?: string
+    toolbar?: React.ReactNode
 }
 
 export function TiersDataTable<TData, TValue>({
     columns,
     data,
     searchKey,
-    searchPlaceholder = "Rechercher..."
+    searchPlaceholder = "Rechercher...",
+    toolbar,
 }: DataTableProps<TData, TValue>) {
     const [sorting, setSorting] = useState<SortingState>([])
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -51,19 +53,22 @@ export function TiersDataTable<TData, TValue>({
 
     return (
         <div className="space-y-4">
-            {searchKey && (
-                <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input
-                        placeholder={searchPlaceholder}
-                        value={(table.getColumn(searchKey)?.getFilterValue() as string) ?? ""}
-                        onChange={(event) =>
-                            table.getColumn(searchKey)?.setFilterValue(event.target.value)
-                        }
-                        className="pl-9 max-w-sm"
-                    />
-                </div>
-            )}
+            <div className="flex flex-wrap items-center gap-3">
+                {searchKey && (
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <Input
+                            placeholder={searchPlaceholder}
+                            value={(table.getColumn(searchKey)?.getFilterValue() as string) ?? ""}
+                            onChange={(event) =>
+                                table.getColumn(searchKey)?.setFilterValue(event.target.value)
+                            }
+                            className="pl-9 max-w-sm"
+                        />
+                    </div>
+                )}
+                {toolbar}
+            </div>
             <div className="rounded-xl border border-gray-200 overflow-hidden shadow-sm">
                 <Table>
                     <TableHeader className="bg-gray-50/80">

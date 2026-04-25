@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation"
 
 const schema = z.object({
     motif: z.string().min(5, "Le motif est requis (5 car. min)"),
-    potential: z.enum(['FAIBLE', 'MOYEN', 'ELEVE', 'STRATEGIQUE']),
+    potential: z.enum(['LOW', 'MEDIUM', 'HIGH', 'STRATEGIC']),
     probability: z.number().min(0).max(100),
 })
 
@@ -35,7 +35,7 @@ export function DowngradeToProspectDialog({ client }: Props) {
         resolver: zodResolver(schema),
         defaultValues: {
             motif: "",
-            potential: "FAIBLE",
+            potential: "LOW",
             probability: 20,
         },
     })
@@ -64,7 +64,7 @@ export function DowngradeToProspectDialog({ client }: Props) {
                 active: true,
                 potential: values.potential,
                 probability: values.probability,
-                source: "RECOMMANDATION",
+                source: "RECOMMENDATION",
                 notes: `Anciennement client. Motif de rétrogradation : ${values.motif}`,
                 downgradeInfo: {
                     motif: values.motif,
@@ -141,10 +141,10 @@ export function DowngradeToProspectDialog({ client }: Props) {
                                     <Select onValueChange={field.onChange} value={field.value}>
                                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                         <SelectContent>
-                                            <SelectItem value="FAIBLE">Faible</SelectItem>
-                                            <SelectItem value="MOYEN">Moyen</SelectItem>
-                                            <SelectItem value="ELEVE">Élevé</SelectItem>
-                                            <SelectItem value="STRATEGIQUE">Stratégique</SelectItem>
+                                            <SelectItem value="LOW">Faible</SelectItem>
+                                            <SelectItem value="MEDIUM">Moyen</SelectItem>
+                                            <SelectItem value="HIGH">Élevé</SelectItem>
+                                            <SelectItem value="STRATEGIC">Stratégique</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </FormItem>
