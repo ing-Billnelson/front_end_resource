@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { LogoUploader } from "@/components/tiers/ui/logo-uploader"
 
 interface EditTierDialogProps {
     tier: Tier
@@ -44,6 +45,7 @@ const COUNTRIES = [
 ]
 
 const editSchema = z.object({
+    logoUrl: z.string().optional(),
     name: z.string().min(2, "Le nom est requis"),
     shortName: z.string().optional(),
     code: z.string().optional(),
@@ -121,6 +123,7 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
     const form = useForm<EditFormValues>({
         resolver: zodResolver(editSchema),
         defaultValues: {
+            logoUrl: tier.logoUrl || undefined,
             name: tier.name || "",
             shortName: tier.shortName || "",
             code: tier.code || "",
@@ -228,6 +231,23 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                             {/* TAB 1 – IDENTITÉ */}
                             <TabsContent value="identite" className="space-y-4 pt-4">
                                 <SectionTitle>Identification</SectionTitle>
+                                <FormField control={form.control} name="logoUrl" render={({ field }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LogoUploader
+                                                name={form.watch("name") || tier.name}
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                colorClass={
+                                                    tier.type === 'client' ? "bg-blue-100 text-blue-800"
+                                                    : tier.type === 'fournisseur' ? "bg-purple-100 text-purple-800"
+                                                    : tier.type === 'commercial' ? "bg-green-100 text-green-800"
+                                                    : "bg-orange-100 text-orange-800"
+                                                }
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )} />
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Nom / Raison Sociale <span className="text-red-500">*</span></FormLabel>

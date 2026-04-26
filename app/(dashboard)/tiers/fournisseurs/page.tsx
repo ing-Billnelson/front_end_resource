@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportFournisseursCsv } from "@/lib/tiers/export-csv"
 
@@ -56,7 +56,7 @@ const columns: ColumnDef<TiersFournisseur>[] = [
             const f = row.original
             return (
                 <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarFallback className="bg-purple-100 text-purple-800 font-semibold text-sm">{f.name.charAt(0)}</AvatarFallback></Avatar>
+                    <Avatar className="h-8 w-8"><AvatarImage src={f.logoUrl} alt={f.name} className="object-cover" /><AvatarFallback className="bg-purple-100 text-purple-800 font-semibold text-sm">{f.name.charAt(0)}</AvatarFallback></Avatar>
                     <div>
                         <Link href={`/tiers/fournisseurs/${f.id}`} className="font-medium hover:text-blue-600 hover:underline text-sm">{f.name}</Link>
                         {!f.active && <Badge variant="destructive" className="w-fit text-[10px] h-4 px-1 ml-1">Inactif</Badge>}

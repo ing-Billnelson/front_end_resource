@@ -5,7 +5,7 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, Truck, FileText, Package, ShoppingCart,
@@ -66,6 +66,7 @@ export default function FournisseurDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
+                        <AvatarImage src={fournisseur.logoUrl} alt={fournisseur.name} className="object-cover" />
                         <AvatarFallback className="text-xl font-bold bg-purple-100 text-purple-800">{fournisseur.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>

@@ -290,6 +290,7 @@ export interface TierBase {
     longName?: string;
     description?: string;
     avatar?: string;
+    logoUrl?: string;
     email: string;
     phoneNumber: string;
     website?: string;

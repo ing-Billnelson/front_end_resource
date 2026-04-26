@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportProspectsCsv } from "@/lib/tiers/export-csv"
@@ -61,7 +61,7 @@ const columns: ColumnDef<TiersProspect>[] = [
             const p = row.original
             return (
                 <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarFallback className="bg-orange-100 text-orange-800 font-semibold text-sm">{p.name.charAt(0)}</AvatarFallback></Avatar>
+                    <Avatar className="h-8 w-8"><AvatarImage src={p.logoUrl} alt={p.name} className="object-cover" /><AvatarFallback className="bg-orange-100 text-orange-800 font-semibold text-sm">{p.name.charAt(0)}</AvatarFallback></Avatar>
                     <div>
                         <Link href={`/tiers/prospects/${p.id}`} className="font-medium hover:text-blue-600 hover:underline text-sm">{p.name}</Link>
                         <p className="text-xs text-gray-400">{p.contact}</p>

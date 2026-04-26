@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useTiersStore } from "@/lib/tiers/store"
 
 const ActionCell = ({ client }: { client: TiersClient }) => {
@@ -72,6 +72,7 @@ export const clientColumns: ColumnDef<TiersClient>[] = [
             return (
                 <div className="flex items-center gap-3">
                     <Avatar className="h-8 w-8">
+                        <AvatarImage src={client.logoUrl} alt={client.name} className="object-cover" />
                         <AvatarFallback className="bg-blue-100 text-blue-800 font-semibold text-sm">{client.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">

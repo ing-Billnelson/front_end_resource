@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportCommerciauxCsv } from "@/lib/tiers/export-csv"
 
@@ -58,7 +58,7 @@ const columns: ColumnDef<TiersCommercial>[] = [
             const c = row.original
             return (
                 <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarFallback className="bg-green-100 text-green-800 font-semibold text-sm">{c.name.charAt(0)}</AvatarFallback></Avatar>
+                    <Avatar className="h-8 w-8"><AvatarImage src={c.logoUrl} alt={c.name} className="object-cover" /><AvatarFallback className="bg-green-100 text-green-800 font-semibold text-sm">{c.name.charAt(0)}</AvatarFallback></Avatar>
                     <div>
                         <Link href={`/tiers/commerciaux/${c.id}`} className="font-medium hover:text-blue-600 hover:underline text-sm">{c.name}</Link>
                         <p className="text-xs text-gray-400">{c.matricule}</p>
