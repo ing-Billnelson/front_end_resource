@@ -1,5 +1,8 @@
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
 import type { ApiRequestOptions } from './ApiRequestOptions';
-import { getStoredToken } from '@/lib/stores/auth.store';
 
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 type Headers = Record<string, string>;
@@ -21,8 +24,7 @@ export const OpenAPI: OpenAPIConfig = {
     VERSION: '1',
     WITH_CREDENTIALS: false,
     CREDENTIALS: 'include',
-    // Reads the JWT from localStorage on every request
-    TOKEN: async (_options: ApiRequestOptions) => getStoredToken() ?? '',
+    TOKEN: undefined,
     USERNAME: undefined,
     PASSWORD: undefined,
     HEADERS: undefined,

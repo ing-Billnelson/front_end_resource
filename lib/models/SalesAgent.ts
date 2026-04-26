@@ -22,6 +22,12 @@ export type SalesAgent = {
     phoneNumber?: string;
     website?: string;
     preferredChannel?: SalesAgent.preferredChannel;
+    logoUrl?: string;
+    notes?: string;
+    fax?: string;
+    contact?: string;
+    nui?: string;
+    formeJuridique?: string;
     address?: string;
     addressComplement?: string;
     postalCode?: string;
@@ -31,6 +37,7 @@ export type SalesAgent = {
     createdAt?: string;
     updatedAt?: string;
     agentType?: SalesAgent.agentType;
+    matricule?: string;
     coveredZones?: string;
     specializations?: string;
     commission?: number;

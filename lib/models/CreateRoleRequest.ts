@@ -3,13 +3,13 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Données pour créer un nouveau rôle
+ * Création d'un nouveau rôle global
  */
 export type CreateRoleRequest = {
     /**
-     * Exemples: 'Responsable Logistique', 'Agent Commercial Terrain', 'Caissier/Caissière', 'Magasinier', 'Directeur Régional'
+     * Exemples : 'Responsable Logistique', 'Agent Commercial Terrain', 'Caissier', 'Magasinier'
      */
-    name?: string;
+    name: string;
     description?: string;
 };
 

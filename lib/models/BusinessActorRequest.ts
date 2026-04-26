@@ -3,31 +3,28 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Données pour la création ou mise à jour d'un profil Business Actor
+ * Données pour la création du profil Business Actor
  */
 export type BusinessActorRequest = {
     /**
-     * Nom légal de l'entreprise ou nom de l'entrepreneur
+     * Nom légal : raison sociale (SARL, SA, SAS) ou nom de l'entrepreneur individuel
      */
-    name?: string;
+    name: string;
     /**
-     * Numéro d'Identification Unique (NIU) attribué par la DGI Cameroun
+     * Numéro d'Identification Unique (NIU) — attribué par la DGI Cameroun
      */
     niu?: string;
     /**
-     * Numéro au Registre du Commerce (RC) – Tribunal de Douala
+     * Numéro au Registre du Commerce et du Crédit Mobilier (RCCM)
      */
     tradeRegistryNumber?: string;
-    /**
-     * Site web de l'entreprise
-     */
     website?: string;
     /**
-     * Téléphone professionnel au format international
+     * Téléphone professionnel au format international E.164
      */
     contactPhone?: string;
     /**
-     * Adresse personnelle
+     * Adresse personnelle du dirigeant
      */
     privateAddress?: string;
     /**
@@ -35,8 +32,12 @@ export type BusinessActorRequest = {
      */
     businessAddress?: string;
     /**
-     * Description de l'activité ou du profil
+     * Description de l'activité principale
      */
     businessProfile?: string;
+    /**
+     * UUID du fichier uploadé via POST /files
+     */
+    photoId?: string;
 };
 

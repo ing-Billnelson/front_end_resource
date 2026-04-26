@@ -4,9 +4,12 @@
 /* eslint-disable */
 export type SystemAudit = {
     id?: string;
+    organizationId?: string;
+    userId?: string;
     user?: string;
     action?: string;
     remarks?: string;
+    ipAddress?: string;
     date?: string;
 };
 

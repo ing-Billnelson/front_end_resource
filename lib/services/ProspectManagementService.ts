@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { Customer } from '../models/Customer';
+import type { PageResponseProspect } from '../models/PageResponseProspect';
 import type { Prospect } from '../models/Prospect';
 import type { ThirdPartyStatistics } from '../models/ThirdPartyStatistics';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -65,19 +66,45 @@ export class ProspectManagementService {
         });
     }
     /**
-     * Get all prospects for the current tenant
+     * Search and list prospects with filters and pagination
      * @param xTenantId
-     * @returns Prospect OK
+     * @param search Search by name, email or code
+     * @param active Filter by active status
+     * @param city Filter by city
+     * @param businessSector Filter by business sector
+     * @param potential Filter by potential level (LOW, MEDIUM, HIGH)
+     * @param source Filter by prospect source
+     * @param page Page number (0-based)
+     * @param size Page size
+     * @returns PageResponseProspect OK
      * @throws ApiError
      */
     public static getAllProspects(
         xTenantId: string,
-    ): CancelablePromise<Array<Prospect>> {
+        search?: string,
+        active?: boolean,
+        city?: string,
+        businessSector?: string,
+        potential?: string,
+        source?: string,
+        page?: number,
+        size: number = 50,
+    ): CancelablePromise<PageResponseProspect> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/prospects',
             headers: {
                 'X-Tenant-ID': xTenantId,
+            },
+            query: {
+                'search': search,
+                'active': active,
+                'city': city,
+                'businessSector': businessSector,
+                'potential': potential,
+                'source': source,
+                'page': page,
+                'size': size,
             },
         });
     }
@@ -100,6 +127,24 @@ export class ProspectManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Renvoyer les identifiants portail par email
+     * Génère un nouveau mot de passe et l'envoie par email au prospect.
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials2(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/prospects/{id}/resend-credentials',
+            path: {
+                'id': id,
+            },
         });
     }
     /**
@@ -193,6 +238,40 @@ export class ProspectManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Get prospects without a bank account number
+     * @param xTenantId
+     * @returns Prospect OK
+     * @throws ApiError
+     */
+    public static getProspectsWithoutBankAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<Prospect>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/prospects/without-bank-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
+        });
+    }
+    /**
+     * Get prospects without an accounting account
+     * @param xTenantId
+     * @returns Prospect OK
+     * @throws ApiError
+     */
+    public static getProspectsWithoutAccountingAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<Prospect>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/prospects/without-accounting-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
         });
     }
     /**

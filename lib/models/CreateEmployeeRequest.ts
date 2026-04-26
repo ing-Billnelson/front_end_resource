@@ -3,36 +3,39 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Données requises pour créer un nouvel employé
+ * Création avec mot de passe explicite
  */
 export type CreateEmployeeRequest = {
+    firstName: string;
+    lastName: string;
+    email: string;
     /**
-     * Prénom de l'employé
+     * Mot de passe initial (min. 8 caractères recommandé). L'employé devra le changer.
      */
-    firstName?: string;
+    password: string;
     /**
-     * Nom de famille
-     */
-    lastName?: string;
-    /**
-     * Adresse email professionnelle
-     */
-    email?: string;
-    /**
-     * Mot de passe initial défini par le RH (l'employé devra le changer à la première connexion)
-     */
-    password?: string;
-    /**
-     * ID du rôle à assigner
+     * Rôle à assigner. Ignoré si permissionIds est fourni (rôle custom créé à la volée).
      */
     roleId?: string;
     /**
-     * ID de l'agence de rattachement (optionnel) – ex: Agence de Bonabéri
+     * Agence de rattachement. null = Admin global.
      */
     agencyId?: string;
     /**
-     * Liste d'ID de permissions pour créer un rôle personnalisé à la volée (optionnel)
+     * Liste de permissions pour créer un rôle personnalisé. Si fourni, roleId est ignoré.
      */
     permissionIds?: Array<string>;
+    jobTitle?: string;
+    department?: string;
+    phoneNumber?: string;
+    employmentType?: CreateEmployeeRequest.employmentType;
 };
+export namespace CreateEmployeeRequest {
+    export enum employmentType {
+        FULL_TIME = 'FULL_TIME',
+        PART_TIME = 'PART_TIME',
+        CONTRACTOR = 'CONTRACTOR',
+        INTERN = 'INTERN',
+    }
+}
 
