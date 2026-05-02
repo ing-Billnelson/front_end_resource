@@ -16,6 +16,7 @@ import { createWarehouseTransfer, updateProduct } from '@/lib/api';
 import { ColumnDef } from '@tanstack/react-table';
 import { PlusCircle, Save, Eraser, Trash2 } from 'lucide-react';
 import { StatCard } from '@/components/ui/stat-card';
+import { toast } from 'sonner';
 
 interface WarehouseTransferFormProps {
     products: Product[];
@@ -64,7 +65,7 @@ export function WarehouseTransferForm({ products, warehouses }: WarehouseTransfe
 
     const onSubmit = async (data: FormValues) => {
         if (data.items.length === 0 || !data.sourceWarehouseId || !data.destinationWarehouseId) {
-            alert("Veuillez remplir tous les champs obligatoires et ajouter des articles.");
+            toast.error("Veuillez remplir tous les champs obligatoires et ajouter des articles.");
             return;
         }
 
@@ -91,11 +92,11 @@ export function WarehouseTransferForm({ products, warehouses }: WarehouseTransfe
 
             await Promise.all(stockUpdates);
 
-            alert("Transfert de stock enregistré avec succès !");
+            toast.success("Transfert de stock enregistré avec succès !");
             reset();
         } catch (error) {
             console.error(error);
-            alert("Erreur lors de l'enregistrement du transfert.");
+            toast.error("Erreur lors de l'enregistrement du transfert.");
         }
     };
 

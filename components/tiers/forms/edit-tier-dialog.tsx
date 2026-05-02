@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { LogoUpload } from "@/components/ui/logo-upload"
 
 interface EditTierDialogProps {
     tier: Tier
@@ -46,6 +47,7 @@ const COUNTRIES = [
 const editSchema = z.object({
     name: z.string().min(2, "Le nom est requis"),
     shortName: z.string().optional(),
+    logoUrl: z.string().optional(),
     code: z.string().optional(),
     typeEntreprise: z.enum(['INDIVIDUAL', 'COMPANY', 'RESELLER']).optional().or(z.literal("")),
     formeJuridique: z.string().optional(),
@@ -94,6 +96,8 @@ const editSchema = z.object({
     potential: z.enum(['LOW', 'MEDIUM', 'HIGH', 'STRATEGIC']).optional().or(z.literal("")),
     probability: z.number().optional(),
     conversionDate: z.string().optional(),
+    contact: z.string().optional(),
+    familleProspect: z.string().optional(),
 })
 
 type EditFormValues = z.infer<typeof editSchema>
@@ -111,7 +115,8 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
     const [open, setOpen] = useState(false)
-    const { updateTier } = useTiersStore()
+    const [logoUrl, setLogoUrl] = useState<string | undefined>(tier.logoUrl || undefined)
+    const { updateTier, fetchTiers } = useTiersStore()
 
     const clientData = tier.type === 'client' ? tier : null
     const fournisseurData = tier.type === 'fournisseur' ? tier : null
@@ -177,6 +182,8 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
             conversionDate: prospectData?.conversionDate
                 ? new Date(prospectData.conversionDate as any).toISOString().split('T')[0]
                 : "",
+            contact: prospectData ? (prospectData.contact || "") : "",
+            familleProspect: prospectData ? (prospectData.familleProspect || "") : "",
         },
     })
 
@@ -190,7 +197,8 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
 
     const onSubmit = async (values: EditFormValues) => {
         try {
-            await updateTier(tier.id, values as Partial<Tier>)
+            await updateTier(tier.id, { ...values, logoUrl: logoUrl || values.logoUrl } as Partial<Tier>)
+            fetchTiers()
             setOpen(false)
         } catch (error) {
             console.error("Error updating tier", error)
@@ -227,6 +235,22 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
 
                             {/* TAB 1 – IDENTITÉ */}
                             <TabsContent value="identite" className="space-y-4 pt-4">
+                                {/* Logo Upload */}
+                                <div className="flex justify-center pb-2">
+                                    <LogoUpload
+                                        currentUrl={logoUrl}
+                                        onUpload={(url) => {
+                                            setLogoUrl(url)
+                                            form.setValue('logoUrl', url)
+                                        }}
+                                        onRemove={() => {
+                                            setLogoUrl(undefined)
+                                            form.setValue('logoUrl', '')
+                                        }}
+                                        size="md"
+                                        label="Logo / Photo"
+                                    />
+                                </div>
                                 <SectionTitle>Identification</SectionTitle>
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                     <FormItem>
@@ -242,12 +266,12 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                             <FormControl><Input placeholder="Abréviation" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
-                                    <FormField control={form.control} name="code" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Code</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
-                                        </FormItem>
-                                    )} />
+                                    <FormItem>
+                                        <FormLabel className="text-xs text-gray-500">Code (auto-généré)</FormLabel>
+                                        <div className="flex items-center h-9 px-3 rounded-md border border-gray-200 bg-gray-50 text-sm font-mono text-blue-700">
+                                            {tier.code || '—'}
+                                        </div>
+                                    </FormItem>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <FormField control={form.control} name="typeEntreprise" render={({ field }) => (
@@ -679,6 +703,20 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                                 <FormItem>
                                                     <FormLabel>Date de conversion visée</FormLabel>
                                                     <FormControl><Input type="date" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="contact" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Nom du contact</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: Jean Dupont" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="familleProspect" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Famille / Catégorie</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: Grand Compte" {...field} /></FormControl>
                                                 </FormItem>
                                             )} />
                                         </div>

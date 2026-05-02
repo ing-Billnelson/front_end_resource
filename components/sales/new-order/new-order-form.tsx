@@ -19,6 +19,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Combobox, ComboboxOption } from "@/components/ui/combobox";
 import { createOrder } from "@/lib/api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 
 interface NewOrderFormProps {
     clients: Client[];
@@ -95,7 +96,7 @@ export function NewOrderForm({ clients, products }: NewOrderFormProps) {
     const onSubmit = async (data: FormValues) => {
         const client = clients.find(c => c.id === data.clientId);
         if (!client) {
-            alert("Veuillez sélectionner un client.");
+            toast.error("Veuillez sélectionner un client.");
             return;
         }
 
@@ -110,11 +111,11 @@ export function NewOrderForm({ clients, products }: NewOrderFormProps) {
 
         try {
             await createOrder(newOrder);
-            alert(`Commande ${newOrder.orderNumber} enregistrée avec succès !`);
+            toast.success(`Commande ${newOrder.orderNumber} enregistrée avec succès !`);
             form.reset();
         } catch (error) {
             console.error("Erreur lors de la création de la commande :", error);
-            alert("Une erreur est survenue.");
+            toast.error("Une erreur est survenue.");
         }
     };
 

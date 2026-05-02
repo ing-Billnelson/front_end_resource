@@ -72,13 +72,14 @@ export class SupplierManagementService {
      */
     public static getAllSuppliers(
         xTenantId: string,
+        page: number = 0,
+        size: number = 500,
     ): CancelablePromise<Array<Supplier>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/suppliers',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
+            headers: { 'X-Tenant-ID': xTenantId },
+            query: { page, size },
         });
     }
     /**
@@ -305,6 +306,45 @@ export class SupplierManagementService {
                 'id': id,
                 'bankAccountId': bankAccountId,
             },
+        });
+    }
+    /**
+     * Resend portal credentials to a supplier
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/suppliers/{id}/resend-credentials',
+            path: { 'id': id },
+            mediaType: 'application/json',
+            errors: { 400: 'Aucun compte portail ou email manquant pour ce fournisseur', 404: 'Fournisseur introuvable' },
+        });
+    }
+    /**
+     * Get suppliers without bank account
+     * @returns Supplier[] OK
+     * @throws ApiError
+     */
+    public static getWithoutBankAccount(): CancelablePromise<Array<Supplier>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/suppliers/without-bank-account',
+        });
+    }
+    /**
+     * Get suppliers without accounting account
+     * @returns Supplier[] OK
+     * @throws ApiError
+     */
+    public static getWithoutAccountingAccount(): CancelablePromise<Array<Supplier>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/suppliers/without-accounting-account',
         });
     }
 }

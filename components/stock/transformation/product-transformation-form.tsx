@@ -15,6 +15,7 @@ import { createProductTransformation, updateProduct } from '@/lib/api';
 import { ColumnDef } from '@tanstack/react-table';
 import { Save, Eraser, Trash2, PlusCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 
 interface ProductTransformationFormProps {
     products: Product[];
@@ -85,7 +86,7 @@ export function ProductTransformationForm({ products, warehouses }: ProductTrans
 
     const onSubmit = async (data: FormValues) => {
         if (data.inputItems.length === 0 || data.outputItems.length === 0 || !data.warehouseId) {
-            alert("Veuillez choisir un magasin et ajouter au moins un produit en entrée et en sortie.");
+            toast.error("Veuillez choisir un magasin et ajouter au moins un produit en entrée et en sortie.");
             return;
         }
         try {
@@ -115,11 +116,11 @@ export function ProductTransformationForm({ products, warehouses }: ProductTrans
             ];
             await Promise.all(stockUpdates);
 
-            alert("Transformation enregistrée et stocks mis à jour !");
+            toast.success("Transformation enregistrée et stocks mis à jour !");
             reset();
         } catch (error) {
             console.error(error);
-            alert("Erreur lors de l'enregistrement de la transformation.");
+            toast.error("Erreur lors de l'enregistrement de la transformation.");
         }
     };
     

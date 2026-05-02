@@ -1,5 +1,5 @@
 import type { ApiRequestOptions } from './ApiRequestOptions';
-import { getStoredToken } from '@/lib/stores/auth.store';
+import { getStoredToken, getStoredOrganizationId } from '@/lib/stores/auth.store';
 
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 type Headers = Record<string, string>;
@@ -21,10 +21,13 @@ export const OpenAPI: OpenAPIConfig = {
     VERSION: '1',
     WITH_CREDENTIALS: false,
     CREDENTIALS: 'include',
-    // Reads the JWT from localStorage on every request
     TOKEN: async (_options: ApiRequestOptions) => getStoredToken() ?? '',
     USERNAME: undefined,
     PASSWORD: undefined,
-    HEADERS: undefined,
+    // Inject X-Tenant-ID on every request so no service has to pass it manually
+    HEADERS: async (_options: ApiRequestOptions): Promise<Headers> => {
+        const tenantId = getStoredOrganizationId()
+        return tenantId ? { 'X-Tenant-ID': tenantId } : {}
+    },
     ENCODE_PATH: undefined,
 };

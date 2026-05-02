@@ -14,6 +14,12 @@ const ACCOUNTING_API = `${ACCOUNTING_API_URL}/accounting/comptes/generate`
  * Calls the external accounting service to auto-generate an account number for a newly created tier.
  * Returns the generated code, or null if the service is unavailable.
  */
+function toArray<T = any>(v: any): T[] {
+    if (Array.isArray(v)) return v as T[]
+    if (v && typeof v === 'object' && Array.isArray(v.content)) return v.content as T[]
+    return []
+}
+
 async function generateAccountingCode(
     tierId: string,
     tierName: string,
@@ -56,6 +62,10 @@ interface TiersStore {
     addTier: (tier: Omit<Tier, "id" | "createdAt" | "updatedAt">) => Promise<void>
     updateTier: (id: string, updates: Partial<Tier>) => Promise<void>
     deleteTier: (id: string, type: Tier['type']) => Promise<void>
+    activateTier: (id: string, type: Tier['type']) => Promise<void>
+    deactivateTier: (id: string, type: Tier['type']) => Promise<void>
+    resendCredentials: (id: string, type: Tier['type']) => Promise<void>
+    convertProspect: (id: string) => Promise<void>
     currentUser: TiersUser
     isSchedulerOpen: boolean
     schedulerTierId: string | null
@@ -99,7 +109,7 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
                 ProspectManagementService.getAllProspects(tenantId).catch(() => [])
             ])
 
-            const mappedCustomers = customers.map(c => ({
+            const mappedCustomers = toArray(customers).map(c => ({
                 ...c,
                 type: 'client' as const,
                 id: c.id!,
@@ -108,7 +118,7 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
                 updatedAt: c.updatedAt ? new Date(c.updatedAt) : new Date(),
             } as TiersClient))
 
-            const mappedSuppliers = suppliers.map(s => ({
+            const mappedSuppliers = toArray(suppliers).map(s => ({
                 ...s,
                 type: 'fournisseur' as const,
                 id: s.id!,
@@ -117,7 +127,7 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
                 updatedAt: s.updatedAt ? new Date(s.updatedAt) : new Date(),
             } as TiersFournisseur))
 
-            const mappedAgents = agents.map(a => ({
+            const mappedAgents = toArray(agents).map(a => ({
                 ...a,
                 type: 'commercial' as const,
                 id: a.id!,
@@ -126,7 +136,7 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
                 updatedAt: a.updatedAt ? new Date(a.updatedAt) : new Date(),
             } as TiersCommercial))
 
-            const mappedProspects = prospects.map(p => ({
+            const mappedProspects = toArray(prospects).map(p => ({
                 ...p,
                 type: 'prospect' as const,
                 id: p.id!,
@@ -286,5 +296,92 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
             console.error("Error deleting tier:", error)
             throw error;
         }
-    }
+    },
+
+    activateTier: async (id, type) => {
+        try {
+            if (type === 'client') {
+                await CustomerManagementService.activateCustomer(id)
+            } else if (type === 'fournisseur') {
+                await SupplierManagementService.activateSupplier(id)
+            } else if (type === 'commercial') {
+                await SalesAgentManagementService.activateAgent(id)
+            } else if (type === 'prospect') {
+                await ProspectManagementService.activateProspect(id)
+            }
+            set((state) => ({
+                tiers: state.tiers.map(t =>
+                    t.id === id ? { ...t, active: true, updatedAt: new Date() } as Tier : t
+                )
+            }))
+        } catch (error) {
+            console.error("Error activating tier:", error)
+            throw error;
+        }
+    },
+
+    deactivateTier: async (id, type) => {
+        try {
+            if (type === 'client') {
+                await CustomerManagementService.deactivateCustomer(id)
+            } else if (type === 'fournisseur') {
+                await SupplierManagementService.deactivateSupplier(id)
+            } else if (type === 'commercial') {
+                await SalesAgentManagementService.deactivateAgent(id)
+            } else if (type === 'prospect') {
+                await ProspectManagementService.deactivateProspect(id)
+            }
+            set((state) => ({
+                tiers: state.tiers.map(t =>
+                    t.id === id ? { ...t, active: false, updatedAt: new Date() } as Tier : t
+                )
+            }))
+        } catch (error) {
+            console.error("Error deactivating tier:", error)
+            throw error;
+        }
+    },
+
+    resendCredentials: async (id, type) => {
+        try {
+            if (type === 'client') {
+                await CustomerManagementService.resendCredentials(id)
+            } else if (type === 'fournisseur') {
+                await SupplierManagementService.resendCredentials(id)
+            } else if (type === 'commercial') {
+                await SalesAgentManagementService.resendCredentials(id)
+            } else if (type === 'prospect') {
+                await ProspectManagementService.resendCredentials(id)
+            }
+        } catch (error: any) {
+            const msg: string = error?.message ?? ''
+            if (msg.toLowerCase().includes('portail') || msg.toLowerCase().includes('compte')) {
+                throw new Error("Aucun compte portail pour ce tiers. Créez d'abord un accès via le menu portail.")
+            }
+            throw error;
+        }
+    },
+
+    convertProspect: async (id) => {
+        try {
+            const customer = await ProspectManagementService.convertProspectToCustomer(id)
+            // Remove the prospect, add the new customer
+            set((state) => ({
+                tiers: [
+                    ...state.tiers.filter(t => t.id !== id),
+                    {
+                        ...customer,
+                        type: 'client' as const,
+                        id: customer.id!,
+                        name: customer.name || '',
+                        createdAt: customer.createdAt ? new Date(customer.createdAt) : new Date(),
+                        updatedAt: customer.updatedAt ? new Date(customer.updatedAt) : new Date(),
+                    } as Tier
+                ]
+            }))
+        } catch (error) {
+            console.error("Error converting prospect:", error)
+            throw error;
+        }
+    },
 }))

@@ -13,7 +13,15 @@ export type OrganizationMember = {
     agencyName?: string;
     roleId?: string;
     roleName?: string;
+    roleDescription?: string;
     joinedAt?: string;
+    updatedAt?: string;
     active?: boolean;
+    isActive?: boolean;
+    jobTitle?: string;
+    department?: string;
+    phoneNumber?: string;
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+    matricule?: string;
+    permissions?: string[];
 };
-

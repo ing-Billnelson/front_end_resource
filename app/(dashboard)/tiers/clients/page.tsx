@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button"
 import { X, Download } from "lucide-react"
 import { exportClientsCsv } from "@/lib/tiers/export-csv"
+import { TierImportDialog } from "@/components/tiers/TierImportDialog"
 
 const SECTORS = [
     { value: 'COMMERCE', label: 'Commerce' },
@@ -95,14 +96,14 @@ export default function ClientsPage() {
                     <Button variant="outline" size="sm" onClick={() => exportClientsCsv(clients)} disabled={clients.length === 0}>
                         <Download className="h-4 w-4 mr-1" /> Exporter
                     </Button>
+                    <TierImportDialog defaultType="CUSTOMER" />
                     <CreateTierDialog type="client" label="Nouveau Client" />
                 </div>
             </div>
             <TiersDataTable
                 columns={clientColumns}
                 data={clients}
-                searchKey="name"
-                searchPlaceholder="Rechercher par nom..."
+                searchPlaceholder="Rechercher par nom, email, téléphone ou code…"
                 toolbar={toolbar}
             />
         </div>

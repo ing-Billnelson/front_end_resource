@@ -35,6 +35,7 @@ const schema = z.object({
     department: z.string().optional(),
     phoneNumber: z.string().optional(),
     employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACTOR', 'INTERN']).optional().or(z.literal("")),
+    matricule: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -59,10 +60,11 @@ export function UserForm({ employee, roles, agencies, onUpdate, onDelete }: User
         defaultValues: {
             roleId: employee.roleId ?? "",
             agencyId: employee.agencyId ?? "",
-            jobTitle: (employee as any).jobTitle ?? "",
-            department: (employee as any).department ?? "",
-            phoneNumber: (employee as any).phoneNumber ?? "",
-            employmentType: (employee as any).employmentType ?? "",
+            jobTitle: employee.jobTitle ?? "",
+            department: employee.department ?? "",
+            phoneNumber: employee.phoneNumber ?? "",
+            employmentType: employee.employmentType ?? "",
+            matricule: employee.matricule ?? "",
         },
     })
 
@@ -81,6 +83,7 @@ export function UserForm({ employee, roles, agencies, onUpdate, onDelete }: User
                 ...(values.department && { department: values.department }),
                 ...(values.phoneNumber && { phoneNumber: values.phoneNumber }),
                 ...(values.employmentType && { employmentType: values.employmentType as UpdateEmployeeRequest['employmentType'] }),
+                ...(values.matricule && { matricule: values.matricule }),
             }
             await EmployeesRolesService.updateEmployee(employee.id!, body)
             await onUpdate()
@@ -159,6 +162,7 @@ export function UserForm({ employee, roles, agencies, onUpdate, onDelete }: User
                             <div className="flex gap-3 text-xs text-muted-foreground mt-1 flex-wrap">
                                 {employee.roleName && <span>Rôle: <span className="font-medium text-foreground">{employee.roleName}</span></span>}
                                 {employee.agencyName && <span>Site: <span className="font-medium text-foreground">{employee.agencyName}</span></span>}
+                                {employee.matricule && <span>Matricule: <span className="font-mono font-medium text-foreground">{employee.matricule}</span></span>}
                                 {employee.joinedAt && (
                                     <span>Rejoint le: <span className="font-medium text-foreground">
                                         {format(new Date(employee.joinedAt), 'dd MMM yyyy', { locale: fr })}
@@ -238,7 +242,7 @@ export function UserForm({ employee, roles, agencies, onUpdate, onDelete }: User
                                         <Select onValueChange={field.onChange} value={field.value || ""}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger></FormControl>
                                             <SelectContent>
-                                                {roles.map(r => (
+                                                {roles.filter(r => r.id && !r.name?.startsWith('ROLE_TIER_')).map(r => (
                                                     <SelectItem key={r.id!} value={r.id!}>{r.name}</SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -248,11 +252,14 @@ export function UserForm({ employee, roles, agencies, onUpdate, onDelete }: User
                                 <FormField control={form.control} name="agencyId" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Agence / Site</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                                        <Select
+                                            onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
+                                            value={field.value || "__none__"}
+                                        >
                                             <FormControl><SelectTrigger><SelectValue placeholder="Aucune" /></SelectTrigger></FormControl>
                                             <SelectContent>
-                                                <SelectItem value="">Aucune</SelectItem>
-                                                {agencies.map(a => (
+                                                <SelectItem value="__none__">Aucune</SelectItem>
+                                                {agencies.filter(a => a.id).map(a => (
                                                     <SelectItem key={a.id!} value={a.id!}>{a.name}</SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -295,6 +302,12 @@ export function UserForm({ employee, roles, agencies, onUpdate, onDelete }: User
                                     </FormItem>
                                 )} />
                             </div>
+                            <FormField control={form.control} name="matricule" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Matricule</FormLabel>
+                                    <FormControl><Input placeholder="Ex: EMP-2025-001" className="font-mono" {...field} /></FormControl>
+                                </FormItem>
+                            )} />
                         </CardContent>
                         <CardFooter className="border-t pt-4 justify-end">
                             <Button type="submit" disabled={saving}>

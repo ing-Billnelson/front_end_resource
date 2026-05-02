@@ -37,6 +37,7 @@ const baseSchema = z.object({
     department: z.string().optional(),
     phoneNumber: z.string().optional(),
     employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACTOR', 'INTERN']).optional().or(z.literal("")),
+    matricule: z.string().optional(),
 })
 
 const inviteSchema = baseSchema
@@ -91,7 +92,7 @@ function SharedFields({ form, roles, agencies }: { form: any; roles: Role[]; age
                         <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger></FormControl>
                             <SelectContent>
-                                {roles.map(r => (
+                                {roles.filter(r => r.id).map(r => (
                                     <SelectItem key={r.id!} value={r.id!}>{r.name}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -109,7 +110,7 @@ function SharedFields({ form, roles, agencies }: { form: any; roles: Role[]; age
                             <FormControl><SelectTrigger><SelectValue placeholder="Aucune" /></SelectTrigger></FormControl>
                             <SelectContent>
                                 <SelectItem value="__none__">Aucune</SelectItem>
-                                {agencies.map(a => (
+                                {agencies.filter(a => a.id).map(a => (
                                     <SelectItem key={a.id!} value={a.id!}>{a.name}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -152,6 +153,12 @@ function SharedFields({ form, roles, agencies }: { form: any; roles: Role[]; age
                     </FormItem>
                 )} />
             </div>
+            <FormField control={form.control} name="matricule" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Matricule</FormLabel>
+                    <FormControl><Input placeholder="Ex: EMP-2025-001" {...field} /></FormControl>
+                </FormItem>
+            )} />
         </>
     )
 }
@@ -162,13 +169,15 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
 
     const inviteForm = useForm<InviteForm>({
         resolver: zodResolver(inviteSchema),
-        defaultValues: { firstName: "", lastName: "", email: "", roleId: "", agencyId: "", jobTitle: "", department: "", phoneNumber: "", employmentType: "" },
+        defaultValues: { firstName: "", lastName: "", email: "", roleId: "", agencyId: "", jobTitle: "", department: "", phoneNumber: "", employmentType: "", matricule: "" },
     })
 
     const directForm = useForm<DirectForm>({
         resolver: zodResolver(directSchema),
-        defaultValues: { firstName: "", lastName: "", email: "", roleId: "", agencyId: "", jobTitle: "", department: "", phoneNumber: "", employmentType: "", password: "", confirmPassword: "" },
+        defaultValues: { firstName: "", lastName: "", email: "", roleId: "", agencyId: "", jobTitle: "", department: "", phoneNumber: "", employmentType: "", password: "", confirmPassword: "", matricule: "" },
     })
+
+    const employeeRoles = roles.filter(r => !r.name?.startsWith('ROLE_TIER_'))
 
     const handleInvite = async (values: InviteForm) => {
         setSubmitting(true)
@@ -184,6 +193,7 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
                 ...(values.department && { department: values.department }),
                 ...(values.phoneNumber && { phoneNumber: values.phoneNumber }),
                 ...(values.employmentType && { employmentType: values.employmentType as InviteEmployeeRequest['employmentType'] }),
+                ...(values.matricule && { matricule: values.matricule }),
             }
             await EmployeesRolesService.inviteEmployee(body)
             inviteForm.reset()
@@ -210,6 +220,7 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
                 ...(values.department && { department: values.department }),
                 ...(values.phoneNumber && { phoneNumber: values.phoneNumber }),
                 ...(values.employmentType && { employmentType: values.employmentType as CreateEmployeeRequest['employmentType'] }),
+                ...(values.matricule && { matricule: values.matricule }),
             }
             await EmployeesRolesService.createEmployee(body)
             directForm.reset()
@@ -248,7 +259,7 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
                         </div>
                         <Form {...inviteForm}>
                             <form onSubmit={inviteForm.handleSubmit(handleInvite)} className="space-y-3">
-                                <SharedFields form={inviteForm} roles={roles} agencies={agencies} />
+                                <SharedFields form={inviteForm} roles={employeeRoles} agencies={agencies} />
                                 {error && <p className="text-sm text-red-600">{error}</p>}
                                 <DialogFooter className="pt-2">
                                     <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
@@ -264,7 +275,7 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
                     <TabsContent value="direct">
                         <Form {...directForm}>
                             <form onSubmit={directForm.handleSubmit(handleDirect)} className="space-y-3">
-                                <SharedFields form={directForm} roles={roles} agencies={agencies} />
+                                <SharedFields form={directForm} roles={employeeRoles} agencies={agencies} />
                                 <div className="grid grid-cols-2 gap-3 pt-1 border-t">
                                     <FormField control={directForm.control} name="password" render={({ field }) => (
                                         <FormItem>

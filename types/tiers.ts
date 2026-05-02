@@ -285,28 +285,39 @@ export interface TierBase {
     code?: string;
     name: string;
     accountingAccount?: string;
+    bankAccountNumber?: string;
     nui?: string;
     shortName?: string;
     longName?: string;
     description?: string;
     avatar?: string;
+    logoUrl?: string;           // URL du logo/avatar uploadé (backend field)
     email: string;
     phoneNumber: string;
     website?: string;
     address: string;
     complement?: string;
+    addressComplement?: string;
     postalCode: string;
     city: string;
+    country?: string;
     pays?: Pays;
     businessSector?: SecteurActivite;
     companySize?: TailleEntreprise;
     dateCreation?: Date;
     tradeRegistryNumber?: string;
     taxNumber?: string;
+    vatNumber?: string;
     enterpriseName?: string;
     preferredChannel?: CanalPrefere;
     typeEntreprise?: TypeEntreprise;
+    fax?: string;
+    contact?: string;           // Nom du contact principal
+    formeJuridique?: string;
     active: boolean;
+    isInternal?: boolean;       // true = tiers lié à un employé
+    linkedMemberId?: string;    // UUID de l'employé lié (si isInternal)
+    linkedOrganizationId?: string; // UUID de l'organisation propriétaire du lien
     createdAt: Date;
     updatedAt: Date;
     financial?: FinancialInfo;

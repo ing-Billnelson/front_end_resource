@@ -263,7 +263,13 @@ export const catchErrorCodes = (options: ApiRequestOptions, result: ApiResult): 
 
     const error = errors[result.status];
     if (error) {
-        throw new ApiError(options, result, error);
+        const bodyMessage: string | undefined =
+            result.body?.message && result.body.message !== error
+                ? result.body.message
+                : result.body?.detail ?? result.body?.error
+        const finalMessage = bodyMessage || error
+        console.error(`[API ${result.status}] ${options.method} ${result.url} →`, result.body)
+        throw new ApiError(options, result, finalMessage);
     }
 
     if (!result.ok) {

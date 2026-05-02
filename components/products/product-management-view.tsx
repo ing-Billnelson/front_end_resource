@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useConfirm } from "@/hooks/use-confirm";
 import { Product } from "@/types/core";
 import { Search, Plus, ShoppingBasket, Archive, Banknote, History } from "lucide-react";
 import { ProductForm } from "./product-form";
@@ -24,6 +25,7 @@ export function ProductManagementView() {
     const [isCreating, setIsCreating] = useState(false);
     const [activeView, setActiveView] = useState('profile');
     const [searchTerm, setSearchTerm] = useState('');
+    const { ConfirmDialog, confirm } = useConfirm();
 
     const fetchAndSetProducts = async () => {
         setIsLoading(true);
@@ -82,7 +84,7 @@ export function ProductManagementView() {
     };
 
     const handleDeleteProduct = async (id: string) => {
-        if (window.confirm("Êtes-vous sûr de vouloir supprimer cet article ?")) {
+        if (await confirm("Êtes-vous sûr de vouloir supprimer cet article ?")) {
             try {
                 await deleteProduct(id);
                 await fetchAndSetProducts();
@@ -121,6 +123,7 @@ export function ProductManagementView() {
 
     return (
         <div className="h-screen bg-gray-50 flex">
+            <ConfirmDialog />
             <div className="w-64 bg-white border-r border-gray-200 flex flex-col">
                 <div className="p-4 border-b border-gray-200">
                     <button onClick={handleAddNew} className="w-full bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 font-medium">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useConfirm } from "@/hooks/use-confirm";
 import { Input } from "@/components/ui/input";
 import { Supplier } from "@/types/core";
 import { Search, Plus, User, FileText, Banknote, ShoppingBasket } from "lucide-react";
@@ -16,6 +17,7 @@ export function SupplierManagementView({ initialSuppliers }: { initialSuppliers:
     const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(initialSuppliers[0] || null);
     const [isCreating, setIsCreating] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const { ConfirmDialog, confirm } = useConfirm();
 
     const refreshSuppliers = useCallback(async () => {
         setIsLoading(true);
@@ -68,7 +70,7 @@ export function SupplierManagementView({ initialSuppliers }: { initialSuppliers:
     };
 
     const handleDeleteSupplier = async (id: string) => {
-        if(window.confirm("Êtes-vous sûr de vouloir supprimer ce fournisseur ?")) {
+        if(await confirm("Êtes-vous sûr de vouloir supprimer ce fournisseur ?")) {
             try {
                 await deleteSupplier(id);
                 await refreshSuppliers();
@@ -81,6 +83,7 @@ export function SupplierManagementView({ initialSuppliers }: { initialSuppliers:
 
     return (
         <div className="h-full flex gap-4">
+            <ConfirmDialog />
             <div className="w-1/3 flex flex-col gap-4">
                  <Card>
                     <CardHeader>

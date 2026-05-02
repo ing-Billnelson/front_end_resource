@@ -5,13 +5,17 @@ import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { ArrowLeft, Mail, Phone, MapPin, Calendar, Building2, CheckCircle2, Clock, ArrowRightLeft, Star } from "lucide-react"
+import { AuthedImage } from "@/components/ui/authed-image"
+import { ArrowLeft, Mail, Phone, MapPin, Calendar, Building2, CheckCircle2, Clock, ArrowRightLeft, Star, Loader2, Trash2 } from "lucide-react"
 import { TiersProspect, TiersClient } from "@/types/tiers"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { Progress } from "@/components/ui/progress"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
+import { toast } from "sonner"
+import { useConfirm } from "@/hooks/use-confirm"
 
 const potentielColors: Record<string, string> = {
     LOW: 'bg-gray-100 text-gray-800',
@@ -35,23 +39,21 @@ const statusConfig = {
 
 function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspect; onConvert: () => void }) {
     const [open, setOpen] = useState(false)
-    const { addTier, deleteTier } = useTiersStore()
+    const [converting, setConverting] = useState(false)
+    const { convertProspect } = useTiersStore()
 
     const handleConvert = async () => {
-        const newClient: TiersClient = {
-            ...prospect,
-            type: 'client',
-            id: crypto.randomUUID(),
-            accountingAccount: undefined,
-            segment: 'COMPANY',
-            active: true,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+        setConverting(true)
+        try {
+            await convertProspect(prospect.id)
+            setOpen(false)
+            onConvert()
+        } catch (err) {
+            console.error('Conversion failed:', err)
+            toast.error('Erreur lors de la conversion. Le backend est peut-être indisponible.')
+        } finally {
+            setConverting(false)
         }
-        await addTier(newClient as any)
-        await deleteTier(prospect.id, prospect.type)
-        setOpen(false)
-        onConvert()
     }
 
     return (
@@ -84,8 +86,11 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
                         <div className="rounded-lg bg-blue-100 px-3 py-2 text-sm font-semibold text-blue-800">CLIENT</div>
                     </div>
                     <DialogFooter className="mt-2">
-                        <Button variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
-                        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleConvert}>Confirmer la conversion</Button>
+                        <Button variant="outline" onClick={() => setOpen(false)} disabled={converting}>Annuler</Button>
+                        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleConvert} disabled={converting}>
+                            {converting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Confirmer la conversion
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -96,7 +101,9 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
 export default function ProspectDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, isLoading, fetchTiers, openScheduler } = useTiersStore()
+    const { tiers, isLoading, fetchTiers, openScheduler, deleteTier } = useTiersStore()
+    const [isDeleting, setIsDeleting] = useState(false)
+    const { ConfirmDialog, confirm } = useConfirm()
 
     useEffect(() => {
         if (tiers.length === 0 && !isLoading) fetchTiers()
@@ -128,8 +135,23 @@ export default function ProspectDetailPage() {
         )
     }
 
+    const handleDelete = async () => {
+        if (!(await confirm('Êtes-vous sûr de vouloir supprimer définitivement ce prospect ? Cette action est irréversible.'))) return
+        setIsDeleting(true)
+        try {
+            await deleteTier(prospect.id, 'prospect')
+            toast.success('Prospect supprimé avec succès')
+            router.push('/tiers/prospects')
+        } catch {
+            toast.error('Erreur lors de la suppression du prospect')
+        } finally {
+            setIsDeleting(false)
+        }
+    }
+
     return (
         <div className="space-y-6">
+            <ConfirmDialog />
             {/* Header */}
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/prospects')}>
@@ -137,6 +159,7 @@ export default function ProspectDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
+                        <AuthedImage src={prospect.logoUrl} alt={prospect.name} className="h-full w-full object-cover rounded-full" />
                         <AvatarFallback className="text-xl font-bold bg-orange-100 text-orange-800">{prospect.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>
@@ -156,6 +179,15 @@ export default function ProspectDetailPage() {
                         prospect={prospect}
                         onConvert={() => router.push('/tiers/clients')}
                     />
+                    <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={isDeleting}
+                        onClick={handleDelete}
+                    >
+                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Supprimer
+                    </Button>
                 </div>
             </div>
 
@@ -201,8 +233,10 @@ export default function ProspectDetailPage() {
                     )}
                 </div>
 
+                {/* Right panel with actions + documents */}
+                <div className="col-span-2 space-y-4">
                 {/* Actions */}
-                <div className="col-span-2 rounded-xl border border-gray-200 bg-white p-5">
+                <div className="rounded-xl border border-gray-200 bg-white p-5">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="font-semibold text-gray-800">Actions Planifiées ({(prospect.actions || []).length})</h2>
                         <Button size="sm" variant="outline" onClick={() => openScheduler(prospect.id)}>
@@ -229,6 +263,11 @@ export default function ProspectDetailPage() {
                             </div>
                         )
                     })}
+                </div>
+                {/* Documents */}
+                <div className="rounded-xl border border-gray-200 bg-white p-5">
+                    <TierDocumentsSection tierId={prospect.id} />
+                </div>
                 </div>
             </div>
         </div>

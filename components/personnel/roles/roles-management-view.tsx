@@ -31,8 +31,10 @@ export function RolesManagementView() {
                 EmployeesRolesService.getRoles().catch(() => []),
                 EmployeesRolesService.getAllPermissions().catch(() => []),
             ])
-            setRoles(rls)
-            setPermissions(perms)
+            const toArray = <T,>(v: unknown): T[] =>
+                Array.isArray(v) ? (v as T[]) : Array.isArray((v as any)?.content) ? (v as any).content : []
+            setRoles(toArray<Role>(rls))
+            setPermissions(toArray<Permission>(perms))
             // Refresh selected role
             if (selected) {
                 const fresh = rls.find(r => r.id === selected.id)
@@ -82,9 +84,8 @@ export function RolesManagementView() {
                                 <div
                                     key={role.id}
                                     onClick={() => setSelected(role)}
-                                    className={`p-2.5 rounded-md cursor-pointer transition-colors ${
-                                        selected?.id === role.id ? 'bg-primary/10 border border-primary/20' : 'hover:bg-accent'
-                                    }`}
+                                    className={`p-2.5 rounded-md cursor-pointer transition-colors ${selected?.id === role.id ? 'bg-primary/10 border border-primary/20' : 'hover:bg-accent'
+                                        }`}
                                 >
                                     <div className="flex items-center justify-between">
                                         <p className="font-medium text-sm">{role.name}</p>

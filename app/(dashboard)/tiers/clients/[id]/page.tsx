@@ -6,10 +6,12 @@ import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { AuthedImage } from "@/components/ui/authed-image"
 import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, CreditCard, Package, FileText,
-    ShoppingCart, AlertCircle, Banknote, Tag, Truck, FileSpreadsheet
+    ShoppingCart, AlertCircle, Banknote, Tag, Truck, FileSpreadsheet,
+    KeyRound, Loader2, Trash2
 } from "lucide-react"
 import { TiersClient, LABEL_MODE_PAIEMENT, LABEL_CATEGORIE_TRANSACTION, BonLivraison, Devis, PaiementTiers } from "@/types/tiers"
 import { format } from "date-fns"
@@ -18,6 +20,10 @@ import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
 import { InvoicesTab } from "@/components/tiers/tabs/InvoicesTab"
 import { PaymentsTab } from "@/components/tiers/tabs/PaymentsTab"
+import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
+import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
+import { toast } from "sonner"
+import { useConfirm } from "@/hooks/use-confirm"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -50,8 +56,12 @@ function SectionCard({ title, icon, children, actions }: { title: string; icon: 
 export default function ClientDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, isLoading, fetchTiers, openScheduler, updateTier } = useTiersStore()
-    const [activeActionsTab, setActiveActionsTab] = useState<'actions' | 'factures' | 'produits' | 'bons_livraison' | 'devis' | 'paiements'>('actions')
+    const { tiers, isLoading, fetchTiers, openScheduler, activateTier, deactivateTier, resendCredentials, deleteTier } = useTiersStore()
+    const [activeActionsTab, setActiveActionsTab] = useState<'actions' | 'factures' | 'produits' | 'bons_livraison' | 'devis' | 'paiements' | 'documents' | 'bank_accounts'>('actions')
+    const [isResending, setIsResending] = useState(false)
+    const [isToggling, setIsToggling] = useState(false)
+    const [isDeleting, setIsDeleting] = useState(false)
+    const { ConfirmDialog, confirm } = useConfirm()
 
     useEffect(() => {
         if (tiers.length === 0 && !isLoading) fetchTiers()
@@ -78,8 +88,23 @@ export default function ClientDetailPage() {
         )
     }
 
+    const handleDelete = async () => {
+        if (!(await confirm('Êtes-vous sûr de vouloir supprimer définitivement ce client ? Cette action est irréversible.'))) return
+        setIsDeleting(true)
+        try {
+            await deleteTier(client.id, 'client')
+            toast.success('Client supprimé avec succès')
+            router.push('/tiers/clients')
+        } catch {
+            toast.error('Erreur lors de la suppression du client')
+        } finally {
+            setIsDeleting(false)
+        }
+    }
+
     return (
         <div className="space-y-6">
+            <ConfirmDialog />
             {/* Header */}
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/clients')} className="shrink-0">
@@ -87,6 +112,7 @@ export default function ClientDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
+                        <AuthedImage src={client.logoUrl} alt={client.name} className="h-full w-full object-cover rounded-full" />
                         <AvatarFallback className="text-xl font-bold bg-blue-100 text-blue-800">{client.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>
@@ -95,6 +121,9 @@ export default function ClientDetailPage() {
                             <Badge className={client.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
                                 {client.active ? 'Actif' : 'Inactif'}
                             </Badge>
+                            {client.isInternal && (
+                                <Badge className="bg-purple-100 text-purple-800 text-[10px]">Tiers Interne</Badge>
+                            )}
                         </div>
                         <p className="text-sm text-gray-500">{client.code} · {client.familleClient} · {client.city}</p>
                     </div>
@@ -104,8 +133,48 @@ export default function ClientDetailPage() {
                     <Button variant="outline" size="sm" onClick={() => openScheduler(client.id)}>
                         <Calendar className="mr-2 h-4 w-4" /> Planifier Action
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => updateTier(client.id, { active: !client.active })}>
-                        {client.active ? <><Ban className="mr-2 h-4 w-4" />Désactiver</> : <><CheckCircle2 className="mr-2 h-4 w-4" />Activer</>}
+                    {client.email && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={isResending}
+                            onClick={async () => {
+                                setIsResending(true)
+                                try {
+                                    await resendCredentials(client.id, 'client')
+                                    toast.success('Identifiants envoyés avec succès !')
+                                } catch (e: any) { toast.error(e?.message || 'Erreur lors de l\'envoi des identifiants') }
+                                finally { setIsResending(false) }
+                            }}
+                        >
+                            {isResending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
+                            Renvoyer Identifiants
+                        </Button>
+                    )}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isToggling}
+                        onClick={async () => {
+                            setIsToggling(true)
+                            try {
+                                if (client.active) await deactivateTier(client.id, 'client')
+                                else await activateTier(client.id, 'client')
+                            } catch { /* handled by store */ }
+                            finally { setIsToggling(false) }
+                        }}
+                    >
+                        {isToggling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : client.active ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                        {client.active ? 'Désactiver' : 'Activer'}
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={isDeleting}
+                        onClick={handleDelete}
+                    >
+                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Supprimer
                     </Button>
                 </div>
             </div>
@@ -201,6 +270,8 @@ export default function ClientDetailPage() {
                             { key: 'factures', label: `Factures (${(client.factures || []).length})`, icon: <FileText className="h-3.5 w-3.5" /> },
                             { key: 'paiements', label: `Paiements (${(client.paiements || []).length})`, icon: <Banknote className="h-3.5 w-3.5" /> },
                             { key: 'produits', label: `Produits`, icon: <ShoppingCart className="h-3.5 w-3.5" /> },
+                            { key: 'documents', label: `Documents`, icon: <FileText className="h-3.5 w-3.5" /> },
+                            { key: 'bank_accounts', label: `Comptes Bancaires`, icon: <CreditCard className="h-3.5 w-3.5" /> },
                         ] as const).map(tab => (
                             <button
                                 key={tab.key}
@@ -355,6 +426,20 @@ export default function ClientDetailPage() {
                                 </h2>
                             </div>
                             <PaymentsTab tierId={client.id} tierType="client" />
+                        </div>
+                    )}
+
+                    {/* Documents tab */}
+                    {activeActionsTab === 'documents' && (
+                        <div className="rounded-xl border border-gray-200 bg-white p-5">
+                            <TierDocumentsSection tierId={client.id} />
+                        </div>
+                    )}
+
+                    {/* Bank Accounts tab */}
+                    {activeActionsTab === 'bank_accounts' && (
+                        <div className="rounded-xl border border-gray-200 bg-white p-5">
+                            <BankAccountsTab tierId={client.id} tierType="client" />
                         </div>
                     )}
 

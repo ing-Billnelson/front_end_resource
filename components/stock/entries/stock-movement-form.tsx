@@ -18,6 +18,7 @@ import { createStockMovement, updateProduct } from '@/lib/api';
 import { ColumnDef } from '@tanstack/react-table';
 import { format } from 'date-fns';
 import { Plus, Trash2, Save } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface StockMovementFormProps {
     products: Product[];
@@ -68,7 +69,7 @@ export function StockMovementForm({ products, warehouses }: StockMovementFormPro
 
     const onSubmit = async (data: FormValues) => {
         if (data.items.length === 0) {
-            alert("Veuillez ajouter au moins un article.");
+            toast.error("Veuillez ajouter au moins un article.");
             return;
         }
         
@@ -90,11 +91,11 @@ export function StockMovementForm({ products, warehouses }: StockMovementFormPro
             });
             await Promise.all(stockUpdates);
 
-            alert("Mouvement de stock enregistré avec succès !");
+            toast.success("Mouvement de stock enregistré avec succès !");
             reset();
         } catch (error) {
             console.error(error);
-            alert("Erreur lors de l'enregistrement du mouvement.");
+            toast.error("Erreur lors de l'enregistrement du mouvement.");
         }
     };
 

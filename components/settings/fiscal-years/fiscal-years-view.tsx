@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback } from 'react';
+import { useConfirm } from "@/hooks/use-confirm";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, Lock, Unlock, CheckCircle, Eye } from 'lucide-react';
@@ -24,6 +25,7 @@ export function FiscalYearsView({ initialData, allOrders }: FiscalYearsViewProps
     const [isNewDialogOpen, setIsNewDialogOpen] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedYear, setSelectedYear] = useState<FiscalYear | null>(null);
+    const { ConfirmDialog, confirm } = useConfirm();
     
     const refreshData = useCallback(async () => {
         const data = await getFiscalYears();
@@ -41,7 +43,7 @@ export function FiscalYearsView({ initialData, allOrders }: FiscalYearsViewProps
     };
 
     const handleStatusChange = async (year: FiscalYear, newStatus: FiscalYear['status']) => {
-        if (!window.confirm(`Voulez-vous vraiment changer le statut de l'exercice "${year.name}" à "${newStatus}" ?`)) return;
+        if (!(await confirm(`Voulez-vous vraiment changer le statut de l'exercice "${year.name}" à "${newStatus}" ?`))) return;
         try {
             await updateFiscalYear(year.id, { status: newStatus });
             await refreshData();
@@ -71,6 +73,7 @@ export function FiscalYearsView({ initialData, allOrders }: FiscalYearsViewProps
 
     return (
         <>
+            <ConfirmDialog />
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="text-base">Liste des Exercices Comptables</CardTitle>

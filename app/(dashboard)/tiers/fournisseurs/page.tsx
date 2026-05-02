@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { AuthedImage } from "@/components/ui/authed-image"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportFournisseursCsv } from "@/lib/tiers/export-csv"
+import { TierImportDialog } from "@/components/tiers/TierImportDialog"
 
 function FournisseurActionCell({ f }: { f: TiersFournisseur }) {
-    const { updateTier, openScheduler } = useTiersStore()
+    const { updateTier, openScheduler, fetchTiers } = useTiersStore()
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -35,11 +36,11 @@ function FournisseurActionCell({ f }: { f: TiersFournisseur }) {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 {f.active ? (
-                    <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={() => updateTier(f.id, { active: false })}>
+                    <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={() => updateTier(f.id, { active: false }).then(() => fetchTiers())}>
                         <Ban className="mr-2 h-4 w-4" /> Désactiver
                     </DropdownMenuItem>
                 ) : (
-                    <DropdownMenuItem className="text-green-600 cursor-pointer" onClick={() => updateTier(f.id, { active: true })}>
+                    <DropdownMenuItem className="text-green-600 cursor-pointer" onClick={() => updateTier(f.id, { active: true }).then(() => fetchTiers())}>
                         <CheckCircle className="mr-2 h-4 w-4" /> Activer
                     </DropdownMenuItem>
                 )}
@@ -56,13 +57,30 @@ const columns: ColumnDef<TiersFournisseur>[] = [
             const f = row.original
             return (
                 <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarFallback className="bg-purple-100 text-purple-800 font-semibold text-sm">{f.name.charAt(0)}</AvatarFallback></Avatar>
+                    <div className="h-8 w-8 rounded-full overflow-hidden bg-purple-100 flex items-center justify-center flex-shrink-0">
+                        <AuthedImage
+                            src={f.logoUrl}
+                            alt={f.name}
+                            className="h-full w-full object-cover"
+                            fallback={<span className="text-purple-800 font-semibold text-sm leading-none">{f.name.charAt(0)}</span>}
+                        />
+                    </div>
                     <div>
                         <Link href={`/tiers/fournisseurs/${f.id}`} className="font-medium hover:text-blue-600 hover:underline text-sm">{f.name}</Link>
                         {!f.active && <Badge variant="destructive" className="w-fit text-[10px] h-4 px-1 ml-1">Inactif</Badge>}
                     </div>
                 </div>
             )
+        },
+    },
+    {
+        accessorKey: "code",
+        header: "Code",
+        cell: ({ row }) => {
+            const code = row.original.code
+            return code
+                ? <span className="font-mono text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{code}</span>
+                : <span className="text-gray-300 text-xs">—</span>
         },
     },
     { accessorKey: "email", header: "Email" },
@@ -138,10 +156,11 @@ export default function FournisseursPage() {
                     <Button variant="outline" size="sm" onClick={() => exportFournisseursCsv(fournisseurs)} disabled={fournisseurs.length === 0}>
                         <Download className="h-4 w-4 mr-1" /> Exporter
                     </Button>
+                    <TierImportDialog defaultType="SUPPLIER" />
                     <CreateTierDialog type="fournisseur" label="Nouveau Fournisseur" />
                 </div>
             </div>
-            <TiersDataTable columns={columns} data={fournisseurs} searchKey="name" searchPlaceholder="Rechercher par nom..." toolbar={toolbar} />
+            <TiersDataTable columns={columns} data={fournisseurs} searchPlaceholder="Rechercher par nom, email, téléphone ou code…" toolbar={toolbar} />
         </div>
     )
 }

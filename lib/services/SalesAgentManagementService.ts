@@ -72,13 +72,14 @@ export class SalesAgentManagementService {
      */
     public static getAllAgents(
         xTenantId: string,
+        page: number = 0,
+        size: number = 500,
     ): CancelablePromise<Array<SalesAgent>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/sales-agents',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
+            headers: { 'X-Tenant-ID': xTenantId },
+            query: { page, size },
         });
     }
     /**
@@ -305,6 +306,45 @@ export class SalesAgentManagementService {
                 'id': id,
                 'bankAccountId': bankAccountId,
             },
+        });
+    }
+    /**
+     * Resend portal credentials to a sales agent
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/sales-agents/{id}/resend-credentials',
+            path: { 'id': id },
+            mediaType: 'application/json',
+            errors: { 400: 'Aucun compte portail ou email manquant pour cet agent', 404: 'Agent introuvable' },
+        });
+    }
+    /**
+     * Get sales agents without bank account
+     * @returns SalesAgent[] OK
+     * @throws ApiError
+     */
+    public static getWithoutBankAccount(): CancelablePromise<Array<SalesAgent>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/sales-agents/without-bank-account',
+        });
+    }
+    /**
+     * Get sales agents without accounting account
+     * @returns SalesAgent[] OK
+     * @throws ApiError
+     */
+    public static getWithoutAccountingAccount(): CancelablePromise<Array<SalesAgent>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/sales-agents/without-accounting-account',
         });
     }
 }

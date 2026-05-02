@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useConfirm } from "@/hooks/use-confirm";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,7 @@ export function OrderJournalView() {
     const [filteredEntries, setFilteredEntries] = useState<OrderJournalEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [modalState, setModalState] = useState<{ type: 'view' | 'edit' | 'delete' | null, entry: OrderJournalEntry | null }>({ type: null, entry: null });
+    const { ConfirmDialog, confirm } = useConfirm();
 
     const searchForm = useForm<SearchFormData>({ defaultValues: { status: "all" } });
 
@@ -83,7 +85,7 @@ export function OrderJournalView() {
     };
 
     const handleDeleteEntry = async (id: string) => {
-        if (window.confirm("Voulez-vous vraiment supprimer cette entrée du journal ?")) {
+        if (await confirm("Voulez-vous vraiment supprimer cette entrée du journal ?")) {
             await deleteOrderJournalEntry(id);
             await fetchJournal();
             handleCloseModal();
@@ -109,6 +111,7 @@ export function OrderJournalView() {
 
     return (
         <div className="flex gap-4 h-full">
+            <ConfirmDialog />
             <Card className="w-1/3 xl:w-1/4 flex flex-col">
                 <CardHeader><CardTitle className="text-base">Filtres de Recherche</CardTitle></CardHeader>
                 <CardContent className="p-4 flex-grow overflow-y-auto">

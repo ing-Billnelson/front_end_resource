@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Save } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { toast } from 'sonner';
 
 interface CompanySettingsViewProps {
     initialOptions: GeneralOptions;
@@ -39,10 +40,10 @@ export function CompanySettingsView({ initialOptions }: CompanySettingsViewProps
     const onSubmit = async (data: GeneralOptions) => {
         try {
             await updateGeneralOptions(data);
-            alert("Options enregistrées avec succès !");
+            toast.success("Options enregistrées avec succès !");
         } catch (error) {
             console.error("Failed to save options", error);
-            alert("Une erreur est survenue.");
+            toast.error("Une erreur est survenue.");
         }
     };
 

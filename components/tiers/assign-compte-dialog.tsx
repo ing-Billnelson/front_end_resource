@@ -13,6 +13,7 @@ import { getStoredToken, getStoredOrganizationId } from "@/lib/stores/auth.store
 import { ACCOUNTING_API_URL } from "@/lib/api"
 import { Tier, CompteBancaire } from "@/types/tiers"
 import { Plus, Building, CreditCard, Wand2, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 const comptableSchema = z.object({
     accountingAccount: z.string().min(3, "Le numéro de compte doit avoir au moins 3 caractères").regex(/^[0-9]/, "Doit commencer par un chiffre (ex: 411001, 401002)"),
@@ -92,7 +93,7 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
             setOpen(false);
         } catch (error) {
             console.error("Erreur de génération:", error);
-            alert("Impossible de générer le compte comptable automatiquement.");
+            toast.error("Impossible de générer le compte comptable automatiquement.");
         } finally {
             setIsGenerating(false);
         }

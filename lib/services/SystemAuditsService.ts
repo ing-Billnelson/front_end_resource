@@ -6,41 +6,43 @@ import type { SystemAudit } from '../models/SystemAudit';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
+export type AuditFilters = {
+    action?: string;
+    userId?: string;
+    from?: string;   // ISO date string e.g. "2025-01-01"
+    to?: string;     // ISO date string e.g. "2025-12-31"
+    page?: number;
+    size?: number;
+};
+
 export class SystemAuditsService {
-    /**
-     * Consulter l'activité de l'organisation
-     * Récupère les dernières actions effectuées au sein de l'organisation courante (définie par X-Tenant-ID).
-     * @param limit Nombre maximum d'entrées à retourner
-     * @returns SystemAudit OK
-     * @throws ApiError
-     */
+    /** GET /system-audits/organization — activité de l'organisation avec filtres et pagination */
     public static getOrganizationActivity(
-        limit: number = 50,
+        filters: AuditFilters = {},
     ): CancelablePromise<Array<SystemAudit>> {
+        const { action, userId, from, to, page = 0, size = 100 } = filters;
         return __request(OpenAPI, {
             method: 'GET',
             url: '/system-audits/organization',
             query: {
-                'limit': limit,
+                ...(action ? { action } : {}),
+                ...(userId ? { userId } : {}),
+                ...(from   ? { from }   : {}),
+                ...(to     ? { to }     : {}),
+                page,
+                size,
             },
         });
     }
-    /**
-     * Consulter mon activité récente
-     * Récupère les dernières actions effectuées par l'utilisateur connecté.
-     * @param limit Nombre maximum d'entrées à retourner
-     * @returns SystemAudit OK
-     * @throws ApiError
-     */
+
+    /** GET /system-audits/me — activité personnelle de l'utilisateur connecté */
     public static getMyActivity(
         limit: number = 50,
     ): CancelablePromise<Array<SystemAudit>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/system-audits/me',
-            query: {
-                'limit': limit,
-            },
+            query: { limit },
         });
     }
 }

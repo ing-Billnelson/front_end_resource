@@ -72,13 +72,14 @@ export class CustomerManagementService {
      */
     public static getAllCustomers(
         xTenantId: string,
+        page: number = 0,
+        size: number = 500,
     ): CancelablePromise<Array<Customer>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/customers',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
+            headers: { 'X-Tenant-ID': xTenantId },
+            query: { page, size },
         });
     }
     /**
@@ -305,6 +306,95 @@ export class CustomerManagementService {
                 'id': id,
                 'bankAccountId': bankAccountId,
             },
+        });
+    }
+    /**
+     * Resend portal credentials to a customer
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/customers/{id}/resend-credentials',
+            path: { 'id': id },
+            mediaType: 'application/json',
+            errors: { 400: 'Aucun compte portail ou email manquant pour ce client', 404: 'Client introuvable' },
+        });
+    }
+    /**
+     * Get customers without bank account
+     * @returns Customer[] OK
+     * @throws ApiError
+     */
+    public static getWithoutBankAccount(): CancelablePromise<Array<Customer>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/customers/without-bank-account',
+        });
+    }
+    /**
+     * Get customers without accounting account
+     * @returns Customer[] OK
+     * @throws ApiError
+     */
+    public static getWithoutAccountingAccount(): CancelablePromise<Array<Customer>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/customers/without-accounting-account',
+        });
+    }
+    /**
+     * Link an employee to a customer (internal tier)
+     * @param customerId
+     * @param memberId
+     * @param organizationId
+     * @returns Customer OK
+     * @throws ApiError
+     */
+    public static linkEmployee(
+        customerId: string,
+        memberId: string,
+        organizationId: string,
+    ): CancelablePromise<Customer> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/customers/{customerId}/link-employee/{memberId}',
+            path: { customerId, memberId },
+            query: { organizationId },
+        });
+    }
+    /**
+     * Unlink an employee from a customer
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static unlinkEmployee(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/customers/{id}/link-employee',
+            path: { 'id': id },
+        });
+    }
+    /**
+     * Find customer by linked member (employee) ID
+     * @param memberId
+     * @returns Customer OK
+     * @throws ApiError
+     */
+    public static getByMember(
+        memberId: string,
+    ): CancelablePromise<Customer> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/customers/by-member/{memberId}',
+            path: { memberId },
         });
     }
 }

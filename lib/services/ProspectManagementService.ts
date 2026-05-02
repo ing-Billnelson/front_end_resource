@@ -72,13 +72,14 @@ export class ProspectManagementService {
      */
     public static getAllProspects(
         xTenantId: string,
+        page: number = 0,
+        size: number = 500,
     ): CancelablePromise<Array<Prospect>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/prospects',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
+            headers: { 'X-Tenant-ID': xTenantId },
+            query: { page, size },
         });
     }
     /**
@@ -261,6 +262,45 @@ export class ProspectManagementService {
             path: {
                 'accountingAccount': accountingAccount,
             },
+        });
+    }
+    /**
+     * Resend portal credentials to a prospect
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/prospects/{id}/resend-credentials',
+            path: { 'id': id },
+            mediaType: 'application/json',
+            errors: { 400: 'Aucun compte portail ou email manquant pour ce prospect', 404: 'Prospect introuvable' },
+        });
+    }
+    /**
+     * Get prospects without bank account
+     * @returns Prospect[] OK
+     * @throws ApiError
+     */
+    public static getWithoutBankAccount(): CancelablePromise<Array<Prospect>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/prospects/without-bank-account',
+        });
+    }
+    /**
+     * Get prospects without accounting account
+     * @returns Prospect[] OK
+     * @throws ApiError 
+     */
+    public static getWithoutAccountingAccount(): CancelablePromise<Array<Prospect>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/prospects/without-accounting-account',
         });
     }
 }

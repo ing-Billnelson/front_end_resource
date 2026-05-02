@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { AuthedImage } from "@/components/ui/authed-image"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportCommerciauxCsv } from "@/lib/tiers/export-csv"
+import { TierImportDialog } from "@/components/tiers/TierImportDialog"
 
 const typeColors: Record<string, string> = {
     INTERNAL: 'bg-green-100 text-green-800',
@@ -58,13 +59,30 @@ const columns: ColumnDef<TiersCommercial>[] = [
             const c = row.original
             return (
                 <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarFallback className="bg-green-100 text-green-800 font-semibold text-sm">{c.name.charAt(0)}</AvatarFallback></Avatar>
+                    <div className="h-8 w-8 rounded-full overflow-hidden bg-green-100 flex items-center justify-center flex-shrink-0">
+                        <AuthedImage
+                            src={c.logoUrl}
+                            alt={c.name}
+                            className="h-full w-full object-cover"
+                            fallback={<span className="text-green-800 font-semibold text-sm leading-none">{c.name.charAt(0)}</span>}
+                        />
+                    </div>
                     <div>
                         <Link href={`/tiers/commerciaux/${c.id}`} className="font-medium hover:text-blue-600 hover:underline text-sm">{c.name}</Link>
                         <p className="text-xs text-gray-400">{c.matricule}</p>
                     </div>
                 </div>
             )
+        },
+    },
+    {
+        accessorKey: "code",
+        header: "Code",
+        cell: ({ row }) => {
+            const code = row.original.code
+            return code
+                ? <span className="font-mono text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{code}</span>
+                : <span className="text-gray-300 text-xs">—</span>
         },
     },
     { accessorKey: "email", header: "Email" },
@@ -141,10 +159,11 @@ export default function CommerciauxPage() {
                     <Button variant="outline" size="sm" onClick={() => exportCommerciauxCsv(commerciaux)} disabled={commerciaux.length === 0}>
                         <Download className="h-4 w-4 mr-1" /> Exporter
                     </Button>
+                    <TierImportDialog defaultType="SALESAGENT" />
                     <CreateTierDialog type="commercial" label="Nouveau Commercial" />
                 </div>
             </div>
-            <TiersDataTable columns={columns} data={commerciaux} searchKey="name" searchPlaceholder="Rechercher par nom..." toolbar={toolbar} />
+            <TiersDataTable columns={columns} data={commerciaux} searchPlaceholder="Rechercher par nom, email, téléphone ou code…" toolbar={toolbar} />
         </div>
     )
 }

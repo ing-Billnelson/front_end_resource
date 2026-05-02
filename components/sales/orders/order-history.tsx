@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useConfirm } from "@/hooks/use-confirm";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ export function OrderHistory() {
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const { ConfirmDialog, confirm } = useConfirm();
   
   const searchForm = useForm<SearchFormData>();
 
@@ -69,7 +71,7 @@ export function OrderHistory() {
 
   const handleCancelOrder = async () => {
     if (!selectedOrder) return;
-    if(window.confirm(`Voulez-vous vraiment annuler la commande N°${selectedOrder.orderNumber} ?`)) {
+    if(await confirm(`Voulez-vous vraiment annuler la commande N°${selectedOrder.orderNumber} ?`)) {
       try {
         await updateOrder(selectedOrder.id, { status: 'Cancelled' });
         await fetchAndSetOrders();
@@ -82,6 +84,7 @@ export function OrderHistory() {
 
   return (
     <div className="h-full flex flex-col space-y-4">
+        <ConfirmDialog />
         <Card className="flex-shrink-0">
           <CardHeader className="p-4"><CardTitle className="text-base">Critères de recherche</CardTitle></CardHeader>
           <CardContent className="p-4">

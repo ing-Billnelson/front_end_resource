@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useConfirm } from "@/hooks/use-confirm";
 import { Input } from "@/components/ui/input";
 import { Client } from "@/types/core";
 import { Search, Plus, User, FileText, Banknote, ShoppingBasket } from "lucide-react";
@@ -41,6 +42,7 @@ export function CustomerManagementView() {
     const [isCreating, setIsCreating] = useState(false);
     const [activeView, setActiveView] = useState<ActiveView>('profile');
     const [searchTerm, setSearchTerm] = useState('');
+    const { ConfirmDialog, confirm } = useConfirm();
 
     const fetchAndSetClients = async () => {
         setIsLoading(true);
@@ -99,7 +101,7 @@ export function CustomerManagementView() {
     };
 
     const handleDeleteClient = async (id: string) => {
-        if(window.confirm("Êtes-vous sûr de vouloir supprimer ce client ?")) {
+        if(await confirm("Êtes-vous sûr de vouloir supprimer ce client ?")) {
             try {
                 await deleteClient(id);
                 await fetchAndSetClients();
@@ -138,6 +140,7 @@ export function CustomerManagementView() {
 
     return (
         <div className="h-screen bg-gray-50 flex">
+            <ConfirmDialog />
             <div className="w-64 bg-white border-r border-gray-200 flex flex-col">
                 <div className="p-4 border-b border-gray-200">
                     <button onClick={handleAddNew} className="w-full bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 font-medium">

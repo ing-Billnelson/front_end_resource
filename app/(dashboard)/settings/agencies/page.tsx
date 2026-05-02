@@ -49,11 +49,14 @@ export default function AgenciesPage() {
         setTimeout(() => setFlash(null), 3500)
     }
 
+    const toArray = <T,>(v: unknown): T[] =>
+        Array.isArray(v) ? (v as T[]) : Array.isArray((v as any)?.content) ? (v as any).content : []
+
     const load = useCallback(async () => {
         setLoading(true)
         try {
             const data = await AgenciesService.getAgencies()
-            setAgencies(data)
+            setAgencies(toArray<Agency>(data))
             if (selected) {
                 const fresh = data.find(a => a.id === selected.id)
                 setSelected(fresh ?? null)

@@ -1,8 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import type { OrganizationMember } from "@/lib/models/OrganizationMember"
 import { Button } from "@/components/ui/button"
-import { Plus } from "lucide-react"
+import { Plus, UserCheck, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 import { TiersDraggableDialog } from "@/components/tiers/ui/draggable-dialog"
 import { TierType, Tier, CategorieTransaction } from "@/types/tiers"
 import { useTiersStore } from "@/lib/tiers/store"
@@ -16,6 +18,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { EmployeesRolesService } from "@/lib/services/EmployeesRolesService"
+import { LogoUpload } from "@/components/ui/logo-upload"
 
 interface CreateTierDialogProps {
     type: TierType
@@ -44,12 +48,13 @@ const baseSchema = z.object({
     // Identité
     name: z.string().min(2, "Le nom est requis (min 2 caractères)"),
     shortName: z.string().optional(),
-    code: z.string().optional(),
+    logoUrl: z.string().optional(),
+    isInternal: z.boolean().optional(),
+    linkedMemberId: z.string().optional(),
     typeEntreprise: z.enum(['INDIVIDUAL', 'COMPANY', 'RESELLER']).optional(),
     formeJuridique: z.enum(['SA', 'SARL', 'SAS', 'GIE', 'EI', 'Autre']).optional(),
     businessSector: z.enum(['IT', 'FINANCE', 'HEALTH', 'INDUSTRY', 'COMMERCE']).optional(),
     companySize: z.enum(['MICRO', 'SME', 'ETI', 'LARGE']).optional(),
-    dateCreation: z.string().optional(),
     description: z.string().optional(),
     // Contact
     email: z.string().email("Email invalide").optional().or(z.literal("")),
@@ -96,6 +101,8 @@ const baseSchema = z.object({
     potential: z.enum(['LOW', 'MEDIUM', 'HIGH', 'STRATEGIC']).optional(),
     probability: z.number().min(0).max(100).optional(),
     conversionDate: z.string().optional(),
+    contact: z.string().optional(),
+    familleProspect: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof baseSchema>
@@ -108,12 +115,17 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
     const [open, setOpen] = useState(false)
-    const { addTier } = useTiersStore()
+    const [isPrefilling, setIsPrefilling] = useState(false)
+    const [employeeSearch, setEmployeeSearch] = useState('')
+    const [employees, setEmployees] = useState<OrganizationMember[]>([])
+    const [selectedEmployee, setSelectedEmployee] = useState<OrganizationMember | null>(null)
+    const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
+    const { addTier, fetchTiers } = useTiersStore()
 
     const form = useForm<FormValues>({
         resolver: zodResolver(baseSchema),
         defaultValues: {
-            name: "", shortName: "", code: "", dateCreation: "",
+            name: "", shortName: "", isInternal: false, linkedMemberId: "",
             email: "", phoneNumber: "", fax: "", website: "",
             address: "", addressComplement: "", postalCode: "", city: "", country: "Cameroun",
             tradeRegistryNumber: "", taxNumber: "", nui: "", vatNumber: "", siret: "",
@@ -123,36 +135,77 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
             contractStartDate: "", contractEndDate: "", conversionDate: "",
             vatSubject: false,
             categoriesVente: [],
+            contact: "", familleProspect: "",
         },
     })
 
     const watchedCategories = form.watch("categoriesVente") || []
+    const isInternal = form.watch("isInternal")
+
+    useEffect(() => {
+        if (isInternal && employees.length === 0) {
+            EmployeesRolesService.getEmployees()
+                .then(res => {
+                    const list: OrganizationMember[] = Array.isArray(res) ? res : (res as any)?.content ?? []
+                    setEmployees(list.filter(e => e.active !== false))
+                })
+                .catch(() => {})
+        }
+    }, [isInternal]) // eslint-disable-line react-hooks/exhaustive-deps
+
+    const filteredEmployees = employees.filter(e => {
+        const q = employeeSearch.toLowerCase()
+        if (!q) return true
+        const name = `${e.userFirstName ?? ''} ${e.userLastName ?? ''}`.toLowerCase()
+        return name.includes(q) || (e.userEmail ?? '').toLowerCase().includes(q) || (e.matricule ?? '').toLowerCase().includes(q)
+    })
 
     const toggleCategory = (value: string) => {
         const current = form.getValues("categoriesVente") as string[] || []
         form.setValue("categoriesVente", current.includes(value) ? current.filter(v => v !== value) : [...current, value])
     }
 
+    const handlePrefillFromEmployee = async () => {
+        if (!selectedEmployee?.id) return
+        setIsPrefilling(true)
+        try {
+            const prefill = await EmployeesRolesService.getCustomerPrefill(selectedEmployee.id)
+            form.setValue('name', prefill.name)
+            if (prefill.shortName) form.setValue('shortName', prefill.shortName)
+            if (prefill.email) form.setValue('email', prefill.email)
+            if (prefill.phoneNumber) form.setValue('phoneNumber', prefill.phoneNumber)
+            form.setValue('isInternal', true)
+            form.setValue('linkedMemberId', prefill.linkedMemberId)
+            toast.success(`Données pré-remplies depuis ${selectedEmployee.userFirstName} ${selectedEmployee.userLastName}`)
+        } catch (e: any) {
+            toast.error(e?.message ?? 'Impossible de récupérer les données de cet employé.')
+        } finally {
+            setIsPrefilling(false)
+        }
+    }
+
     const onSubmit = async (values: FormValues) => {
         try {
             const newTier = {
                 ...values,
+                logoUrl: logoUrl || values.logoUrl,
                 type,
                 active: true,
-                id: crypto.randomUUID(),
-                createdAt: new Date(),
-                updatedAt: new Date(),
-                // Defaults par type
+                // isInternal and linkedMemberId forwarded to backend (id/createdAt auto-generated by backend)
                 ...(type === 'client' && { segment: values.segment || 'COMPANY' as const }),
                 ...(type === 'commercial' && { agentType: values.agentType || 'INTERNAL' as const, commission: values.commission || 0 }),
                 ...(type === 'prospect' && { potential: values.potential || 'MEDIUM' as const }),
             } as Tier
             await addTier(newTier)
+            fetchTiers()
             form.reset()
+            setEmployeeSearch('')
+            setSelectedEmployee(null)
+            setLogoUrl(undefined)
             setOpen(false)
         } catch (error: any) {
             console.error("Error creating tier", error)
-            alert(error?.message || "Erreur lors de la création")
+            toast.error(error?.message || "Erreur lors de la création")
         }
     }
 
@@ -183,6 +236,22 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
 
                             {/* ── TAB 1 – IDENTITÉ ─────────────────────────── */}
                             <TabsContent value="identite" className="space-y-4 pt-4">
+                                {/* Logo Upload */}
+                                <div className="flex justify-center pb-2">
+                                    <LogoUpload
+                                        currentUrl={logoUrl}
+                                        onUpload={(url) => {
+                                            setLogoUrl(url)
+                                            form.setValue('logoUrl', url)
+                                        }}
+                                        onRemove={() => {
+                                            setLogoUrl(undefined)
+                                            form.setValue('logoUrl', '')
+                                        }}
+                                        size="md"
+                                        label="Logo / Photo"
+                                    />
+                                </div>
                                 <SectionTitle>Identification</SectionTitle>
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                     <FormItem>
@@ -198,13 +267,72 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                             <FormControl><Input placeholder="Ex: BC" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
-                                    <FormField control={form.control} name="code" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Code interne</FormLabel>
-                                            <FormControl><Input placeholder="Ex: CLI-001" {...field} /></FormControl>
-                                        </FormItem>
-                                    )} />
+                                    <div className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
+                                        <span className="text-xs font-medium text-gray-500 flex-1">Code : <span className="text-blue-600">auto-généré</span></span>
+                                    </div>
                                 </div>
+
+                                {/* Internal tiers toggle (clients only) */}
+                                {type === 'client' && (
+                                    <div className="space-y-3">
+                                        <FormField control={form.control} name="isInternal" render={({ field }) => (
+                                            <FormItem className="flex items-center gap-3 rounded-md border border-indigo-200 p-3 bg-indigo-50">
+                                                <FormControl>
+                                                    <Switch checked={field.value ?? false} onCheckedChange={field.onChange} />
+                                                </FormControl>
+                                                <div>
+                                                    <FormLabel className="!mt-0 font-medium">Client interne (employé)</FormLabel>
+                                                    <p className="text-xs text-gray-500">Lier ce client à un compte employé existant</p>
+                                                </div>
+                                            </FormItem>
+                                        )} />
+                                        {isInternal && (
+                                            <div className="rounded-md border border-indigo-200 bg-indigo-50 p-3 space-y-2">
+                                                <p className="text-xs font-medium text-indigo-700">Pré-remplir depuis un employé</p>
+                                                <Input
+                                                    className="h-8 text-xs"
+                                                    placeholder="Rechercher par nom, email ou matricule…"
+                                                    value={employeeSearch}
+                                                    onChange={e => { setEmployeeSearch(e.target.value); setSelectedEmployee(null) }}
+                                                />
+                                                {employeeSearch && filteredEmployees.length > 0 && !selectedEmployee && (
+                                                    <div className="max-h-36 overflow-y-auto rounded border border-indigo-200 bg-white divide-y divide-gray-100 text-xs shadow-sm">
+                                                        {filteredEmployees.map(emp => (
+                                                            <button
+                                                                key={emp.id}
+                                                                type="button"
+                                                                className="w-full text-left px-3 py-2 hover:bg-indigo-50 transition-colors"
+                                                                onClick={() => { setSelectedEmployee(emp); setEmployeeSearch(`${emp.userFirstName} ${emp.userLastName}${emp.matricule ? ` — ${emp.matricule}` : ''}`) }}
+                                                            >
+                                                                <span className="font-medium">{emp.userFirstName} {emp.userLastName}</span>
+                                                                <span className="text-gray-400 ml-2">{emp.userEmail}</span>
+                                                                {emp.matricule && <span className="font-mono text-indigo-600 ml-2">{emp.matricule}</span>}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                                {employeeSearch && filteredEmployees.length === 0 && (
+                                                    <p className="text-[10px] text-indigo-400">Aucun employé trouvé</p>
+                                                )}
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 text-xs border-indigo-400 text-indigo-700 w-full"
+                                                    disabled={isPrefilling || !selectedEmployee}
+                                                    onClick={handlePrefillFromEmployee}
+                                                >
+                                                    {isPrefilling
+                                                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                        : <><UserCheck className="h-3.5 w-3.5 mr-1" />Pré-remplir depuis cet employé</>}
+                                                </Button>
+                                                <p className="text-[10px] text-indigo-500">
+                                                    Sélectionnez un employé dans la liste pour charger ses informations automatiquement.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="grid grid-cols-2 gap-4">
                                     <FormField control={form.control} name="typeEntreprise" render={({ field }) => (
                                         <FormItem>
@@ -261,15 +389,6 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                             </Select>
                                         </FormItem>
                                     )} />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="dateCreation" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Date de Création</FormLabel>
-                                            <FormControl><Input type="date" {...field} /></FormControl>
-                                        </FormItem>
-                                    )} />
-                                    <div />
                                 </div>
                                 <FormField control={form.control} name="description" render={({ field }) => (
                                     <FormItem>
@@ -721,6 +840,20 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                                 <FormItem>
                                                     <FormLabel>Date de Conversion Prévue</FormLabel>
                                                     <FormControl><Input type="date" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <FormField control={form.control} name="contact" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Nom du contact</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: Jean Dupont" {...field} /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="familleProspect" render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Famille / Catégorie</FormLabel>
+                                                    <FormControl><Input placeholder="Ex: Grand Compte" {...field} /></FormControl>
                                                 </FormItem>
                                             )} />
                                         </div>

@@ -15,6 +15,7 @@ export type InviteEmployeeRequest = {
     department?: string;
     phoneNumber?: string;
     employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+    matricule?: string;
 };
 
 export type CreateEmployeeRequest = {
@@ -29,6 +30,7 @@ export type CreateEmployeeRequest = {
     department?: string;
     phoneNumber?: string;
     employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+    matricule?: string;
 };
 
 export type UpdateEmployeeRequest = {
@@ -38,6 +40,7 @@ export type UpdateEmployeeRequest = {
     department?: string;
     phoneNumber?: string;
     employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
+    matricule?: string;
 };
 
 export type CreateRoleRequest = {
@@ -159,6 +162,69 @@ export class EmployeesRolesService {
             method: 'POST',
             url: '/api/v1/employees/{id}/resend-invitation',
             path: { id },
+        });
+    }
+
+    /** GET /api/v1/employees/me — profil professionnel de l'employé connecté */
+    public static getMe(): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/me',
+            errors: { 404: 'Profil employé introuvable pour cet utilisateur' },
+        });
+    }
+
+    /** PATCH /api/v1/employees/me — l'employé peut modifier son téléphone uniquement */
+    public static updateMe(phoneNumber: string): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'PATCH',
+            url: '/api/v1/employees/me',
+            body: { phoneNumber },
+            mediaType: 'application/json',
+        });
+    }
+
+    /** GET /api/v1/employees/by-matricule/{matricule} */
+    public static getByMatricule(matricule: string): CancelablePromise<OrganizationMember> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/by-matricule/{matricule}',
+            path: { matricule },
+            errors: { 404: 'Aucun employé trouvé pour ce matricule' },
+        });
+    }
+
+    /** GET /api/v1/employees/by-matricule/{matricule}/customer-prefill */
+    public static getPrefillByMatricule(matricule: string): CancelablePromise<{
+        name: string; shortName?: string; email?: string; phoneNumber?: string;
+        jobTitle?: string; isInternal: boolean;
+        linkedMemberId: string; linkedOrganizationId: string; matricule?: string;
+    }> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/by-matricule/{matricule}/customer-prefill',
+            path: { matricule },
+            errors: { 404: 'Aucun employé trouvé pour ce matricule' },
+        });
+    }
+
+    /** GET /api/v1/employees/{id}/customer-prefill — prefill customer form from employee */
+    public static getCustomerPrefill(id: string): CancelablePromise<{
+        name: string;
+        shortName?: string;
+        email?: string;
+        phoneNumber?: string;
+        jobTitle?: string;
+        isInternal: boolean;
+        linkedMemberId: string;
+        linkedOrganizationId: string;
+        matricule?: string;
+    }> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/employees/{id}/customer-prefill',
+            path: { id },
+            errors: { 404: 'Employé introuvable' },
         });
     }
 

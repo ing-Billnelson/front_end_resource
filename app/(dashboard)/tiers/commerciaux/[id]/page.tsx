@@ -6,16 +6,20 @@ import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { AuthedImage } from "@/components/ui/authed-image"
 import {
     ArrowLeft, Mail, Phone, MapPin, Calendar, Building2,
     CheckCircle2, Clock, TrendingUp, DollarSign, FileText,
-    Banknote, AlertCircle, Eye, RefreshCw
+    Banknote, AlertCircle, Eye, RefreshCw, Ban, KeyRound, Loader2, CreditCard, Trash2
 } from "lucide-react"
 import { TiersCommercial, CommissionFacture } from "@/types/tiers"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
+import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
+import { toast } from "sonner"
+import { useConfirm } from "@/hooks/use-confirm"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -44,8 +48,12 @@ const typeCommercialLabels: Record<string, string> = {
 export default function CommercialDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, isLoading, fetchTiers, openScheduler, updateTier } = useTiersStore()
-    const [activeTab, setActiveTab] = useState<'commissions' | 'affaires' | 'paiements' | 'actions'>('commissions')
+    const { tiers, isLoading, fetchTiers, openScheduler, updateTier, activateTier, deactivateTier, resendCredentials, deleteTier } = useTiersStore()
+    const [activeTab, setActiveTab] = useState<'commissions' | 'affaires' | 'paiements' | 'actions' | 'bank_accounts'>('commissions')
+    const [isResending, setIsResending] = useState(false)
+    const [isToggling, setIsToggling] = useState(false)
+    const [isDeleting, setIsDeleting] = useState(false)
+    const { ConfirmDialog, confirm } = useConfirm()
 
     useEffect(() => {
         if (tiers.length === 0 && !isLoading) fetchTiers()
@@ -88,8 +96,23 @@ export default function CommercialDetailPage() {
         await updateTier(commercial.id, { commissionFactures: updatedCFs } as any)
     }
 
+    const handleDelete = async () => {
+        if (!(await confirm('Êtes-vous sûr de vouloir supprimer définitivement ce commercial ? Cette action est irréversible.'))) return
+        setIsDeleting(true)
+        try {
+            await deleteTier(commercial.id, 'commercial')
+            toast.success('Commercial supprimé avec succès')
+            router.push('/tiers/commerciaux')
+        } catch {
+            toast.error('Erreur lors de la suppression du commercial')
+        } finally {
+            setIsDeleting(false)
+        }
+    }
+
     return (
         <div className="space-y-6">
+            <ConfirmDialog />
             {/* Header */}
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/commerciaux')}>
@@ -97,6 +120,7 @@ export default function CommercialDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
+                        <AuthedImage src={commercial.logoUrl} alt={commercial.name} className="h-full w-full object-cover rounded-full" />
                         <AvatarFallback className="text-xl font-bold bg-green-100 text-green-800">{commercial.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>
@@ -110,10 +134,53 @@ export default function CommercialDetailPage() {
                         <p className="text-sm text-gray-500">{commercial.matricule} · {commercial.city} · Zone : {commercial.coveredZones}</p>
                     </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                     <EditTierDialog tier={commercial} />
                     <Button variant="outline" size="sm" onClick={() => openScheduler(commercial.id)}>
                         <Calendar className="mr-2 h-4 w-4" /> Planifier Action
+                    </Button>
+                    {commercial.email && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={isResending}
+                            onClick={async () => {
+                                setIsResending(true)
+                                try {
+                                    await resendCredentials(commercial.id, 'commercial')
+                                    toast.success('Identifiants envoyés avec succès !')
+                                } catch (e: any) { toast.error(e?.message || 'Erreur lors de l\'envoi des identifiants') }
+                                finally { setIsResending(false) }
+                            }}
+                        >
+                            {isResending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
+                            Renvoyer Identifiants
+                        </Button>
+                    )}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isToggling}
+                        onClick={async () => {
+                            setIsToggling(true)
+                            try {
+                                if (commercial.active) await deactivateTier(commercial.id, 'commercial')
+                                else await activateTier(commercial.id, 'commercial')
+                            } catch { /* handled by store */ }
+                            finally { setIsToggling(false) }
+                        }}
+                    >
+                        {isToggling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : commercial.active ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                        {commercial.active ? 'Désactiver' : 'Activer'}
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={isDeleting}
+                        onClick={handleDelete}
+                    >
+                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Supprimer
                     </Button>
                 </div>
             </div>
@@ -205,6 +272,7 @@ export default function CommercialDetailPage() {
                             { key: 'affaires', label: `Affaires (${(commercial.affaires || []).length})`, icon: <TrendingUp className="h-3.5 w-3.5" /> },
                             { key: 'paiements', label: `Paiements (${(commercial.paiements || []).length})`, icon: <DollarSign className="h-3.5 w-3.5" /> },
                             { key: 'actions', label: `Actions (${(commercial.actions || []).length})`, icon: <Clock className="h-3.5 w-3.5" /> },
+                            { key: 'bank_accounts', label: `Comptes Bancaires`, icon: <CreditCard className="h-3.5 w-3.5" /> },
                         ] as const).map(tab => (
                             <button
                                 key={tab.key}
@@ -420,6 +488,13 @@ export default function CommercialDetailPage() {
                                     </div>
                                 )
                             })}
+                        </div>
+                    )}
+
+                    {/* ─── TAB: BANK ACCOUNTS ─── */}
+                    {activeTab === 'bank_accounts' && (
+                        <div className="rounded-xl border border-gray-200 bg-white p-5">
+                            <BankAccountsTab tierId={commercial.id} tierType="commercial" />
                         </div>
                     )}
                 </div>

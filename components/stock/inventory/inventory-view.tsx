@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback } from 'react';
+import { useConfirm } from "@/hooks/use-confirm";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
@@ -10,6 +11,7 @@ import { NewInventoryDialog } from './new-inventory-dialog';
 import { InventoryListPanel } from './inventory-list-panel';
 import { InventoryDetailView } from './inventory-detail-view';
 import { updateInventory, createInventory, getProducts, updateProduct, getInventories } from '@/lib/api';
+import { toast } from 'sonner';
 
 interface InventoryViewProps {
     initialInventories: Inventory[];
@@ -21,6 +23,7 @@ export function InventoryView({ initialInventories, products, warehouses }: Inve
     const [inventories, setInventories] = useState<Inventory[]>(initialInventories);
     const [selectedInventory, setSelectedInventory] = useState<Inventory | null>(null);
     const [isNewDialogOpen, setIsNewDialogOpen] = useState(false);
+    const { ConfirmDialog, confirm } = useConfirm();
 
     const refreshInventories = useCallback(async () => {
         const data = await getInventories();
@@ -67,7 +70,7 @@ export function InventoryView({ initialInventories, products, warehouses }: Inve
     };
 
     const handleValidateInventory = async (inventory: Inventory) => {
-        if (!window.confirm(`Voulez-vous vraiment valider l'inventaire ${inventory.reference} ? Cette action mettra à jour les stocks et est irréversible.`)) {
+        if (!(await confirm(`Voulez-vous vraiment valider l'inventaire ${inventory.reference} ? Cette action mettra à jour les stocks et est irréversible.`))) {
             return;
         }
         try {
@@ -79,14 +82,16 @@ export function InventoryView({ initialInventories, products, warehouses }: Inve
             const validated = await updateInventory(inventory.id, { status: 'Validé' });
             setSelectedInventory(validated);
             await refreshInventories();
-            alert("Inventaire validé et stocks mis à jour !");
+            toast.success("Inventaire validé et stocks mis à jour !");
         } catch (error) {
             console.error("Failed to validate inventory", error);
+            toast.error("Erreur lors de la validation de l'inventaire");
         }
     };
 
     return (
         <div className="h-full flex gap-4">
+            <ConfirmDialog />
             <Card className="w-1/3 flex flex-col">
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className='text-base'>Liste des Inventaires</CardTitle>

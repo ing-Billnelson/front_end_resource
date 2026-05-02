@@ -8,20 +8,22 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
-import { 
-  Eye, 
-  EyeOff, 
-  Mail, 
-  Lock, 
-  User, 
+import {
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  User,
   Building2,
   Chrome,
   Facebook,
   Github
 } from 'lucide-react';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { loginUser, registerUser } from '@/lib/api';
 import { LoginData } from '@/types/personnel';
+import { toast } from 'sonner';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -55,7 +57,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
         onClose();
       }
     } catch (error: any) {
-      alert(error.message || 'Erreur de connexion');
+      toast.error(error.message || 'Erreur de connexion');
     } finally {
       setIsLoading(false);
     }
@@ -67,12 +69,12 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
       const { confirmPassword, ...registerData } = data;
       const newUser = await registerUser(registerData);
       if (newUser) {
-        alert('Inscription réussie ! Vous pouvez maintenant vous connecter.');
+        toast.success('Inscription réussie ! Vous pouvez maintenant vous connecter.');
         setActiveTab('login');
         loginForm.reset({ email: newUser.email, password: '' });
       }
     } catch (error: any) {
-      alert(error.message || "Erreur d'inscription");
+      toast.error(error.message || "Erreur d'inscription");
     } finally {
       setIsLoading(false);
     }
@@ -165,9 +167,9 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                             <input type="checkbox" className="rounded" />
                             <span>Se souvenir de moi</span>
                             </label>
-                            <Button variant="link" className="text-sm p-0 h-auto text-blue-600 hover:underline">
-                            Mot de passe oublié ?
-                            </Button>
+                            <Link href="/forgot-password" onClick={onClose} className="text-sm text-blue-600 hover:underline font-medium">
+                                Mot de passe oublié ?
+                            </Link>
                         </div>
                         <Button 
                             type="submit" 

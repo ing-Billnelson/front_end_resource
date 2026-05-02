@@ -31,9 +31,11 @@ export function UserManagementView() {
                 EmployeesRolesService.getRoles().catch(() => []),
                 AgenciesService.getActiveAgencies().catch(() => []),
             ])
-            setEmployees(emps)
-            setRoles(rls)
-            setAgencies(agcs)
+            const toArray = <T,>(v: unknown): T[] =>
+                Array.isArray(v) ? (v as T[]) : Array.isArray((v as any)?.content) ? (v as any).content : []
+            setEmployees(toArray<OrganizationMember>(emps))
+            setRoles(toArray<Role>(rls))
+            setAgencies(toArray<Agency>(agcs))
         } catch {
             // errors caught per-call above
         } finally {
@@ -54,8 +56,9 @@ export function UserManagementView() {
     const filtered = employees.filter(e => {
         const name = `${e.userFirstName ?? ''} ${e.userLastName ?? ''}`.toLowerCase()
         const email = (e.userEmail ?? '').toLowerCase()
+        const matricule = (e.matricule ?? '').toLowerCase()
         const q = search.toLowerCase()
-        return name.includes(q) || email.includes(q)
+        return name.includes(q) || email.includes(q) || matricule.includes(q)
     })
 
     return (
@@ -112,6 +115,7 @@ export function UserManagementView() {
                                     </div>
                                     <p className="text-xs text-muted-foreground truncate">{emp.userEmail}</p>
                                     <p className="text-xs text-muted-foreground">{emp.roleName ?? '–'} {emp.agencyName ? `· ${emp.agencyName}` : ''}</p>
+                                    {emp.matricule && <p className="text-[10px] font-mono text-muted-foreground/70">{emp.matricule}</p>}
                                 </div>
                             ))}
                         </div>
