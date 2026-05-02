@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { BankAccount } from '../models/BankAccount';
+import type { PageResponseSupplier } from '../models/PageResponseSupplier';
 import type { Supplier } from '../models/Supplier';
 import type { ThirdPartyStatistics } from '../models/ThirdPartyStatistics';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -65,9 +66,16 @@ export class SupplierManagementService {
         });
     }
     /**
-     * Get all suppliers for the current tenant
+     * Search and list suppliers with filters and pagination
      * @param xTenantId
-     * @returns Supplier OK
+     * @param search Search by name, email or code
+     * @param active Filter by active status
+     * @param city Filter by city
+     * @param businessSector Filter by business sector
+     * @param paymentMode Filter by payment mode
+     * @param page Page number (0-based)
+     * @param size Page size
+     * @returns PageResponseSupplier OK
      * @throws ApiError
      */
     public static getAllSuppliers(
@@ -101,6 +109,24 @@ export class SupplierManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Renvoyer les identifiants portail par email
+     * Génère un nouveau mot de passe et l'envoie par email au fournisseur.
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/suppliers/{id}/resend-credentials',
+            path: {
+                'id': id,
+            },
         });
     }
     /**
@@ -235,6 +261,40 @@ export class SupplierManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Get suppliers without a bank account number
+     * @param xTenantId
+     * @returns Supplier OK
+     * @throws ApiError
+     */
+    public static getSuppliersWithoutBankAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<Supplier>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/suppliers/without-bank-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
+        });
+    }
+    /**
+     * Get suppliers without an accounting account
+     * @param xTenantId
+     * @returns Supplier OK
+     * @throws ApiError
+     */
+    public static getSuppliersWithoutAccountingAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<Supplier>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/suppliers/without-accounting-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
         });
     }
     /**

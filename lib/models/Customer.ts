@@ -22,6 +22,12 @@ export type Customer = {
     phoneNumber?: string;
     website?: string;
     preferredChannel?: Customer.preferredChannel;
+    logoUrl?: string;
+    notes?: string;
+    fax?: string;
+    contact?: string;
+    nui?: string;
+    formeJuridique?: string;
     address?: string;
     addressComplement?: string;
     postalCode?: string;
@@ -40,6 +46,8 @@ export type Customer = {
     wholesale?: boolean;
     superWholesale?: boolean;
     ohadaType?: Customer.ohadaType;
+    siret?: string;
+    familleClient?: string;
 };
 export namespace Customer {
     export enum type {

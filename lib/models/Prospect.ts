@@ -22,6 +22,12 @@ export type Prospect = {
     phoneNumber?: string;
     website?: string;
     preferredChannel?: Prospect.preferredChannel;
+    logoUrl?: string;
+    notes?: string;
+    fax?: string;
+    contact?: string;
+    nui?: string;
+    formeJuridique?: string;
     address?: string;
     addressComplement?: string;
     postalCode?: string;
@@ -34,7 +40,10 @@ export type Prospect = {
     potential?: Prospect.potential;
     probability?: number;
     conversionDate?: string;
-    notes?: string;
+    familleProspect?: string;
+    converted?: boolean;
+    convertedAt?: string;
+    convertedCustomerId?: string;
 };
 export namespace Prospect {
     export enum type {

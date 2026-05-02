@@ -9,11 +9,16 @@ export type User = {
     password?: string;
     firstName?: string;
     lastName?: string;
+    phoneNumber?: string;
+    profilePictureUrl?: string;
+    jobTitle?: string;
     businessActorId?: string;
     roles?: Array<string>;
     plan?: User.plan;
     onboardingStatus?: User.onboardingStatus;
     onboardingStep?: number;
+    createdAt?: string;
+    updatedAt?: string;
     active?: boolean;
 };
 export namespace User {

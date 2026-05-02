@@ -13,6 +13,9 @@ export type BusinessActor = {
     privateAddress?: string;
     businessAddress?: string;
     businessProfile?: string;
+    photoId?: string;
+    photoUri?: string;
     createdAt?: string;
+    updatedAt?: string;
 };
 

@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { AuthRequest } from '../models/AuthRequest';
 import type { AuthResponse } from '../models/AuthResponse';
+import type { PortalAuthResponse } from '../models/PortalAuthResponse';
 import type { RegisterRequest } from '../models/RegisterRequest';
 import type { User } from '../models/User';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -27,6 +28,26 @@ export class AuthenticationService {
             mediaType: 'application/json',
             errors: {
                 409: `L'email est déjà utilisé pour un compte en attente`,
+            },
+        });
+    }
+    /**
+     * Connexion d'un tiers (portail libre-service)
+     * Authentifie un tiers (client, fournisseur, prospect, commercial) via ses identifiants portail. Retourne un JWT, le profil utilisateur et le profil tiers associé.
+     * @param requestBody
+     * @returns PortalAuthResponse Connexion réussie
+     * @throws ApiError
+     */
+    public static portalLogin(
+        requestBody: AuthRequest,
+    ): CancelablePromise<PortalAuthResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/auth/portal/login',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                401: `Identifiants invalides ou compte non lié à un tiers`,
             },
         });
     }

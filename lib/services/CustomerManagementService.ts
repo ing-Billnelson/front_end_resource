@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { BankAccount } from '../models/BankAccount';
 import type { Customer } from '../models/Customer';
+import type { PageResponseCustomer } from '../models/PageResponseCustomer';
 import type { ThirdPartyStatistics } from '../models/ThirdPartyStatistics';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
@@ -65,9 +66,18 @@ export class CustomerManagementService {
         });
     }
     /**
-     * Get all customers for the current tenant
+     * Lister les clients avec filtres et pagination
+     * Sans paramètres, retourne la page 0 (50 éléments). Tous les filtres sont optionnels.
      * @param xTenantId
-     * @returns Customer OK
+     * @param search Recherche sur nom, email, code
+     * @param active Filtre actifs/inactifs
+     * @param city Filtre par ville
+     * @param businessSector Secteur : IT, COMMERCE, HEALTH…
+     * @param segment Segment : PREMIUM, STANDARD, ECONOMY…
+     * @param acquisitionChannel Canal acquisition : WEB, PROSPECT_CONVERSION…
+     * @param page Page 0-based
+     * @param size Taille de page
+     * @returns PageResponseCustomer OK
      * @throws ApiError
      */
     public static getAllCustomers(
@@ -101,6 +111,24 @@ export class CustomerManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Renvoyer les identifiants portail par email
+     * Génère un nouveau mot de passe et l'envoie par email au client. Échoue si le client n'a pas d'email ou n'a pas encore de compte portail.
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials3(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/customers/{id}/resend-credentials',
+            path: {
+                'id': id,
+            },
         });
     }
     /**
@@ -235,6 +263,40 @@ export class CustomerManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Get customers without a bank account number
+     * @param xTenantId
+     * @returns Customer OK
+     * @throws ApiError
+     */
+    public static getCustomersWithoutBankAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<Customer>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/customers/without-bank-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
+        });
+    }
+    /**
+     * Get customers without an accounting account
+     * @param xTenantId
+     * @returns Customer OK
+     * @throws ApiError
+     */
+    public static getCustomersWithoutAccountingAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<Customer>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/customers/without-accounting-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
         });
     }
     /**

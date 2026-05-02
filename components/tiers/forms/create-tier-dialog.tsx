@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { EmployeesRolesService } from "@/lib/services/EmployeesRolesService"
 import { LogoUpload } from "@/components/ui/logo-upload"
+import { LogoUploader } from "../ui/logo-uploader"
 
 interface CreateTierDialogProps {
     type: TierType
@@ -46,6 +47,7 @@ const typeLabels: Record<TierType, string> = {
 
 const baseSchema = z.object({
     // Identité
+    logoUrl: z.string().optional(),
     name: z.string().min(2, "Le nom est requis (min 2 caractères)"),
     shortName: z.string().optional(),
     logoUrl: z.string().optional(),
@@ -253,6 +255,23 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                     />
                                 </div>
                                 <SectionTitle>Identification</SectionTitle>
+                                <FormField control={form.control} name="logoUrl" render={({ field }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LogoUploader
+                                                name={form.watch("name") || typeLabels[type]}
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                colorClass={
+                                                    type === 'client' ? "bg-blue-100 text-blue-800"
+                                                    : type === 'fournisseur' ? "bg-purple-100 text-purple-800"
+                                                    : type === 'commercial' ? "bg-green-100 text-green-800"
+                                                    : "bg-orange-100 text-orange-800"
+                                                }
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )} />
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Nom / Raison Sociale <span className="text-red-500">*</span></FormLabel>

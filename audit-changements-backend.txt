@@ -1,0 +1,260 @@
+Comparaison : api-docs.json (état réel) ↔ Backend — Modifications à faire.md (spec)
+Date : 2026-04-25 | Branch : gestion-tiers-backend
+
+Déjà implémenté dans le JSON
+
+9
+
+Partiellement implémenté
+
+2
+
+Non implémenté / manquant
+
+2
+
+CreateOrganizationRequest
+
+Le JSON conﬁrme que CreateOrganizationRequest contient tous les champs requis par la spec
+:
+
+websiteUrl
+socialNetwork
+legalForm
+ceoName
+businessRegistrationNumber
+taxNumber
+capitalShare
+
+( number )
+
+yearFounded
+
+( integer )
+
+numberOfEmployees
+
+( integer )
+
+Les 4 champs de base ( name , serviceType , email , description ) sont également présents.
+
+OrganizationMember
+
+Le JSON expose tous les champs manquants signalés dans la spec :
+
+phoneNumber
+jobTitle
+department
+employmentType
+
+( enum: FULL_TIME, PART_TIME, CONTRACTOR, INTERN )
+
+roleDescription
+permissions
+
+( array )
+
+updatedAt
+
+BusinessActor
+
+Le schema BusinessActor (réponse) contient bien photoId et photoUri :
+BusinessActor.photoId
+BusinessActor.photoUri
+
+En revanche, le BusinessActorRequest (DTO de mise à jour via PUT /api/v1/actors/me )
+photoId dans le JSON — les champs exposés sont uniquement : name , niu ,
+tradeRegistryNumber , website , contactPhone , privateAddress , businessAddress ,
+businessProfile .
+
+Ajouter photoId dans BusinessActorRequest.java pour que le ﬂow upload →
+PUT fonctionne.
+
+PUT /api/v1/employees/roles/{roleId}
+
+L'endpoint existe dans le JSON :
+PUT /api/v1/employees/roles/{roleId}
+Body : UpdateRoleRequest { name, description }
+Response 200 → Role
+
+La spec indiquait que seuls POST et DELETE existaient — c'est désormais corrigé.
+
+GET /api/v1/employees
+
+Le JSON déclare tous les query params attendus :
+
+search
+agencyId
+active
+roleId
+employmentType
+page
+size
+
+La réponse paginée est gérée via le schema PageResponse ( content , totalElements ,
+totalPages , number , size , first , last ).
+
+L'endpoint GET /system-audits/organization dispose de la plupart des ﬁltres :
+
+action
+entityType
+
+absent du JSON
+
+userId
+from
+to
+page
+size
+
+Ajouter le query param entityType (ﬁltre par CUSTOMER , SUPPLIER ,
+EMPLOYEE , ORGANIZATION ) au contrôleur.
+
+Supplier.paymentMode
+
+L'enum paymentMode dans le schema Supplier du JSON contient :
+TRANSFER, CHECK, DRAFT, CASH, MOBILE_MONEY
+
+CASH et MOBILE_MONEY sont bien présents.
+
+Supplier.mainProductType
+
+Le champ mainProductType dans le schema Supplier est déclaré comme string (type libre),
+conformément à l'option recommandée dans la spec.
+
+SalesAgent.matricule
+
+Le schema SalesAgent dans le JSON contient bien le champ matricule: string .
+
+ThirdParty
+
+Vériﬁcation sur le schema ThirdParty (base) et les schemas dérivés :
+
+fax
+
+ThirdParty
+
+contact
+
+ThirdParty
+
+nui
+
+ThirdParty
+
+formeJuridique
+
+ThirdParty
+
+familleClient
+
+Customer
+
+siret
+
+Customer
+
+familleProspect
+
+Prospect
+
+POST /api/v1/prospects/{id}/convert
+
+Le schema Prospect expose les champs de tracking de conversion :
+converted: boolean
+convertedAt: string
+convertedCustomerId
+
+L'endpoint POST /api/v1/prospects/{id}/convert existe et retourne un Customer en 201. La
+logique d'aﬀectation automatique de acquisitionChannel = PROSPECT_CONVERSION et du ﬂag
+converted = true est une règle métier backend — elle ne peut pas être vériﬁée dans le JSON
+de l'API, mais les champs de données sont en place.
+: s'assurer que le service convertProspectToCustomer() positionne bien
+acquisitionChannel = PROSPECT_CONVERSION et converted = true / convertedAt =
+Instant.now() lors de la conversion.
+
+Tous les endpoints CRM sont présents dans le JSON :
+
+POST /api/v1/actions
+GET /api/v1/actions?entityId=&entityType=
+GET /api/v1/actions?assignedTo=&status=
+PATCH /api/v1/actions/{id}
+DELETE /api/v1/actions/{id}
+GET /api/v1/actions/{id}
+
+(bonus)
+
+Le schema CrmAction contient tous les champs du modèle TiersActionEntity spéciﬁé
+( organizationId , entityId , entityType , type , title , content , scheduledDate , status ,
+effect , notificationMethod , assignedUserId , createdAt , completedAt ).
+
+GET /api/v1/
+
+search, active, city,
+
+segment,
+
+customers
+
+businessSector, page, size
+
+acquisitionChannel
+
+GET /api/v1/
+
+search, active, city,
+
+paymentMode
+
+suppliers
+
+businessSector, page, size
+
+GET /api/v1/
+
+search, active, city,
+
+prospects
+
+businessSector, page, size
+
+GET /api/v1/
+
+search, active, city,
+
+sales-agents
+
+businessSector, page, size
+
+potential, source
+
+agentType
+
+Seuls 2 points nécessitent encore du travail :
+BusinessActorRequest
+BusinessActorRequest.java
+
+photoId
+
+// Ajouter ce champ
+private String photoId;
+
+// UUID du fichier uploadé via POST /files
+
+Sans ce champ, le PUT /api/v1/actors/me ne peut pas recevoir l'identiﬁant de la photo — le
+champ photoUri du BusinessActor de réponse restera toujours null.
+
+GET /system-audits/organization
+
+entityType
+
+Contrôleur SystemAuditController.java (ou équivalent)
+
+// Ajouter ce query param
+@RequestParam(required = false) String entityType
+// Valeurs attendues : CUSTOMER | SUPPLIER | EMPLOYEE | ORGANIZATION
+
+Audit généré le 2026-04-25 — basé sur api-docs.json (OpenAPI) et Backend —
+Modifications à faire.md
+
+

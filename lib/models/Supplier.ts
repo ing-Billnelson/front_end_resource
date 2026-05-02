@@ -22,6 +22,12 @@ export type Supplier = {
     phoneNumber?: string;
     website?: string;
     preferredChannel?: Supplier.preferredChannel;
+    logoUrl?: string;
+    notes?: string;
+    fax?: string;
+    contact?: string;
+    nui?: string;
+    formeJuridique?: string;
     address?: string;
     addressComplement?: string;
     postalCode?: string;
@@ -31,7 +37,7 @@ export type Supplier = {
     createdAt?: string;
     updatedAt?: string;
     paymentMode?: Supplier.paymentMode;
-    mainProductType?: Supplier.mainProductType;
+    mainProductType?: string;
     deliveryLeadTime?: string;
     certification?: string;
 };
@@ -64,11 +70,8 @@ export namespace Supplier {
         TRANSFER = 'TRANSFER',
         CHECK = 'CHECK',
         DRAFT = 'DRAFT',
-    }
-    export enum mainProductType {
-        ELECTRONICS = 'ELECTRONICS',
-        HARDWARE = 'HARDWARE',
-        SOFTWARE = 'SOFTWARE',
+        CASH = 'CASH',
+        MOBILE_MONEY = 'MOBILE_MONEY',
     }
 }
 

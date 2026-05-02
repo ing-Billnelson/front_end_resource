@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { BankAccount } from '../models/BankAccount';
+import type { PageResponseSalesAgent } from '../models/PageResponseSalesAgent';
 import type { SalesAgent } from '../models/SalesAgent';
 import type { ThirdPartyStatistics } from '../models/ThirdPartyStatistics';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -65,9 +66,16 @@ export class SalesAgentManagementService {
         });
     }
     /**
-     * Get all sales agents for the current tenant
+     * Search and list sales agents with filters and pagination
      * @param xTenantId
-     * @returns SalesAgent OK
+     * @param search Search by name, email or code
+     * @param active Filter by active status
+     * @param city Filter by city
+     * @param businessSector Filter by business sector
+     * @param agentType Filter by agent type (INTERNAL, EXTERNAL, INDEPENDENT)
+     * @param page Page number (0-based)
+     * @param size Page size
+     * @returns PageResponseSalesAgent OK
      * @throws ApiError
      */
     public static getAllAgents(
@@ -101,6 +109,24 @@ export class SalesAgentManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Renvoyer les identifiants portail par email
+     * Génère un nouveau mot de passe et l'envoie par email au commercial.
+     * @param id
+     * @returns void
+     * @throws ApiError
+     */
+    public static resendCredentials1(
+        id: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/sales-agents/{id}/resend-credentials',
+            path: {
+                'id': id,
+            },
         });
     }
     /**
@@ -235,6 +261,40 @@ export class SalesAgentManagementService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Get sales agents without a bank account number
+     * @param xTenantId
+     * @returns SalesAgent OK
+     * @throws ApiError
+     */
+    public static getAgentsWithoutBankAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<SalesAgent>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/sales-agents/without-bank-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
+        });
+    }
+    /**
+     * Get sales agents without an accounting account
+     * @param xTenantId
+     * @returns SalesAgent OK
+     * @throws ApiError
+     */
+    public static getAgentsWithoutAccountingAccount(
+        xTenantId: string,
+    ): CancelablePromise<Array<SalesAgent>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/sales-agents/without-accounting-account',
+            headers: {
+                'X-Tenant-ID': xTenantId,
+            },
         });
     }
     /**

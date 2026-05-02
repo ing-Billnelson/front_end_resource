@@ -1,3 +1,7 @@
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
 import type { ApiRequestOptions } from './ApiRequestOptions';
 import { getStoredToken, getStoredOrganizationId } from '@/lib/stores/auth.store';
 
