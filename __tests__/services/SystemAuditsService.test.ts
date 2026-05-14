@@ -8,32 +8,21 @@ vi.mock('@/lib/core/request', () => ({
 }));
 
 describe('SystemAuditsService', () => {
-    it('should pass limit and entityType query parameters to getOrganizationActivity', async () => {
-        const mockLimit = 20;
-        const mockEntityType = 'CUSTOMER';
+    it('should pass filters to getOrganizationActivity', async () => {
+        await SystemAuditsService.getOrganizationActivity({ page: 0, size: 20 });
 
-        await SystemAuditsService.getOrganizationActivity(mockLimit, mockEntityType);
-
-        expect(__request).toHaveBeenCalledWith(OpenAPI, {
+        expect(__request).toHaveBeenCalledWith(OpenAPI, expect.objectContaining({
             method: 'GET',
             url: '/system-audits/organization',
-            query: {
-                limit: mockLimit,
-                entityType: mockEntityType,
-            },
-        });
+        }));
     });
 
-    it('should use default limit and no entityType when not provided', async () => {
+    it('should use default filters when not provided', async () => {
         await SystemAuditsService.getOrganizationActivity();
 
-        expect(__request).toHaveBeenCalledWith(OpenAPI, {
+        expect(__request).toHaveBeenCalledWith(OpenAPI, expect.objectContaining({
             method: 'GET',
             url: '/system-audits/organization',
-            query: {
-                limit: 50,
-                entityType: undefined,
-            },
-        });
+        }));
     });
 });

@@ -58,7 +58,7 @@ export default function BusinessActorPage() {
         setLoading(true)
         setNotFound(false)
         try {
-            const data = await BusinessActorsService.getMyProfile()
+            const data = await BusinessActorsService.getMyProfile1()
             setActor(data)
             form.reset({
                 name:                data.name ?? "",
@@ -86,7 +86,7 @@ export default function BusinessActorPage() {
             const patch = Object.fromEntries(
                 Object.entries(values).filter(([, v]) => v !== "" && v !== undefined)
             )
-            const updated = await BusinessActorsService.updateProfile(patch)
+            const updated = await BusinessActorsService.updateMyProfile(patch as any)
             setActor(updated)
             showFlash("Profil mis à jour avec succès", 'ok')
         } catch (e: any) {

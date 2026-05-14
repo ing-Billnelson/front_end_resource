@@ -36,7 +36,7 @@ export type { LocalTime } from './models/LocalTime';
 export { OpeningHoursRule } from './models/OpeningHoursRule';
 export type { OpenStatus } from './models/OpenStatus';
 export type { Organization } from './models/Organization';
-export { OrganizationMember } from './models/OrganizationMember';
+export type { OrganizationMember } from './models/OrganizationMember';
 export type { PageResponse } from './models/PageResponse';
 export type { PageResponseCustomer } from './models/PageResponseCustomer';
 export type { PageResponseProspect } from './models/PageResponseProspect';

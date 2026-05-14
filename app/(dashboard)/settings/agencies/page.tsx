@@ -4,7 +4,9 @@ import { useEffect, useState, useCallback } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { AgenciesService, type CreateAgencyRequest, type UpdateAgencyRequest } from "@/lib/services/AgenciesService"
+import { AgenciesService } from "@/lib/services/AgenciesService"
+import type { CreateAgencyRequest } from "@/lib/models/CreateAgencyRequest"
+import type { UpdateAgencyRequest } from "@/lib/models/UpdateAgencyRequest"
 import type { Agency } from "@/lib/models/Agency"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -55,7 +57,7 @@ export default function AgenciesPage() {
     const load = useCallback(async () => {
         setLoading(true)
         try {
-            const data = await AgenciesService.getAgencies()
+            const data = await AgenciesService.getAll()
             setAgencies(toArray<Agency>(data))
             if (selected) {
                 const fresh = data.find(a => a.id === selected.id)
@@ -73,9 +75,9 @@ export default function AgenciesPage() {
     const handleToggle = async (agency: Agency) => {
         try {
             if (agency.isActive) {
-                await AgenciesService.deactivateAgency(agency.id!)
+                await AgenciesService.deactivate1(agency.id!)
             } else {
-                await AgenciesService.activateAgency(agency.id!)
+                await AgenciesService.activate1(agency.id!)
             }
             await load()
             showFlash(`Agence ${agency.isActive ? 'désactivée' : 'activée'}`, 'ok')
@@ -86,7 +88,7 @@ export default function AgenciesPage() {
 
     const handleDelete = async (id: string) => {
         try {
-            await AgenciesService.deleteAgency(id)
+            await AgenciesService.delete(id)
             setSelected(null)
             await load()
             showFlash("Agence supprimée", 'ok')
@@ -188,7 +190,7 @@ export default function AgenciesPage() {
                         <AgencyDetail
                             agency={selected}
                             onSave={async (values) => {
-                                await AgenciesService.updateAgency(selected.id!, values)
+                                await AgenciesService.update(selected.id!, values)
                                 await load()
                                 showFlash("Agence mise à jour", 'ok')
                             }}
@@ -441,7 +443,7 @@ function CreateAgencyDialog({ isOpen, onClose, onSuccess }: {
         try {
             const body: CreateAgencyRequest = {
                 name: values.name,
-                ...(values.type && { type: values.type }),
+                ...(values.type && { type: values.type as CreateAgencyRequest['type'] }),
                 ...(values.isHeadquarter !== undefined && { isHeadquarter: values.isHeadquarter }),
                 ...(values.address && { address: values.address }),
                 ...(values.city && { city: values.city }),
@@ -451,7 +453,7 @@ function CreateAgencyDialog({ isOpen, onClose, onSuccess }: {
                 ...(values.description && { description: values.description }),
                 ...(values.timezone && { timezone: values.timezone }),
             }
-            const agency = await AgenciesService.createAgency(body)
+            const agency = await AgenciesService.create(body)
             form.reset()
             onSuccess(agency)
         } catch (e: any) {

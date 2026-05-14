@@ -112,24 +112,6 @@ export class SupplierManagementService {
         });
     }
     /**
-     * Renvoyer les identifiants portail par email
-     * Génère un nouveau mot de passe et l'envoie par email au fournisseur.
-     * @param id
-     * @returns void
-     * @throws ApiError
-     */
-    public static resendCredentials(
-        id: string,
-    ): CancelablePromise<void> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/api/v1/suppliers/{id}/resend-credentials',
-            path: {
-                'id': id,
-            },
-        });
-    }
-    /**
      * Get all bank accounts for a supplier
      * @param id
      * @returns BankAccount OK

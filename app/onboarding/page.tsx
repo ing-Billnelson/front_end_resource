@@ -47,7 +47,7 @@ export default function OnboardingPage() {
             return
         }
         // Check if user already has a Business Actor profile
-        BusinessActorsService.getMyProfile()
+        BusinessActorsService.getMyProfile1()
             .then(() => setStep('org'))   // actor exists → jump to org step
             .catch(() => setStep('actor')) // 404 → must create actor first
     }, [isAuthenticated, router])
@@ -142,7 +142,7 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     const handleSubmit = async (values: ActorForm) => {
         setSaving(true)
         try {
-            await BusinessActorsService.onboardUser({
+            await BusinessActorsService.onboard({
                 name: values.name,
                 contactPhone: values.contactPhone || undefined,
                 businessProfile: values.businessProfile || undefined,

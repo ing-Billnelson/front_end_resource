@@ -49,7 +49,6 @@ const editSchema = z.object({
     logoUrl: z.string().optional(),
     name: z.string().min(2, "Le nom est requis"),
     shortName: z.string().optional(),
-    logoUrl: z.string().optional(),
     code: z.string().optional(),
     typeEntreprise: z.enum(['INDIVIDUAL', 'COMPANY', 'RESELLER']).optional().or(z.literal("")),
     formeJuridique: z.string().optional(),

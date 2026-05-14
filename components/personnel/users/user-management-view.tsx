@@ -29,7 +29,7 @@ export function UserManagementView() {
             const [emps, rls, agcs] = await Promise.all([
                 EmployeesRolesService.getEmployees().catch(() => []),
                 EmployeesRolesService.getRoles().catch(() => []),
-                AgenciesService.getActiveAgencies().catch(() => []),
+                AgenciesService.getActive().catch(() => []),
             ])
             const toArray = <T,>(v: unknown): T[] =>
                 Array.isArray(v) ? (v as T[]) : Array.isArray((v as any)?.content) ? (v as any).content : []

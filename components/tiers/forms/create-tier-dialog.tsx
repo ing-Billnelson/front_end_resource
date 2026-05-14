@@ -50,7 +50,6 @@ const baseSchema = z.object({
     logoUrl: z.string().optional(),
     name: z.string().min(2, "Le nom est requis (min 2 caractères)"),
     shortName: z.string().optional(),
-    logoUrl: z.string().optional(),
     isInternal: z.boolean().optional(),
     linkedMemberId: z.string().optional(),
     typeEntreprise: z.enum(['INDIVIDUAL', 'COMPANY', 'RESELLER']).optional(),

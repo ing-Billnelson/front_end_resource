@@ -53,7 +53,7 @@ export type OrganizationMember = {
     /**
      * Type de contrat
      */
-    employmentType?: OrganizationMember.employmentType;
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
     /**
      * Identifiant du rôle attribué
      */
@@ -67,10 +67,6 @@ export type OrganizationMember = {
     updatedAt?: string;
     active?: boolean;
     isActive?: boolean;
-    jobTitle?: string;
-    department?: string;
-    phoneNumber?: string;
-    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN';
     matricule?: string;
     permissions?: string[];
 };

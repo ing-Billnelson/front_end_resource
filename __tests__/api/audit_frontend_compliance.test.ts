@@ -12,18 +12,12 @@ vi.mock('@/lib/core/request', () => ({
 
 describe('Frontend Compliance with Audit', () => {
     
-    it('CustomerManagementService.getAllCustomers should include pagination and filters', async () => {
-        await CustomerManagementService.getAllCustomers('tenant-1', 'search-term', true, 'Douala', 'IT', 'PREMIUM', 'WEB', 1, 20);
+    it('CustomerManagementService.getAllCustomers should fetch all customers', async () => {
+        await CustomerManagementService.getAllCustomers('tenant-1', 1, 20);
         expect(__request).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'GET',
             url: '/api/v1/customers',
             query: expect.objectContaining({
-                search: 'search-term',
-                active: true,
-                city: 'Douala',
-                businessSector: 'IT',
-                segment: 'PREMIUM',
-                acquisitionChannel: 'WEB',
                 page: 1,
                 size: 20
             })
