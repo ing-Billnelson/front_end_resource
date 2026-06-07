@@ -1,0 +1,13 @@
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
+import type { MediaAssetResponse } from './MediaAssetResponse';
+export type ApiResponseListMediaAssetResponse = {
+    success?: boolean;
+    data?: Array<MediaAssetResponse>;
+    message?: string;
+    errorCode?: string;
+    timestamp?: string;
+};
+

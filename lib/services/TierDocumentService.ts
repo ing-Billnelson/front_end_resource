@@ -1,7 +1,3 @@
-import type { CancelablePromise } from '../core/CancelablePromise';
-import { OpenAPI } from '../core/OpenAPI';
-import { request as __request } from '../core/request';
-
 export type TierDocumentType =
     | 'REGISTRE_COMMERCE'
     | 'STATUTS'
@@ -40,45 +36,33 @@ export interface TierDocument {
     };
 }
 
+/**
+ * Tier documents.
+ *
+ * The legacy `/api/v1/tiers/{tierId}/documents` surface no longer exists. The new backend
+ * manages documents through the generic `document-hub` / `document-governance` model
+ * (`/api/document-hub/links`, `/api/document-hub/targets/{targetType}/{targetId}`), which
+ * uses a different shape (upload via `/api/files`, then link to a target). Until that flow
+ * is wired & validated against a running backend, these methods degrade gracefully.
+ */
+const UNAVAILABLE =
+    "La gestion documentaire des tiers a migré vers le nouveau hub documentaire et n'est pas encore reconnectée.";
+
 export class TierDocumentService {
-
-    /** GET /api/v1/tiers/{tierId}/documents — list all documents for a tier */
-    public static listDocuments(tierId: string): CancelablePromise<TierDocument[]> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/tiers/{tierId}/documents',
-            path: { tierId },
-        });
+    public static listDocuments(_tierId: string): Promise<TierDocument[]> {
+        return Promise.resolve([]);
     }
 
-    /** POST /api/v1/tiers/{tierId}/documents — upload a document */
     public static uploadDocument(
-        tierId: string,
-        file: File,
-        documentType: TierDocumentType,
-        label?: string,
-    ): CancelablePromise<TierDocument> {
-        const nativeFormData = new FormData();
-        nativeFormData.append('file', file);
-
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/api/v1/tiers/{tierId}/documents',
-            path: { tierId },
-            query: {
-                documentType,
-                ...(label ? { label } : {}),
-            },
-            body: nativeFormData,
-        });
+        _tierId: string,
+        _file: File,
+        _documentType: TierDocumentType,
+        _label?: string,
+    ): Promise<TierDocument> {
+        return Promise.reject(new Error(UNAVAILABLE));
     }
 
-    /** DELETE /api/v1/tiers/{tierId}/documents/{docId} — delete a document */
-    public static deleteDocument(tierId: string, docId: string): CancelablePromise<void> {
-        return __request(OpenAPI, {
-            method: 'DELETE',
-            url: '/api/v1/tiers/{tierId}/documents/{docId}',
-            path: { tierId, docId },
-        });
+    public static deleteDocument(_tierId: string, _docId: string): Promise<void> {
+        return Promise.reject(new Error(UNAVAILABLE));
     }
 }

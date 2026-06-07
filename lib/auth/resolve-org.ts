@@ -1,5 +1,5 @@
-import { UsersService } from "@/lib/services/UsersService"
-import { OrganizationsService } from "@/lib/services/OrganizationsService"
+import { AuthService } from "@/lib/services/AuthService"
+import { OrganizationControllerService } from "@/lib/generated"
 import { useAuthStore, getStoredOrganizationId, getStoredToken } from "@/lib/stores/auth.store"
 
 /**
@@ -58,22 +58,22 @@ export async function resolveOrganizationId(): Promise<string | null> {
     if (_inflight) return _inflight
 
     _inflight = (async (): Promise<string | null> => {
-        // Primary: GET /users/me — returns organizationId directly on the User object
+        // Primary: GET /api/users/me — may expose organizationId/tenantId directly
         try {
-            const me = await UsersService.getMe()
-            const id = me?.organizationId ?? null
+            const me = await AuthService.getMe()
+            const id = (me?.organizationId ?? me?.tenantId ?? null) as string | null
             if (id) {
                 useAuthStore.getState().setOrganizationId(id)
                 return id
             }
         } catch {
-            // /users/me unavailable — try the organisations list
+            // /api/users/me unavailable — try the organisations list
         }
 
-        // Fallback: GET /organizations/my
+        // Fallback: GET /api/organizations/my (enveloped response)
         try {
-            const orgs = await OrganizationsService.getMyOrganizations()
-            const id = orgs?.[0]?.id ?? null
+            const res = await OrganizationControllerService.listMyOrganizations()
+            const id = res?.data?.[0]?.id ?? null
             if (id) {
                 useAuthStore.getState().setOrganizationId(id)
                 return id

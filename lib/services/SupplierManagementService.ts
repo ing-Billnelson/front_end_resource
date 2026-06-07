@@ -1,392 +1,55 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
-import type { BankAccount } from '../models/BankAccount';
-import type { PageResponseSupplier } from '../models/PageResponseSupplier';
-import type { Supplier } from '../models/Supplier';
-import type { ThirdPartyStatistics } from '../models/ThirdPartyStatistics';
-import type { CancelablePromise } from '../core/CancelablePromise';
-import { OpenAPI } from '../core/OpenAPI';
-import { request as __request } from '../core/request';
+/**
+ * Supplier facade — adapter over the new backend `supplier-controller` (`/api/suppliers`).
+ * Keeps the legacy method names/signatures used by the Tiers store & components.
+ * See CustomerManagementService for notes on the create contract change.
+ */
+import { SupplierControllerService } from "@/lib/generated";
+import { unwrap } from "@/lib/api";
+
+const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
+const voidify = (p: PromiseLike<any>): Promise<void> => Promise.resolve(p).then(() => undefined);
+
 export class SupplierManagementService {
-    /**
-     * Get a supplier by ID
-     * @param id
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static getSupplier(
-        id: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/{id}',
-            path: {
-                'id': id,
-            },
-        });
+    static getAllSuppliers(xTenantId: string, _page = 0, _size = 500): Promise<any[]> {
+        return pick<any[]>(SupplierControllerService.listByOrganization2({ organizationId: xTenantId }));
     }
-    /**
-     * Update an existing supplier
-     * @param id
-     * @param requestBody
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static updateSupplier(
-        id: string,
-        requestBody?: Supplier,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'PUT',
-            url: '/api/v1/suppliers/{id}',
-            path: {
-                'id': id,
-            },
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static createSupplier(xTenantId: string, requestBody: any): Promise<any> {
+        return pick(SupplierControllerService.create11({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
     }
-    /**
-     * Delete a supplier
-     * @param id
-     * @returns void
-     * @throws ApiError
-     */
-    public static deleteSupplier(
-        id: string,
-    ): CancelablePromise<void> {
-        return __request(OpenAPI, {
-            method: 'DELETE',
-            url: '/api/v1/suppliers/{id}',
-            path: {
-                'id': id,
-            },
-        });
+    static getSupplier(id: string): Promise<any> {
+        return pick(SupplierControllerService.getById1({ thirdPartyId: id }));
     }
-    /**
-     * Search and list suppliers with filters and pagination
-     * @param xTenantId
-     * @param search Search by name, email or code
-     * @param active Filter by active status
-     * @param city Filter by city
-     * @param businessSector Filter by business sector
-     * @param paymentMode Filter by payment mode
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @returns PageResponseSupplier OK
-     * @throws ApiError
-     */
-    public static getAllSuppliers(
-        xTenantId: string,
-        page: number = 0,
-        size: number = 500,
-    ): CancelablePromise<Array<Supplier>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers',
-            headers: { 'X-Tenant-ID': xTenantId },
-            query: { page, size },
-        });
+    static updateSupplier(id: string, requestBody?: any): Promise<any> {
+        return pick(SupplierControllerService.update8({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
     }
-    /**
-     * Create a new supplier
-     * @param xTenantId
-     * @param requestBody Informations du fournisseur à enregistrer
-     * @returns Supplier Created
-     * @throws ApiError
-     */
-    public static createSupplier(
-        xTenantId: string,
-        requestBody: Supplier,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/api/v1/suppliers',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static deleteSupplier(id: string): Promise<void> {
+        return voidify(SupplierControllerService.delete6({ thirdPartyId: id }));
     }
-    /**
-     * Get all bank accounts for a supplier
-     * @param id
-     * @returns BankAccount OK
-     * @throws ApiError
-     */
-    public static getBankAccounts(
-        id: string,
-    ): CancelablePromise<Array<BankAccount>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/{id}/bank-accounts',
-            path: {
-                'id': id,
-            },
-        });
+    static activateSupplier(id: string): Promise<any> {
+        return pick(SupplierControllerService.activate({ thirdPartyId: id }));
     }
-    /**
-     * Add a new bank account to a supplier
-     * @param id
-     * @param requestBody Informations du compte bancaire
-     * @returns BankAccount Created
-     * @throws ApiError
-     */
-    public static addBankAccount(
-        id: string,
-        requestBody: BankAccount,
-    ): CancelablePromise<BankAccount> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/api/v1/suppliers/{id}/bank-accounts',
-            path: {
-                'id': id,
-            },
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static deactivateSupplier(id: string): Promise<any> {
+        return pick(SupplierControllerService.deactivate({ thirdPartyId: id }));
     }
-    /**
-     * Deactivate a supplier
-     * @param id
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static deactivateSupplier(
-        id: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'PATCH',
-            url: '/api/v1/suppliers/{id}/deactivate',
-            path: {
-                'id': id,
-            },
-        });
+    static defineAccountingAccount(id: string, requestBody?: string): Promise<any> {
+        return pick(SupplierControllerService.defineAccountingAccount({ thirdPartyId: id, requestBody: requestBody ?? "" }));
     }
-    /**
-     * Define/Update bank account number for a supplier
-     * @param id
-     * @param requestBody
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static defineBankAccount(
-        id: string,
-        requestBody?: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'PATCH',
-            url: '/api/v1/suppliers/{id}/bank-account',
-            path: {
-                'id': id,
-            },
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static getSupplierStatistics(xTenantId: string): Promise<any> {
+        return pick(SupplierControllerService.statistics({ organizationId: xTenantId }));
     }
-    /**
-     * Set a bank account as primary
-     * @param id
-     * @param bankAccountId
-     * @returns void
-     * @throws ApiError
-     */
-    public static setPrimaryBankAccount(
-        id: string,
-        bankAccountId: string,
-    ): CancelablePromise<void> {
-        return __request(OpenAPI, {
-            method: 'PATCH',
-            url: '/api/v1/suppliers/{id}/bank-accounts/{bankAccountId}/set-primary',
-            path: {
-                'id': id,
-                'bankAccountId': bankAccountId,
-            },
-        });
+    static getBankAccounts(id: string): Promise<any[]> {
+        return pick<any[]>(SupplierControllerService.listBankAccounts1({ thirdPartyId: id }));
     }
-    /**
-     * Activate a supplier
-     * @param id
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static activateSupplier(
-        id: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'PATCH',
-            url: '/api/v1/suppliers/{id}/activate',
-            path: {
-                'id': id,
-            },
-        });
+    static addBankAccount(id: string, data: any): Promise<any> {
+        return pick(SupplierControllerService.addBankAccount({ thirdPartyId: id, requestBody: data }));
     }
-    /**
-     * Define/Update accounting account number for a supplier
-     * @param id
-     * @param requestBody
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static defineAccountingAccount(
-        id: string,
-        requestBody?: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'PATCH',
-            url: '/api/v1/suppliers/{id}/accounting-account',
-            path: {
-                'id': id,
-            },
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static deleteBankAccount(id: string, bankAccountId: string): Promise<void> {
+        return voidify(SupplierControllerService.deleteBankAccount({ thirdPartyId: id, bankAccountId }));
     }
-    /**
-     * Get suppliers without a bank account number
-     * @param xTenantId
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static getSuppliersWithoutBankAccount(
-        xTenantId: string,
-    ): CancelablePromise<Array<Supplier>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/without-bank-account',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
-        });
+    static setPrimaryBankAccount(id: string, bankAccountId: string): Promise<void> {
+        return voidify(SupplierControllerService.setPrimaryBankAccount({ thirdPartyId: id, bankAccountId }));
     }
-    /**
-     * Get suppliers without an accounting account
-     * @param xTenantId
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static getSuppliersWithoutAccountingAccount(
-        xTenantId: string,
-    ): CancelablePromise<Array<Supplier>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/without-accounting-account',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
-        });
-    }
-    /**
-     * Get supplier statistics
-     * @param xTenantId
-     * @returns ThirdPartyStatistics OK
-     * @throws ApiError
-     */
-    public static getSupplierStatistics(
-        xTenantId: string,
-    ): CancelablePromise<ThirdPartyStatistics> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/statistics',
-            headers: {
-                'X-Tenant-ID': xTenantId,
-            },
-        });
-    }
-    /**
-     * Find supplier by bank account number
-     * @param bankAccountNumber
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static findByBankAccountNumber(
-        bankAccountNumber: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/by-bank-account/{bankAccountNumber}',
-            path: {
-                'bankAccountNumber': bankAccountNumber,
-            },
-        });
-    }
-    /**
-     * Find supplier by accounting account number
-     * @param accountingAccount
-     * @returns Supplier OK
-     * @throws ApiError
-     */
-    public static findByAccountingAccount(
-        accountingAccount: string,
-    ): CancelablePromise<Supplier> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/by-accounting-account/{accountingAccount}',
-            path: {
-                'accountingAccount': accountingAccount,
-            },
-        });
-    }
-    /**
-     * Delete a bank account
-     * @param id
-     * @param bankAccountId
-     * @returns void
-     * @throws ApiError
-     */
-    public static deleteBankAccount(
-        id: string,
-        bankAccountId: string,
-    ): CancelablePromise<void> {
-        return __request(OpenAPI, {
-            method: 'DELETE',
-            url: '/api/v1/suppliers/{id}/bank-accounts/{bankAccountId}',
-            path: {
-                'id': id,
-                'bankAccountId': bankAccountId,
-            },
-        });
-    }
-    /**
-     * Resend portal credentials to a supplier
-     * @param id
-     * @returns void
-     * @throws ApiError
-     */
-    public static resendCredentials(
-        id: string,
-    ): CancelablePromise<void> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/api/v1/suppliers/{id}/resend-credentials',
-            path: { 'id': id },
-            mediaType: 'application/json',
-            errors: { 400: 'Aucun compte portail ou email manquant pour ce fournisseur', 404: 'Fournisseur introuvable' },
-        });
-    }
-    /**
-     * Get suppliers without bank account
-     * @returns Supplier[] OK
-     * @throws ApiError
-     */
-    public static getWithoutBankAccount(): CancelablePromise<Array<Supplier>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/without-bank-account',
-        });
-    }
-    /**
-     * Get suppliers without accounting account
-     * @returns Supplier[] OK
-     * @throws ApiError
-     */
-    public static getWithoutAccountingAccount(): CancelablePromise<Array<Supplier>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/v1/suppliers/without-accounting-account',
-        });
+    static resendCredentials(_id: string): Promise<void> {
+        return Promise.reject(new Error("Renvoi des identifiants portail non disponible sur ce backend."));
     }
 }

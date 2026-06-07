@@ -1,49 +1,30 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
-import type { PageResponseSystemAudit } from '../models/PageResponseSystemAudit';
-import type { SystemAudit } from '../models/SystemAudit';
-import type { CancelablePromise } from '../core/CancelablePromise';
-import { OpenAPI } from '../core/OpenAPI';
-import { request as __request } from '../core/request';
+/**
+ * System audits facade — adapter over the new `administration-controller`
+ * audit endpoint (`/api/administration/audit`).
+ *
+ * The new endpoint only supports a `limit` (no action/user/date filters, no per-user feed),
+ * so the legacy filters degrade to a simple size limit and "my activity" returns the same
+ * organization feed best-effort.
+ */
+import { AdministrationControllerService } from "@/lib/generated";
+import { unwrap } from "@/lib/api";
+
 export type AuditFilters = {
     action?: string;
     userId?: string;
-    from?: string;   // ISO date string e.g. "2025-01-01"
-    to?: string;     // ISO date string e.g. "2025-12-31"
+    from?: string;
+    to?: string;
     page?: number;
     size?: number;
 };
 
-export class SystemAuditsService {
-    /** GET /system-audits/organization — activité de l'organisation avec filtres et pagination */
-    public static getOrganizationActivity(
-        filters: AuditFilters = {},
-    ): CancelablePromise<Array<SystemAudit>> {
-        const { action, userId, from, to, page = 0, size = 100 } = filters;
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/system-audits/organization',
-            query: {
-                ...(action ? { action } : {}),
-                ...(userId ? { userId } : {}),
-                ...(from   ? { from }   : {}),
-                ...(to     ? { to }     : {}),
-                page,
-                size,
-            },
-        });
-    }
+const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
 
-    /** GET /system-audits/me — activité personnelle de l'utilisateur connecté */
-    public static getMyActivity(
-        limit: number = 50,
-    ): CancelablePromise<Array<SystemAudit>> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/system-audits/me',
-            query: { limit },
-        });
+export class SystemAuditsService {
+    static getOrganizationActivity(filters: AuditFilters = {}): Promise<any[]> {
+        return pick<any[]>(AdministrationControllerService.listAudit({ limit: filters.size ?? 100 }));
+    }
+    static getMyActivity(limit = 100): Promise<any[]> {
+        return pick<any[]>(AdministrationControllerService.listAudit({ limit }));
     }
 }

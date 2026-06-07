@@ -1,9 +1,9 @@
 import { getStoredToken } from '@/lib/stores/auth.store';
-import { API_BASE_URL } from '@/lib/api';
+import { API_PREFIX, unwrap } from '@/lib/api';
 
 const authFetch = (endpoint: string, options: RequestInit = {}, token?: string): Promise<Response> => {
     const tok = token ?? getStoredToken();
-    return fetch(`${API_BASE_URL}${endpoint}`, {
+    return fetch(`${API_PREFIX}${endpoint}`, {
         ...options,
         headers: {
             'Content-Type': 'application/json',
@@ -15,77 +15,57 @@ const authFetch = (endpoint: string, options: RequestInit = {}, token?: string):
 
 export class AuthService {
     /**
-     * POST /auth/logout
-     * Enregistre la déconnexion dans l'audit.
-     * Le JWT reste valide côté serveur (stateless) — le client doit supprimer le token.
-     * Ne rejette jamais : la déconnexion locale doit se faire même si l'API est indisponible.
+     * The backend is stateless (JWT). There is no server-side logout endpoint, so logout is
+     * purely client-side (clearing the auth store). Kept for API compatibility.
      */
-    static async logout(token?: string): Promise<void> {
-        try {
-            await authFetch('/auth/logout', { method: 'POST' }, token);
-        } catch {
-            // Jamais bloquant
-        }
+    static async logout(_token?: string): Promise<void> {
+        // No-op on the server. Callers should clear the local auth store.
+        return;
     }
 
     /**
-     * POST /auth/forgot-password (public)
-     * Envoie un email de réinitialisation. Retourne toujours 204 pour des raisons de sécurité.
+     * POST /api/auth/forgot-password (public)
+     * Discovers the password-reset contexts for a principal (email/username/phone).
+     * Returns the raw payload (selectionToken + contexts) so the caller can continue the flow.
      */
-    static async forgotPassword(email: string): Promise<void> {
-        const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    static async forgotPassword(principal: string): Promise<Record<string, any>> {
+        const res = await fetch(`${API_PREFIX}/auth/forgot-password`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email }),
+            body: JSON.stringify({ principal }),
         });
-        // 204 = ok, tout autre code sans corps d'erreur est aussi ok (sécurité)
         if (!res.ok && res.status !== 204) {
-            throw new Error(`Erreur serveur (${res.status})`);
+            let msg = `Erreur serveur (${res.status})`;
+            try { const e = await res.json(); msg = e.message || e.errorCode || msg; } catch { /* ignore */ }
+            throw new Error(msg);
         }
+        try { return unwrap<Record<string, any>>(await res.json()); } catch { return {}; }
     }
 
     /**
-     * POST /auth/reset-password (public)
-     * Utilise le token reçu par email pour changer le mot de passe.
-     * 204 = succès | 400 = token invalide/expiré/déjà utilisé
+     * POST /api/auth/reset-password (public)
+     * Uses the reset token issued by /api/auth/password-reset/issue to set a new password.
      */
-    static async resetPassword(token: string, newPassword: string): Promise<void> {
-        const res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    static async resetPassword(resetToken: string, newPassword: string): Promise<void> {
+        const res = await fetch(`${API_PREFIX}/auth/reset-password`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token, newPassword }),
+            body: JSON.stringify({ resetToken, newPassword }),
         });
         if (!res.ok) {
             let msg = 'Lien invalide, expiré ou déjà utilisé.';
-            try { const err = await res.json(); msg = err.message || msg; } catch { /* ignore */ }
+            try { const err = await res.json(); msg = err.message || err.errorCode || msg; } catch { /* ignore */ }
             throw new Error(msg);
         }
     }
 
     /**
-     * PATCH /auth/me/password
-     * Change le mot de passe de l'utilisateur connecté (doit fournir l'ancien).
-     * 204 = succès | 400 = currentPassword incorrect
-     */
-    static async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-        const res = await authFetch('/auth/me/password', {
-            method: 'PATCH',
-            body: JSON.stringify({ currentPassword, newPassword }),
-        });
-        if (!res.ok) {
-            let msg = res.status === 400 ? 'Mot de passe actuel incorrect.' : `Erreur ${res.status}`;
-            try { const err = await res.json(); msg = err.message || msg; } catch { /* ignore */ }
-            throw new Error(msg);
-        }
-    }
-
-    /**
-     * GET /auth/me
-     * Retourne le profil complet de l'utilisateur connecté.
+     * GET /api/users/me
+     * Returns the full profile of the authenticated user.
      */
     static async getMe(): Promise<Record<string, any>> {
-        const res = await authFetch('/auth/me');
+        const res = await authFetch('/users/me');
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
-        return res.json();
+        return unwrap<Record<string, any>>(await res.json());
     }
 }
