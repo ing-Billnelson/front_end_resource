@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { InvoiceManagementView } from "@/components/invoices/invoice-management-view";
 import { getGeneralOptions, getInvoices } from "@/lib/api";
 

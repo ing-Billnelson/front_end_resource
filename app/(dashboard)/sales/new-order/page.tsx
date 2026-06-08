@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { NewOrderForm } from "@/components/sales/new-order/new-order-form";
 import { getClients, getProducts } from "@/lib/api";
 

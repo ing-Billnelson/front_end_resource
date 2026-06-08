@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { getClients, getOrders, getProducts } from "@/lib/api";
 

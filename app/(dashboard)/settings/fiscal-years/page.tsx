@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getFiscalYears, getOrders } from "@/lib/api";
 import { FiscalYearsView } from "@/components/settings/fiscal-years/fiscal-years-view";
 

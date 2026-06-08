@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getProducts, getWarehouses } from "@/lib/api";
 import { StockStatusView } from "@/components/stock/status/stock-status-view";
 

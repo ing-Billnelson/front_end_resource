@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { StockMovementForm } from "@/components/stock/entries/stock-movement-form";
 import { getProducts, getWarehouses } from "@/lib/api";
 
