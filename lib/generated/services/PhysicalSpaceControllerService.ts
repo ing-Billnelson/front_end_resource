@@ -13,7 +13,7 @@ export class PhysicalSpaceControllerService {
      * @returns ApiResponseListPhysicalSpaceResponse OK
      * @throws ApiError
      */
-    public static list13({
+    public static list14({
         organizationId,
         agencyId,
     }: {
@@ -33,7 +33,7 @@ export class PhysicalSpaceControllerService {
      * @returns ApiResponsePhysicalSpaceResponse OK
      * @throws ApiError
      */
-    public static create16({
+    public static create17({
         organizationId,
         agencyId,
         requestBody,

@@ -7,6 +7,7 @@ export type CreateClientApplicationRequest = {
     name?: string;
     description?: string;
     clientSecret?: string;
+    planCode?: string;
     allowedServices?: Array<string>;
 };
 

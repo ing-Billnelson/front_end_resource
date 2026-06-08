@@ -21,16 +21,16 @@ export class CustomerManagementService {
         return pick<any[]>(CustomerControllerService.listByOrganization5({ organizationId: xTenantId }));
     }
     static createCustomer(xTenantId: string, requestBody: any): Promise<any> {
-        return pick(CustomerControllerService.create20({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
+        return pick(CustomerControllerService.create21({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
     }
     static getCustomer(id: string): Promise<any> {
         return pick(CustomerControllerService.getById4({ thirdPartyId: id }));
     }
     static updateCustomer(id: string, requestBody?: any): Promise<any> {
-        return pick(CustomerControllerService.update11({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
+        return pick(CustomerControllerService.update14({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
     }
     static deleteCustomer(id: string): Promise<void> {
-        return voidify(CustomerControllerService.delete9({ thirdPartyId: id }));
+        return voidify(CustomerControllerService.delete12({ thirdPartyId: id }));
     }
     static activateCustomer(id: string): Promise<any> {
         return pick(CustomerControllerService.activate3({ thirdPartyId: id }));

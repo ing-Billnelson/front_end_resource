@@ -9,5 +9,8 @@ export type StoredFileResponse = {
     fileName?: string;
     contentType?: string;
     size?: number;
+    documentType?: string;
+    analysisStatus?: string;
+    analysisReason?: string;
 };
 

@@ -6,5 +6,6 @@ export type BillingInvoiceLineRequest = {
     productId: string;
     quantity: number;
     unitPrice: number;
+    taxRate?: number;
 };
 

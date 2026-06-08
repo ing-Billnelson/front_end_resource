@@ -85,7 +85,7 @@ export class ResourceControllerService {
      * @returns ApiResponseListResourceReservationResponse OK
      * @throws ApiError
      */
-    public static listReservations({
+    public static listReservations1({
         resourceId,
     }: {
         resourceId: string,
@@ -274,7 +274,7 @@ export class ResourceControllerService {
      * @returns ApiResponseListResourceAssignmentResponse OK
      * @throws ApiError
      */
-    public static listAssignments({
+    public static listAssignments1({
         resourceId,
     }: {
         resourceId: string,

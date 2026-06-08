@@ -5,6 +5,7 @@
 export type UpdateClientApplicationRequest = {
     name?: string;
     description?: string;
+    planCode?: string;
     allowedServices?: Array<string>;
 };
 

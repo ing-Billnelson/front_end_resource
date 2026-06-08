@@ -12,8 +12,10 @@ export class FileControllerService {
      * @throws ApiError
      */
     public static uploadFile({
+        documentType,
         formData,
     }: {
+        documentType?: string,
         formData?: {
             file: Blob;
         },
@@ -21,6 +23,9 @@ export class FileControllerService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/files',
+            query: {
+                'documentType': documentType,
+            },
             formData: formData,
             mediaType: 'multipart/form-data',
         });
@@ -37,6 +42,57 @@ export class FileControllerService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/files/{fileId}',
+            path: {
+                'fileId': fileId,
+            },
+        });
+    }
+    /**
+     * @returns binary OK
+     * @throws ApiError
+     */
+    public static reviewQuarantinedFile({
+        fileId,
+    }: {
+        fileId: string,
+    }): CancelablePromise<Blob> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/files/{fileId}/review',
+            path: {
+                'fileId': fileId,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseStoredFileResponse OK
+     * @throws ApiError
+     */
+    public static getMetadata({
+        fileId,
+    }: {
+        fileId: string,
+    }): CancelablePromise<ApiResponseStoredFileResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/files/{fileId}/metadata',
+            path: {
+                'fileId': fileId,
+            },
+        });
+    }
+    /**
+     * @returns binary OK
+     * @throws ApiError
+     */
+    public static fetchFileContentForAnalysis({
+        fileId,
+    }: {
+        fileId: string,
+    }): CancelablePromise<Blob> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/files/{fileId}/content',
             path: {
                 'fileId': fileId,
             },

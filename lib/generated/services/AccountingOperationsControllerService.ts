@@ -147,7 +147,7 @@ export class AccountingOperationsControllerService {
      * @returns AccountingPeriodView OK
      * @throws ApiError
      */
-    public static listPeriods(): CancelablePromise<Array<AccountingPeriodView>> {
+    public static listPeriods1(): CancelablePromise<Array<AccountingPeriodView>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting-service/periods',
@@ -157,7 +157,7 @@ export class AccountingOperationsControllerService {
      * @returns AccountingPeriodView OK
      * @throws ApiError
      */
-    public static createPeriod({
+    public static createPeriod1({
         requestBody,
     }: {
         requestBody: CreatePeriodRequest,
@@ -173,7 +173,7 @@ export class AccountingOperationsControllerService {
      * @returns AccountingPeriodView OK
      * @throws ApiError
      */
-    public static closePeriod({
+    public static closePeriod1({
         periodId,
     }: {
         periodId: string,
@@ -280,7 +280,7 @@ export class AccountingOperationsControllerService {
      * @returns FiscalYearView OK
      * @throws ApiError
      */
-    public static listFiscalYears(): CancelablePromise<Array<FiscalYearView>> {
+    public static listFiscalYears1(): CancelablePromise<Array<FiscalYearView>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting-service/fiscal-years',
@@ -290,7 +290,7 @@ export class AccountingOperationsControllerService {
      * @returns FiscalYearView OK
      * @throws ApiError
      */
-    public static createFiscalYear({
+    public static createFiscalYear1({
         requestBody,
     }: {
         requestBody: CreateFiscalYearRequest,
@@ -306,7 +306,7 @@ export class AccountingOperationsControllerService {
      * @returns FiscalYearView OK
      * @throws ApiError
      */
-    public static closeFiscalYear({
+    public static closeFiscalYear1({
         fiscalYearId,
     }: {
         fiscalYearId: string,

@@ -438,7 +438,7 @@ export class AccountingBookkeepingControllerService {
      * @returns AccountingEntryView OK
      * @throws ApiError
      */
-    public static generateEntry({
+    public static generateEntry1({
         requestBody,
     }: {
         requestBody: CreateOperationRequest,
@@ -575,7 +575,7 @@ export class AccountingBookkeepingControllerService {
      * @returns AccountView OK
      * @throws ApiError
      */
-    public static listAccounts1(): CancelablePromise<Array<AccountView>> {
+    public static listAccounts2(): CancelablePromise<Array<AccountView>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting-service/accounts',
@@ -585,7 +585,7 @@ export class AccountingBookkeepingControllerService {
      * @returns AccountView OK
      * @throws ApiError
      */
-    public static createAccount1({
+    public static createAccount2({
         requestBody,
     }: {
         requestBody: CreateAccountRequest,
@@ -601,7 +601,7 @@ export class AccountingBookkeepingControllerService {
      * @returns AccountView OK
      * @throws ApiError
      */
-    public static generateAccount({
+    public static generateAccount1({
         requestBody,
     }: {
         requestBody: GenerateAccountRequest,
@@ -739,7 +739,7 @@ export class AccountingBookkeepingControllerService {
      * @returns AccountView OK
      * @throws ApiError
      */
-    public static searchAccounts({
+    public static searchAccounts1({
         query,
     }: {
         query: string,

@@ -8,6 +8,9 @@ export type CommercialDocumentLineView = {
     product?: ProductSummaryView;
     quantity?: number;
     unitPrice?: number;
+    netAmount?: number;
+    taxRate?: number;
+    taxAmount?: number;
     lineAmount?: number;
 };
 

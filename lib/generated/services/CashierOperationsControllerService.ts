@@ -24,6 +24,7 @@ import type { CreateMovementRequest } from '../models/CreateMovementRequest';
 import type { CreateNotificationRequest } from '../models/CreateNotificationRequest';
 import type { CreateSessionRequest } from '../models/CreateSessionRequest';
 import type { DenominationView } from '../models/DenominationView';
+import type { FulfillFundRequestRequest } from '../models/FulfillFundRequestRequest';
 import type { FundRequestView } from '../models/FundRequestView';
 import type { JustifyReconciliationRequest } from '../models/JustifyReconciliationRequest';
 import type { NotifyUnauthorizedRequest } from '../models/NotifyUnauthorizedRequest';
@@ -324,6 +325,23 @@ export class CashierOperationsControllerService {
      * @returns CashReportView OK
      * @throws ApiError
      */
+    public static zReport({
+        sessionId,
+    }: {
+        sessionId: string,
+    }): CancelablePromise<CashReportView> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/reports/z/{sessionId}',
+            path: {
+                'sessionId': sessionId,
+            },
+        });
+    }
+    /**
+     * @returns CashReportView OK
+     * @throws ApiError
+     */
     public static reportRegister({
         registerId,
     }: {
@@ -479,6 +497,16 @@ export class CashierOperationsControllerService {
      * @returns FundRequestView OK
      * @throws ApiError
      */
+    public static listFundRequests(): CancelablePromise<Array<FundRequestView>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/cashier/fund-requests',
+        });
+    }
+    /**
+     * @returns FundRequestView OK
+     * @throws ApiError
+     */
     public static createFundRequest({
         requestBody,
     }: {
@@ -487,6 +515,27 @@ export class CashierOperationsControllerService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/cashier/fund-requests',
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
+     * @returns FundRequestView OK
+     * @throws ApiError
+     */
+    public static fulfillFundRequest({
+        requestId,
+        requestBody,
+    }: {
+        requestId: string,
+        requestBody: FulfillFundRequestRequest,
+    }): CancelablePromise<FundRequestView> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/cashier/fund-requests/{requestId}/fund',
+            path: {
+                'requestId': requestId,
+            },
             body: requestBody,
             mediaType: 'application/json',
         });
@@ -697,6 +746,23 @@ export class CashierOperationsControllerService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/transactions/recent',
+        });
+    }
+    /**
+     * @returns CashReportView OK
+     * @throws ApiError
+     */
+    public static xReport({
+        sessionId,
+    }: {
+        sessionId: string,
+    }): CancelablePromise<CashReportView> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/reports/x/{sessionId}',
+            path: {
+                'sessionId': sessionId,
+            },
         });
     }
     /**

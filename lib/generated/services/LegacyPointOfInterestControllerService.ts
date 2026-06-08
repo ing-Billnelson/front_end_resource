@@ -32,7 +32,7 @@ export class LegacyPointOfInterestControllerService {
      * @returns ApiResponsePointOfInterestResponse OK
      * @throws ApiError
      */
-    public static create14({
+    public static create15({
         requestBody,
     }: {
         requestBody: CreatePointOfInterestRequest,

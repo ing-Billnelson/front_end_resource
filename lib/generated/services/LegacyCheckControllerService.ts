@@ -13,7 +13,7 @@ export class LegacyCheckControllerService {
      * @returns ApiResponseListCheckPaymentResponse OK
      * @throws ApiError
      */
-    public static list17({
+    public static list18({
         organizationId,
         status,
         bankAccountId,

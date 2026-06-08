@@ -14,7 +14,7 @@ export class GeneralizedInventoryCampaignControllerService {
      * @returns ApiResponseListCampaignResponse OK
      * @throws ApiError
      */
-    public static list12({
+    public static list13({
         organizationId,
         agencyId,
     }: {

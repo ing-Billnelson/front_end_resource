@@ -12,5 +12,11 @@ export type SystemAuditResponse = {
     targetId?: string;
     payloadSummary?: string;
     createdAt?: string;
+    requestId?: string;
+    clientApplicationId?: string;
+    remoteIp?: string;
+    httpMethod?: string;
+    httpPath?: string;
+    integrityHash?: string;
 };
 

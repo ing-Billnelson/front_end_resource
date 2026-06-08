@@ -42,7 +42,7 @@ export class SupplierControllerService {
      * @returns ApiResponseThirdPartyResponse OK
      * @throws ApiError
      */
-    public static create11({
+    public static create12({
         requestBody,
     }: {
         requestBody: CreateCommercialThirdPartyRequest,
@@ -66,6 +66,23 @@ export class SupplierControllerService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/suppliers/{thirdPartyId}/score/recompute',
+            path: {
+                'thirdPartyId': thirdPartyId,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseVoid OK
+     * @throws ApiError
+     */
+    public static resendCredentials({
+        thirdPartyId,
+    }: {
+        thirdPartyId: string,
+    }): CancelablePromise<ApiResponseVoid> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/suppliers/{thirdPartyId}/resend-credentials',
             path: {
                 'thirdPartyId': thirdPartyId,
             },
@@ -130,7 +147,7 @@ export class SupplierControllerService {
      * @returns ApiResponseVoid OK
      * @throws ApiError
      */
-    public static delete6({
+    public static delete9({
         thirdPartyId,
     }: {
         thirdPartyId: string,
@@ -147,7 +164,7 @@ export class SupplierControllerService {
      * @returns ApiResponseThirdPartyResponse OK
      * @throws ApiError
      */
-    public static update8({
+    public static update11({
         thirdPartyId,
         requestBody,
     }: {
@@ -321,6 +338,40 @@ export class SupplierControllerService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * @returns ApiResponseListThirdPartyResponse OK
+     * @throws ApiError
+     */
+    public static listWithoutBankAccount({
+        organizationId,
+    }: {
+        organizationId: string,
+    }): CancelablePromise<ApiResponseListThirdPartyResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/suppliers/without-bank-account',
+            query: {
+                'organizationId': organizationId,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseListThirdPartyResponse OK
+     * @throws ApiError
+     */
+    public static listWithoutAccountingAccount({
+        organizationId,
+    }: {
+        organizationId: string,
+    }): CancelablePromise<ApiResponseListThirdPartyResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/suppliers/without-accounting-account',
+            query: {
+                'organizationId': organizationId,
+            },
         });
     }
     /**

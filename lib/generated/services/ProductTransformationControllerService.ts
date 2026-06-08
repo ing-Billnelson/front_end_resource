@@ -13,7 +13,7 @@ export class ProductTransformationControllerService {
      * @returns ApiResponseListProductTransformationResponse OK
      * @throws ApiError
      */
-    public static list14({
+    public static list15({
         organizationId,
         agencyId,
     }: {
@@ -33,7 +33,7 @@ export class ProductTransformationControllerService {
      * @returns ApiResponseProductTransformationResponse OK
      * @throws ApiError
      */
-    public static create18({
+    public static create19({
         requestBody,
     }: {
         requestBody: RecordTransformationRequest,

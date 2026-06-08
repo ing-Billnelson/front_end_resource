@@ -93,7 +93,7 @@ export class EmployeesRolesService {
 
     // ── Roles ───────────────────────────────────────────────────────────────
     static getRoles(): Promise<any[]> {
-        return pick<any[]>(AdministrationControllerService.listRoles());
+        return pick<any[]>(AdministrationControllerService.listRoles1());
     }
 
     static createRole(requestBody: CreateRoleRequest): Promise<any> {

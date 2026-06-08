@@ -145,7 +145,7 @@ export class AdministrationControllerService {
      * @returns ApiResponseListAdministrationRoleResponse OK
      * @throws ApiError
      */
-    public static listRoles(): CancelablePromise<ApiResponseListAdministrationRoleResponse> {
+    public static listRoles1(): CancelablePromise<ApiResponseListAdministrationRoleResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/administration/roles',

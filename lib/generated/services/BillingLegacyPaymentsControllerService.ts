@@ -68,7 +68,7 @@ export class BillingLegacyPaymentsControllerService {
      * @returns PaymentView OK
      * @throws ApiError
      */
-    public static list11(): CancelablePromise<Array<PaymentView>> {
+    public static list12(): CancelablePromise<Array<PaymentView>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/paiement',
@@ -78,7 +78,7 @@ export class BillingLegacyPaymentsControllerService {
      * @returns PaymentView OK
      * @throws ApiError
      */
-    public static create15({
+    public static create16({
         requestBody,
     }: {
         requestBody: CreatePaymentRequest,

@@ -24,8 +24,10 @@ import type { CreatePlanAccountRequest } from '../models/CreatePlanAccountReques
 import type { CreatePointingRequest } from '../models/CreatePointingRequest';
 import type { CreateStockMovementPostingRequest } from '../models/CreateStockMovementPostingRequest';
 import type { CreateTaxDefinitionRequest } from '../models/CreateTaxDefinitionRequest';
+import type { Currency } from '../models/Currency';
 import type { CurrencyView } from '../models/CurrencyView';
 import type { DraftEntryView } from '../models/DraftEntryView';
+import type { ExchangeRate } from '../models/ExchangeRate';
 import type { ExchangeRateView } from '../models/ExchangeRateView';
 import type { InvoiceAccountingView } from '../models/InvoiceAccountingView';
 import type { InvoiceUploadView } from '../models/InvoiceUploadView';
@@ -35,6 +37,7 @@ import type { LetteringView } from '../models/LetteringView';
 import type { PlanAccountView } from '../models/PlanAccountView';
 import type { PointingView } from '../models/PointingView';
 import type { StockMovementPostingView } from '../models/StockMovementPostingView';
+import type { Tax } from '../models/Tax';
 import type { TaxDefinitionView } from '../models/TaxDefinitionView';
 import type { UpdateAccountRequest } from '../models/UpdateAccountRequest';
 import type { UpdateEntryRequest } from '../models/UpdateEntryRequest';
@@ -893,24 +896,31 @@ export class AccountingLegacyBookkeepingControllerService {
         });
     }
     /**
-     * @returns TaxDefinitionView OK
+     * @returns any OK
      * @throws ApiError
      */
-    public static listTaxes1(): CancelablePromise<Array<TaxDefinitionView>> {
+    public static listTaxes1({
+        onlyActive = false,
+    }: {
+        onlyActive?: boolean,
+    }): CancelablePromise<(Array<Tax> | Array<TaxDefinitionView>)> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting/taxes',
+            query: {
+                'onlyActive': onlyActive,
+            },
         });
     }
     /**
-     * @returns TaxDefinitionView OK
+     * @returns any OK
      * @throws ApiError
      */
     public static createTax1({
         requestBody,
     }: {
         requestBody: CreateTaxDefinitionRequest,
-    }): CancelablePromise<TaxDefinitionView> {
+    }): CancelablePromise<(Tax | TaxDefinitionView)> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/accounting/taxes',
@@ -1236,24 +1246,24 @@ export class AccountingLegacyBookkeepingControllerService {
         });
     }
     /**
-     * @returns ExchangeRateView OK
+     * @returns any OK
      * @throws ApiError
      */
-    public static listExchangeRates1(): CancelablePromise<Array<ExchangeRateView>> {
+    public static listExchangeRates1(): CancelablePromise<(Array<ExchangeRate> | Array<ExchangeRateView>)> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting/exchange-rates',
         });
     }
     /**
-     * @returns ExchangeRateView OK
+     * @returns any OK
      * @throws ApiError
      */
     public static createExchangeRate1({
         requestBody,
     }: {
         requestBody: CreateExchangeRateRequest,
-    }): CancelablePromise<ExchangeRateView> {
+    }): CancelablePromise<(ExchangeRate | ExchangeRateView)> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/accounting/exchange-rates',
@@ -1406,24 +1416,31 @@ export class AccountingLegacyBookkeepingControllerService {
         });
     }
     /**
-     * @returns CurrencyView OK
+     * @returns any OK
      * @throws ApiError
      */
-    public static listCurrencies1(): CancelablePromise<Array<CurrencyView>> {
+    public static listCurrencies1({
+        onlyActive = false,
+    }: {
+        onlyActive?: boolean,
+    }): CancelablePromise<(Array<Currency> | Array<CurrencyView>)> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting/currencies',
+            query: {
+                'onlyActive': onlyActive,
+            },
         });
     }
     /**
-     * @returns CurrencyView OK
+     * @returns any OK
      * @throws ApiError
      */
     public static createCurrency1({
         requestBody,
     }: {
         requestBody: CreateCurrencyRequest,
-    }): CancelablePromise<CurrencyView> {
+    }): CancelablePromise<(Currency | CurrencyView)> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/accounting/currencies',
@@ -1910,13 +1927,26 @@ export class AccountingLegacyBookkeepingControllerService {
         });
     }
     /**
-     * @returns ExchangeRateView OK
+     * @returns any OK
      * @throws ApiError
      */
-    public static latestExchangeRate1(): CancelablePromise<ExchangeRateView> {
+    public static latestExchangeRate1({
+        sourceId,
+        targetId,
+        date,
+    }: {
+        sourceId: string,
+        targetId: string,
+        date?: string,
+    }): CancelablePromise<(ExchangeRate | ExchangeRateView)> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/accounting/exchange-rates/latest',
+            query: {
+                'sourceId': sourceId,
+                'targetId': targetId,
+                'date': date,
+            },
         });
     }
     /**

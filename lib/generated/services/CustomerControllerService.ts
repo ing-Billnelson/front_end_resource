@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ApiResponseCustomer } from '../models/ApiResponseCustomer';
 import type { ApiResponseListThirdPartyBankAccountResponse } from '../models/ApiResponseListThirdPartyBankAccountResponse';
 import type { ApiResponseListThirdPartyResponse } from '../models/ApiResponseListThirdPartyResponse';
 import type { ApiResponseListThirdPartySearchResponse } from '../models/ApiResponseListThirdPartySearchResponse';
@@ -42,7 +43,7 @@ export class CustomerControllerService {
      * @returns ApiResponseThirdPartyResponse OK
      * @throws ApiError
      */
-    public static create20({
+    public static create21({
         requestBody,
     }: {
         requestBody: CreateCommercialThirdPartyRequest,
@@ -66,6 +67,23 @@ export class CustomerControllerService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/customers/{thirdPartyId}/score/recompute',
+            path: {
+                'thirdPartyId': thirdPartyId,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseVoid OK
+     * @throws ApiError
+     */
+    public static resendCredentials3({
+        thirdPartyId,
+    }: {
+        thirdPartyId: string,
+    }): CancelablePromise<ApiResponseVoid> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/customers/{thirdPartyId}/resend-credentials',
             path: {
                 'thirdPartyId': thirdPartyId,
             },
@@ -110,6 +128,31 @@ export class CustomerControllerService {
         });
     }
     /**
+     * @returns ApiResponseCustomer OK
+     * @throws ApiError
+     */
+    public static linkEmployee({
+        id,
+        memberId,
+        organizationId,
+    }: {
+        id: string,
+        memberId: string,
+        organizationId: string,
+    }): CancelablePromise<ApiResponseCustomer> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/customers/{id}/link-employee/{memberId}',
+            path: {
+                'id': id,
+                'memberId': memberId,
+            },
+            query: {
+                'organizationId': organizationId,
+            },
+        });
+    }
+    /**
      * @returns ApiResponseThirdPartyResponse OK
      * @throws ApiError
      */
@@ -130,7 +173,7 @@ export class CustomerControllerService {
      * @returns ApiResponseVoid OK
      * @throws ApiError
      */
-    public static delete9({
+    public static delete12({
         thirdPartyId,
     }: {
         thirdPartyId: string,
@@ -147,7 +190,7 @@ export class CustomerControllerService {
      * @returns ApiResponseThirdPartyResponse OK
      * @throws ApiError
      */
-    public static update11({
+    public static update14({
         thirdPartyId,
         requestBody,
     }: {
@@ -324,6 +367,40 @@ export class CustomerControllerService {
         });
     }
     /**
+     * @returns ApiResponseListThirdPartyResponse OK
+     * @throws ApiError
+     */
+    public static listWithoutBankAccount3({
+        organizationId,
+    }: {
+        organizationId: string,
+    }): CancelablePromise<ApiResponseListThirdPartyResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/customers/without-bank-account',
+            query: {
+                'organizationId': organizationId,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseListThirdPartyResponse OK
+     * @throws ApiError
+     */
+    public static listWithoutAccountingAccount3({
+        organizationId,
+    }: {
+        organizationId: string,
+    }): CancelablePromise<ApiResponseListThirdPartyResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/customers/without-accounting-account',
+            query: {
+                'organizationId': organizationId,
+            },
+        });
+    }
+    /**
      * @returns ApiResponseThirdPartyStatisticsResponse OK
      * @throws ApiError
      */
@@ -375,6 +452,23 @@ export class CustomerControllerService {
                 'followUpStatus': followUpStatus,
                 'page': page,
                 'size': size,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseCustomer OK
+     * @throws ApiError
+     */
+    public static getByMember({
+        memberId,
+    }: {
+        memberId: string,
+    }): CancelablePromise<ApiResponseCustomer> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/customers/by-member/{memberId}',
+            path: {
+                'memberId': memberId,
             },
         });
     }
@@ -439,6 +533,23 @@ export class CustomerControllerService {
             path: {
                 'thirdPartyId': thirdPartyId,
                 'bankAccountId': bankAccountId,
+            },
+        });
+    }
+    /**
+     * @returns ApiResponseVoid OK
+     * @throws ApiError
+     */
+    public static unlinkEmployee({
+        id,
+    }: {
+        id: string,
+    }): CancelablePromise<ApiResponseVoid> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/customers/{id}/link-employee',
+            path: {
+                'id': id,
             },
         });
     }

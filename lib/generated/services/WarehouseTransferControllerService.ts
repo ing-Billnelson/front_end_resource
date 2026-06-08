@@ -13,7 +13,7 @@ export class WarehouseTransferControllerService {
      * @returns ApiResponseListWarehouseTransferResponse OK
      * @throws ApiError
      */
-    public static list15({
+    public static list16({
         organizationId,
     }: {
         organizationId: string,
@@ -30,7 +30,7 @@ export class WarehouseTransferControllerService {
      * @returns ApiResponseWarehouseTransferResponse OK
      * @throws ApiError
      */
-    public static create19({
+    public static create20({
         requestBody,
     }: {
         requestBody: CreateWarehouseTransferRequest,

@@ -68,7 +68,7 @@ export class LegacyBankingControllerService {
      * @returns ApiResponseBankAccountResponse OK
      * @throws ApiError
      */
-    public static getAccount1({
+    public static getAccount2({
         bankAccountId,
     }: {
         bankAccountId: string,

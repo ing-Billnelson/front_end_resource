@@ -13,7 +13,7 @@ export class PointOfInterestControllerService {
      * @returns ApiResponsePointOfInterestResponse OK
      * @throws ApiError
      */
-    public static create17({
+    public static create18({
         requestBody,
     }: {
         requestBody: CreatePointOfInterestRequest,

@@ -14,16 +14,16 @@ export class SupplierManagementService {
         return pick<any[]>(SupplierControllerService.listByOrganization2({ organizationId: xTenantId }));
     }
     static createSupplier(xTenantId: string, requestBody: any): Promise<any> {
-        return pick(SupplierControllerService.create11({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
+        return pick(SupplierControllerService.create12({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
     }
     static getSupplier(id: string): Promise<any> {
         return pick(SupplierControllerService.getById1({ thirdPartyId: id }));
     }
     static updateSupplier(id: string, requestBody?: any): Promise<any> {
-        return pick(SupplierControllerService.update8({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
+        return pick(SupplierControllerService.update11({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
     }
     static deleteSupplier(id: string): Promise<void> {
-        return voidify(SupplierControllerService.delete6({ thirdPartyId: id }));
+        return voidify(SupplierControllerService.delete9({ thirdPartyId: id }));
     }
     static activateSupplier(id: string): Promise<any> {
         return pick(SupplierControllerService.activate({ thirdPartyId: id }));

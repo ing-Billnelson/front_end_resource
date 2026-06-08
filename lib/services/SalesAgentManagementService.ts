@@ -13,16 +13,16 @@ export class SalesAgentManagementService {
         return pick<any[]>(SalesAgentControllerService.listByOrganization3({ organizationId: xTenantId }));
     }
     static createAgent(xTenantId: string, requestBody: any): Promise<any> {
-        return pick(SalesAgentControllerService.create12({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
+        return pick(SalesAgentControllerService.create13({ requestBody: { organizationId: xTenantId, ...requestBody } as any }));
     }
     static getAgent(id: string): Promise<any> {
         return pick(SalesAgentControllerService.getById2({ thirdPartyId: id }));
     }
     static updateAgent(id: string, requestBody?: any): Promise<any> {
-        return pick(SalesAgentControllerService.update9({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
+        return pick(SalesAgentControllerService.update12({ thirdPartyId: id, requestBody: (requestBody ?? {}) as any }));
     }
     static deleteSalesAgent(id: string): Promise<void> {
-        return voidify(SalesAgentControllerService.delete7({ thirdPartyId: id }));
+        return voidify(SalesAgentControllerService.delete10({ thirdPartyId: id }));
     }
     static activateAgent(id: string): Promise<any> {
         return pick(SalesAgentControllerService.activate1({ thirdPartyId: id }));

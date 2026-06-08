@@ -297,7 +297,7 @@ export class EmployeeControllerService {
      * @returns ApiResponseListOrganizationRoleResponse OK
      * @throws ApiError
      */
-    public static listRoles1(): CancelablePromise<ApiResponseListOrganizationRoleResponse> {
+    public static listRoles2(): CancelablePromise<ApiResponseListOrganizationRoleResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/employees/roles',
