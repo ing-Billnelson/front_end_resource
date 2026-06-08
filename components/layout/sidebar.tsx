@@ -6,24 +6,15 @@ import { useSidebar } from "@/hooks/useSidebar";
 import { useNavigationStore } from "@/hooks/use-navigation-store";
 import { modules } from "@/config/navigation";
 import { Button } from "../ui/button";
-import { PenSquare, ShoppingCart, Warehouse, UserCog, Settings, Users2, Calendar } from "lucide-react";
-import { Separator } from "../ui/separator";
+import { PenSquare } from "lucide-react";
 import { useCompose } from "@/hooks/use-compose-store";
 import { CustomerForm } from "../customers/customer-form";
 import { ProductForm } from "../products/product-form";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { useTiersStore } from "@/lib/tiers/store";
 
-const moduleIcons = {
-  ventes: ShoppingCart,
-  tiers: Users2,
-  stock: Warehouse,
-  personnel: UserCog,
-  parametres: Settings
-};
-
 export function Sidebar() {
-  const { isCollapsed, toggle } = useSidebar();
+  const { isCollapsed } = useSidebar();
   const { activeModule, setActiveModule } = useNavigationStore();
   const { onOpen } = useCompose();
   const { openScheduler } = useTiersStore();
@@ -42,7 +33,7 @@ export function Sidebar() {
         onOpen({ title: 'Nouvel Article', content: <ProductForm initialData={null} onSave={() => { }} /> });
         break;
       default:
-        console.log("Aucune action 'Nouveau' pour ce module.");
+        break;
     }
   };
 
@@ -53,7 +44,7 @@ export function Sidebar() {
         isCollapsed ? "w-20" : "w-72"
       )}
     >
-      <div className="w-15 flex-shrink-0 flex flex-col items-center py-4 border-r bg-white">
+      <div className="w-15 flex-shrink-0 flex flex-col items-center py-4 border-r bg-white overflow-y-auto">
         <TooltipProvider delayDuration={0}>
           {Object.entries(modules).map(([key, module]) => {
             const Icon = module.icon;
@@ -73,7 +64,7 @@ export function Sidebar() {
                   <p>{module.name}</p>
                 </TooltipContent>
               </Tooltip>
-            )
+            );
           })}
         </TooltipProvider>
       </div>

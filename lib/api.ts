@@ -252,6 +252,822 @@ export const updateSupplier = (id: string, data: Partial<Supplier>): Promise<Sup
 export const deleteSupplier = (id: string): Promise<void> => apiRequest<void>(`/suppliers/${id}`, 'DELETE');
 
 // General options -> general-options-controller (global app/business settings).
+// ─── COMPTABILITÉ ────────────────────────────────────────────────────────────
+
+export const getAccountingDashboard = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/dashboard');
+
+// Écritures / entries
+export const getAccountingEntries = (params?: string): Promise<any[]> =>
+    safeFetchList<any>(`/accounting-service/entries${params ? `?${params}` : ''}`);
+export const createAccountingEntry = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/entries', 'POST', data);
+export const updateAccountingEntry = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/accounting-service/entries/${id}`, 'PUT', data);
+export const validateAccountingEntry = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/entries/${id}/validate`, 'POST');
+export const cancelAccountingEntry = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/entries/${id}/cancel`, 'PUT');
+export const searchAccountingEntries = (params: string): Promise<any[]> =>
+    safeFetchList<any>(`/accounting-service/entries/search?${params}`);
+export const getNonValidatedEntries = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/entries/non-validated');
+export const generateAccountingEntry = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/entries/generate', 'POST', data);
+
+// Brouillons / draft entries
+export const getDraftEntries = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/draft-entries');
+export const createDraftEntry = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/draft-entries', 'POST', data);
+export const postDraftEntry = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/draft-entries/${id}/post`, 'POST');
+export const validateBrouillard = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/brouillards/${id}/validate`, 'POST');
+export const rejectBrouillard = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/brouillards/${id}/reject`, 'POST');
+export const uploadBrouillards = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/brouillards/upload', 'POST', data);
+
+// Plan comptable / accounts
+export const getAccountingAccounts = (params?: string): Promise<any[]> =>
+    safeFetchList<any>(`/accounting-service/accounts${params ? `?${params}` : ''}`);
+export const createAccountingAccount = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/accounts', 'POST', data);
+export const updateAccountingAccount = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/accounting-service/accounts/${id}`, 'PUT', data);
+export const deleteAccountingAccount = (id: string): Promise<void> =>
+    apiRequest<void>(`/accounting-service/accounts/${id}`, 'DELETE');
+export const generateAccountingAccounts = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/accounts/generate', 'POST', data);
+export const searchAccountingAccounts = (q: string): Promise<any[]> =>
+    safeFetchList<any>(`/accounting-service/accounts/search?q=${q}`);
+export const getAccountsByType = (type: string): Promise<any[]> =>
+    safeFetchList<any>(`/accounting-service/accounts/type/${type}`);
+
+// Plan comptable OHADA (comptes)
+export const getPlanComptable = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/plan-comptable');
+export const createPlanComptableAccount = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/plan-comptable', 'POST', data);
+export const initOhadaPlan = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/plan-comptable/admin/init-ohada', 'POST');
+
+// Journaux
+export const getAccountingJournals = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/journals');
+export const createAccountingJournal = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/journals', 'POST', data);
+export const updateAccountingJournal = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/accounting-service/journals/${id}`, 'PUT', data);
+export const deleteAccountingJournal = (id: string): Promise<void> =>
+    apiRequest<void>(`/accounting-service/journals/${id}`, 'DELETE');
+
+// Devises / currencies
+export const getAccountingCurrencies = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/currencies');
+export const createAccountingCurrency = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/currencies', 'POST', data);
+export const getExchangeRates = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/exchange-rates');
+export const createExchangeRate = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/exchange-rates', 'POST', data);
+
+// Taxes
+export const getAccountingTaxes = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/taxes');
+export const createAccountingTax = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/taxes', 'POST', data);
+export const updateAccountingTax = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/accounting-service/taxes/${id}`, 'PUT', data);
+
+// Paramètres comptables
+export const getAccountingSettings = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/settings');
+export const updateAccountingSettings = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/settings', 'PUT', data);
+
+// Factures comptables
+export const getAccountingInvoices = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting/invoices');
+export const createAccountingInvoice = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting/invoices', 'POST', data);
+export const validateAccountingInvoice = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting/invoices/${id}/validate`, 'POST');
+export const postAccountingInvoice = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting/invoices/${id}/post`, 'POST');
+export const deleteAccountingInvoice = (id: string): Promise<void> =>
+    apiRequest<void>(`/accounting/invoices/${id}`, 'DELETE');
+export const createInvoiceFromOrder = (orderId: string): Promise<any> =>
+    apiRequest<any>(`/accounting/invoices/from-orders/${orderId}`, 'POST');
+export const uploadAccountingInvoice = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting/invoices/upload', 'POST', data);
+export const createSaleInvoice = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting/invoices/sale', 'POST', data);
+export const createPurchaseInvoice = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting/invoices/purchase', 'POST', data);
+
+// Invoice accounting & uploads
+export const getInvoiceAccountings = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/invoice-accounting');
+export const createInvoiceAccounting = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/invoice-accounting', 'POST', data);
+export const getInvoiceUploads = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/invoice-uploads');
+export const createInvoiceUpload = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/invoice-uploads', 'POST', data);
+
+// Postings spécialisés
+export const getCashRegisterPostings = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/cash-register-postings');
+export const createCashRegisterPosting = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/cash-register-postings', 'POST', data);
+export const getBankStatementPostings = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/bank-statement-postings');
+export const createBankStatementPosting = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/bank-statement-postings', 'POST', data);
+export const getStockMovementPostings = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/stock-movement-postings');
+export const createStockMovementPosting = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/stock-movement-postings', 'POST', data);
+export const getBankReconciliations = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/bank-reconciliations');
+export const createBankReconciliation = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/bank-reconciliations', 'POST', data);
+
+// Lettrage / pointage
+export const getLetterings = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/letterings');
+export const createLettering = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/letterings', 'POST', data);
+export const getPointings = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/pointings');
+export const createPointing = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/pointings', 'POST', data);
+
+// Opérations
+export const getAccountingOperations = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/operations');
+export const createAccountingOperation = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/operations', 'POST', data);
+
+// Immobilisations
+export const getFixedAssets = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/immobilisations');
+export const createFixedAsset = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/immobilisations', 'POST', data);
+export const generateFixedAssetSchedule = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/immobilisations/${id}/generate-schedule`, 'POST');
+export const postDepreciation = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/immobilisations/post-depreciation', 'POST');
+
+// Déclarations fiscales
+export const getTaxDeclarations = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/tax-declarations');
+export const createTaxDeclaration = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/tax-declarations', 'POST', data);
+export const generateTaxDeclaration = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/tax-declarations/generate', 'POST', data);
+
+// Exercices & Périodes
+export const getAccountingPeriods = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/periodes');
+export const createAccountingPeriod = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/periodes', 'POST', data);
+export const closeAccountingPeriod = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/periodes/${id}/close`, 'PUT');
+export const closeAccountingFiscalYear = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/exercices/${id}/close`, 'POST');
+export const getAccountingFiscalYears = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/exercices');
+export const createAccountingFiscalYear = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/exercices', 'POST', data);
+
+// Clôtures
+export const getClosingRuns = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/closing-runs');
+export const createClosingRun = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/closing-runs', 'POST', data);
+export const completeClosingRun = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/closing-runs/${id}/complete`, 'POST');
+export const getClosingPreview = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/workflows/closing/preview');
+
+// Rapports financiers
+export const getAccountingBalance = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/rapport/balance');
+export const getAccountingBilan = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/rapport/bilan');
+export const getAccountingCompteResultat = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/rapport/compte-resultat');
+export const getAccountingGrandLivre = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/rapport/grand-livre');
+
+// Open items
+export const getOpenReceivables = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting/open-items/receivables');
+export const getOpenPayables = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting/open-items/payables');
+
+// Référence data comptable
+export const getAccountingReferenceData = (): Promise<any> =>
+    apiRequest<any>('/accounting-service/reference-data/organizations/my');
+
+// Audit comptable
+export const getAccountingAudit = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/audit');
+export const searchAccountingAudit = (params: string): Promise<any[]> =>
+    safeFetchList<any>(`/accounting-service/audit/search?${params}`);
+
+// Pièces jointes comptables
+export const getAccountingAttachments = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/attachments');
+export const uploadAccountingAttachment = (data: any): Promise<any> =>
+    apiRequest<any>('/accounting-service/attachments/upload', 'POST', data);
+
+// Notifications comptables
+export const getAccountingNotifications = (): Promise<any[]> =>
+    safeFetchList<any>('/accounting-service/notifications/unread');
+export const acknowledgeAccountingNotification = (id: string): Promise<any> =>
+    apiRequest<any>(`/accounting-service/notifications/${id}/acknowledge`, 'POST');
+
+// ─── TRÉSORERIE ───────────────────────────────────────────────────────────────
+
+export const getTreasuryBankAccounts = (): Promise<any[]> =>
+    safeFetchList<any>('/treasury/bank-accounts');
+export const createTreasuryBankAccount = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/bank-accounts', 'POST', data);
+export const getTreasuryBankAccountTransactions = (bankAccountId: string): Promise<any[]> =>
+    safeFetchList<any>(`/treasury/bank-accounts/${bankAccountId}/transactions`);
+
+export const getTreasuryStatements = (): Promise<any[]> =>
+    safeFetchList<any>('/treasury/statements');
+export const createTreasuryStatement = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/statements', 'POST', data);
+export const importTreasuryStatement = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/statements/import', 'POST', data);
+
+export const getTreasuryTransactions = (): Promise<any[]> =>
+    safeFetchList<any>('/treasury/transactions');
+export const createTreasuryTransaction = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/transactions', 'POST', data);
+
+export const getTreasuryReconciliations = (): Promise<any[]> =>
+    safeFetchList<any>('/treasury/bank-accounts/reconciliations');
+export const autoReconcile = (bankAccountId: string): Promise<any> =>
+    apiRequest<any>(`/treasury/reconciliations/auto/${bankAccountId}`, 'POST');
+export const manualReconcile = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/reconciliations/manual', 'POST', data);
+export const closeTreasuryReconciliation = (id: string): Promise<any> =>
+    apiRequest<any>(`/treasury/bank-accounts/reconciliations/${id}/close`, 'POST');
+
+export const createTreasuryCheck = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/bank-accounts/checks', 'POST', data);
+export const clearTreasuryCheck = (id: string): Promise<any> =>
+    apiRequest<any>(`/treasury/bank-accounts/checks/${id}/clear`, 'POST');
+export const depositCheck = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/banking/checks/${id}/deposit`, 'POST', data);
+
+export const createInvoiceSettlement = (data: any): Promise<any> =>
+    apiRequest<any>('/treasury/bank-accounts/invoice-settlements', 'POST', data);
+
+// Référentiel bancaire
+export const getBanks = (): Promise<any[]> =>
+    safeFetchList<any>('/banks');
+export const createBank = (data: any): Promise<any> =>
+    apiRequest<any>('/banks', 'POST', data);
+export const updateBank = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/banks/${id}`, 'PUT', data);
+export const deleteBank = (id: string): Promise<void> =>
+    apiRequest<void>(`/banks/${id}`, 'DELETE');
+
+export const getTransactionTypes = (): Promise<any[]> =>
+    safeFetchList<any>('/transaction-types');
+export const createTransactionType = (data: any): Promise<any> =>
+    apiRequest<any>('/transaction-types', 'POST', data);
+
+export const getStatementLines = (): Promise<any[]> =>
+    safeFetchList<any>('/statement-lines');
+export const getStatementLinesByStatement = (statementId: string): Promise<any[]> =>
+    safeFetchList<any>(`/statement-lines/statement/${statementId}`);
+
+export const getAuditLogs = (): Promise<any[]> =>
+    safeFetchList<any>('/audit-logs');
+export const getTodayAuditLogs = (): Promise<any[]> =>
+    safeFetchList<any>('/audit-logs/today');
+
+// ─── CAISSE ───────────────────────────────────────────────────────────────────
+
+export const getCashierSessions = (): Promise<any[]> =>
+    safeFetchList<any>('/cashier/sessions');
+export const createCashierSession = (data: any): Promise<any> =>
+    apiRequest<any>('/sessions', 'POST', data);
+export const closeCashierSession = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/sessions/${id}/close`, 'POST', data);
+export const lockCashierSession = (id: string): Promise<any> =>
+    apiRequest<any>(`/sessions/${id}/lock`, 'POST');
+
+export const getCashierBills = (): Promise<any[]> =>
+    safeFetchList<any>('/cashier/bills');
+export const createCashierBill = (data: any): Promise<any> =>
+    apiRequest<any>('/bills', 'POST', data);
+export const payCashierBill = (data: any): Promise<any> =>
+    apiRequest<any>('/bills/pay', 'POST', data);
+export const importAccountingInvoiceToBill = (invoiceId: string): Promise<any> =>
+    apiRequest<any>(`/bills/import/accounting-invoices/${invoiceId}`, 'POST');
+export const syncBillLinkedService = (billId: string): Promise<any> =>
+    apiRequest<any>(`/bills/${billId}/sync-linked-service`, 'POST');
+
+export const getCashierMovements = (): Promise<any[]> =>
+    safeFetchList<any>('/cashier/movements');
+export const getCashierAccounts = (): Promise<any[]> =>
+    safeFetchList<any>('/cashier/accounts');
+export const getCashierReconciliations = (): Promise<any[]> =>
+    safeFetchList<any>('/cashier/reconciliations');
+
+export const getCashRegisters = (): Promise<any[]> =>
+    safeFetchList<any>('/cash-registers');
+export const createCashRegister = (data: any): Promise<any> =>
+    apiRequest<any>('/cash-registers', 'POST', data);
+export const assignCashierToRegister = (registerId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/cash-registers/${registerId}/assign`, 'POST', data);
+
+export const getCashiers = (): Promise<any[]> =>
+    safeFetchList<any>('/cashiers/with-profile');
+export const createCashier = (data: any): Promise<any> =>
+    apiRequest<any>('/cashiers', 'POST', data);
+export const getCashierSelfProfile = (): Promise<any> =>
+    apiRequest<any>('/cashiers/self-profile');
+
+export const getCashierDashboardStats = (): Promise<any> =>
+    apiRequest<any>('/dashboard/stats');
+export const getCashierTransactions = (): Promise<any[]> =>
+    safeFetchList<any>('/transactions');
+export const getCashierRecentTransactions = (): Promise<any[]> =>
+    safeFetchList<any>('/transactions/recent');
+
+export const getXReport = (sessionId: string): Promise<any> =>
+    apiRequest<any>(`/reports/x/${sessionId}`);
+export const getZReport = (sessionId: string): Promise<any> =>
+    apiRequest<any>(`/reports/z/${sessionId}`);
+export const getSessionReport = (sessionId: string): Promise<any> =>
+    apiRequest<any>(`/reports/session/${sessionId}`);
+
+export const withdrawFromAccount = (data: any): Promise<any> =>
+    apiRequest<any>('/accounts/withdraw', 'POST', data);
+export const transferBetweenAccounts = (data: any): Promise<any> =>
+    apiRequest<any>('/accounts/transfer', 'POST', data);
+
+export const createFundRequest = (data: any): Promise<any> =>
+    apiRequest<any>('/cashier/fund-requests', 'POST', data);
+
+// ─── RH ───────────────────────────────────────────────────────────────────────
+
+export const getEmployees = (): Promise<any[]> =>
+    safeFetchList<any>('/employees');
+export const inviteEmployee = (data: any): Promise<any> =>
+    apiRequest<any>('/employees/invite', 'POST', data);
+export const deleteEmployee = (membershipId: string): Promise<void> =>
+    apiRequest<void>(`/employees/${membershipId}`, 'DELETE');
+export const getEmployeeRoles = (): Promise<any[]> =>
+    safeFetchList<any>('/employees/roles');
+
+export const getLeaves = (): Promise<any[]> =>
+    safeFetchList<any>('/leaves');
+export const createLeave = (data: any): Promise<any> =>
+    apiRequest<any>('/leaves', 'POST', data);
+export const updateLeave = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/leaves/${id}`, 'PATCH', data);
+export const deleteLeave = (id: string): Promise<void> =>
+    apiRequest<void>(`/leaves/${id}`, 'DELETE');
+
+export const getPayrolls = (): Promise<any[]> =>
+    safeFetchList<any>('/payrolls');
+export const createPayroll = (data: any): Promise<any> =>
+    apiRequest<any>('/payrolls', 'POST', data);
+export const updatePayroll = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/payrolls/${id}`, 'PATCH', data);
+
+export const getExpenses = (): Promise<any[]> =>
+    safeFetchList<any>('/expenses');
+export const createExpense = (data: any): Promise<any> =>
+    apiRequest<any>('/expenses', 'POST', data);
+export const updateExpense = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/expenses/${id}`, 'PATCH', data);
+export const deleteExpense = (id: string): Promise<void> =>
+    apiRequest<void>(`/expenses/${id}`, 'DELETE');
+
+export const getMissionOrders = (): Promise<any[]> =>
+    safeFetchList<any>('/mission-orders');
+export const createMissionOrder = (data: any): Promise<any> =>
+    apiRequest<any>('/mission-orders', 'POST', data);
+export const updateMissionOrder = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/mission-orders/${id}`, 'PATCH', data);
+
+export const getTimesheets = (): Promise<any[]> =>
+    safeFetchList<any>('/timesheets');
+export const createTimesheet = (data: any): Promise<any> =>
+    apiRequest<any>('/timesheets', 'POST', data);
+
+export const getSkills = (): Promise<any[]> =>
+    safeFetchList<any>('/skills');
+export const createSkill = (data: any): Promise<any> =>
+    apiRequest<any>('/skills', 'POST', data);
+
+export const getTrainings = (): Promise<any[]> =>
+    safeFetchList<any>('/trainings');
+export const createTraining = (data: any): Promise<any> =>
+    apiRequest<any>('/trainings', 'POST', data);
+export const getTrainingBudget = (): Promise<any> =>
+    apiRequest<any>('/training-budgets');
+
+export const getRecruitments = (): Promise<any[]> =>
+    safeFetchList<any>('/recruitments');
+export const createRecruitment = (data: any): Promise<any> =>
+    apiRequest<any>('/recruitments', 'POST', data);
+
+export const getSocialDeclarations = (): Promise<any[]> =>
+    safeFetchList<any>('/social-declarations');
+export const createSocialDeclaration = (data: any): Promise<any> =>
+    apiRequest<any>('/social-declarations', 'POST', data);
+
+export const getMedicalRecords = (): Promise<any[]> =>
+    safeFetchList<any>('/medical-records');
+
+export const getHrmKpis = (): Promise<any> =>
+    apiRequest<any>('/rh-kpis');
+
+// ─── RESSOURCES & ACTIFS ─────────────────────────────────────────────────────
+
+export const getResources = (params?: string): Promise<any[]> =>
+    safeFetchList<any>(`/resources${params ? `?${params}` : ''}`);
+export const createResource = (data: any): Promise<any> =>
+    apiRequest<any>('/resources', 'POST', data);
+export const updateResource = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}`, 'PATCH', data);
+export const deleteResource = (id: string): Promise<void> =>
+    apiRequest<void>(`/resources/${id}`, 'DELETE');
+export const assignResource = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/assignments`, 'POST', data);
+export const unassignResource = (id: string): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/unassign`, 'POST');
+export const reserveResource = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/reservations`, 'POST', data);
+export const maintenanceResource = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/maintenance`, 'POST', data);
+export const disposeResource = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/dispose`, 'POST', data);
+export const getResourceAssetProfile = (id: string): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/asset-profile`);
+export const updateResourceAssetProfile = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/asset-profile`, 'PUT', data);
+export const retireResource = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/resources/${id}/retire`, 'POST', data);
+
+export const getOrganizationAdvancedAssets = (orgId: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/${orgId}/advanced-assets`);
+export const getOrganizationAssetPortfolio = (orgId: string): Promise<any> =>
+    apiRequest<any>(`/organizations/${orgId}/asset-portfolio`);
+export const getWarehouseAssetPortfolio = (warehouseId: string): Promise<any> =>
+    apiRequest<any>(`/warehouses/${warehouseId}/asset-portfolio`);
+
+export const getPhysicalSpaces = (orgId: string, agencyId: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/${orgId}/agencies/${agencyId}/physical-spaces`);
+export const createPhysicalSpace = (orgId: string, agencyId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/organizations/${orgId}/agencies/${agencyId}/physical-spaces`, 'POST', data);
+
+// ─── DOCUMENTS & GOUVERNANCE ─────────────────────────────────────────────────
+
+export const getDocumentHub = (orgId: string): Promise<any> =>
+    apiRequest<any>(`/document-hub/organizations/${orgId}`);
+export const createDocumentLink = (data: any): Promise<any> =>
+    apiRequest<any>('/document-hub/links', 'POST', data);
+export const getDocumentHubByTarget = (targetType: string, targetId: string): Promise<any> =>
+    apiRequest<any>(`/document-hub/targets/${targetType}/${targetId}`);
+
+export const getDocumentGovernanceOverview = (orgId: string): Promise<any> =>
+    apiRequest<any>(`/document-governance/organizations/${orgId}/overview`);
+export const setDocumentGovernancePolicy = (orgId: string, targetType: string, category: string, data: any): Promise<any> =>
+    apiRequest<any>(`/document-governance/organizations/${orgId}/policies/${targetType}/${category}`, 'PUT', data);
+export const createDocumentReview = (documentLinkId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/document-governance/documents/${documentLinkId}/reviews`, 'POST', data);
+
+// Points d'Intérêt
+export const getPois = (): Promise<any[]> =>
+    safeFetchList<any>('/pois');
+export const createPoi = (data: any): Promise<any> =>
+    apiRequest<any>('/pois', 'POST', data);
+export const deletePoi = (id: string): Promise<void> =>
+    apiRequest<void>(`/pois/${id}`, 'DELETE');
+export const linkPoi = (data: any): Promise<any> =>
+    apiRequest<any>('/pois/link', 'POST', data);
+export const getOrganizationPois = (orgId: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/points-of-interest?organizationId=${orgId}`);
+
+// Observabilité
+export const getObservabilityRuntime = (): Promise<any> =>
+    apiRequest<any>('/observability/runtime');
+export const getOutboxEvents = (): Promise<any[]> =>
+    safeFetchList<any>('/observability/outbox/events');
+export const getOutboxSummary = (): Promise<any> =>
+    apiRequest<any>('/observability/outbox/summary');
+export const getProjections = (): Promise<any[]> =>
+    safeFetchList<any>('/observability/projections');
+export const getProjectionsSummary = (): Promise<any> =>
+    apiRequest<any>('/observability/projections/summary');
+
+// Système & Audit
+export const getSystemAuditsMe = (): Promise<any[]> =>
+    safeFetchList<any>('/system-audits/me');
+export const getSystemAuditsOrganization = (): Promise<any[]> =>
+    safeFetchList<any>('/system-audits/organization');
+export const searchSystemAudits = (params: string): Promise<any[]> =>
+    safeFetchList<any>(`/system-audits/organization/search?${params}`);
+export const getSystemAuditsIntegrityCheck = (): Promise<any> =>
+    apiRequest<any>('/system-audits/integrity-check');
+
+// Blockchain
+export const getBlockchainBlocks = (): Promise<any[]> =>
+    safeFetchList<any>('/v1/blockchain/blocks');
+export const getBlockchainTransactions = (): Promise<any[]> =>
+    safeFetchList<any>('/v1/blockchain/transactions');
+export const createBlockchainAnchor = (data: any): Promise<any> =>
+    apiRequest<any>('/v1/blockchain/anchors', 'POST', data);
+export const createBlockchainTransaction = (data: any): Promise<any> =>
+    apiRequest<any>('/v1/blockchain/transactions', 'POST', data);
+export const createBlockchainWallet = (data: any): Promise<any> =>
+    apiRequest<any>('/v1/blockchain/wallets', 'POST', data);
+export const getBlockchainWallets = (): Promise<any[]> =>
+    safeFetchList<any>('/v1/blockchain/wallets');
+export const validateBlockchain = (): Promise<any> =>
+    apiRequest<any>('/v1/blockchain/validate');
+
+// ─── ORGANISATIONS & ACTEURS ─────────────────────────────────────────────────
+
+export const getOrganizations = (): Promise<any[]> =>
+    safeFetchList<any>('/organizations/my');
+export const createOrganization = (data: any): Promise<any> =>
+    apiRequest<any>('/organizations', 'POST', data);
+export const approveOrganization = (id: string): Promise<any> =>
+    apiRequest<any>(`/organizations/${id}/approve`, 'POST');
+export const suspendOrganization = (id: string): Promise<any> =>
+    apiRequest<any>(`/organizations/${id}/suspend`, 'POST');
+export const getOrganizationDomains = (id: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/${id}/domains`);
+export const getOrganizationActivities = (id: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/${id}/activities`);
+export const getOrganizationServices = (id: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/${id}/services`);
+export const subscribeOrganizationService = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/organizations/${id}/services`, 'POST', data);
+export const getServiceCatalog = (): Promise<any[]> =>
+    safeFetchList<any>('/organizations/services/catalog');
+export const getOrganizationStructure = (): Promise<any[]> =>
+    safeFetchList<any>('/organizations/structure');
+
+export const getActors = (): Promise<any[]> =>
+    safeFetchList<any>('/actors');
+export const createActor = (data: any): Promise<any> =>
+    apiRequest<any>('/actors', 'POST', data);
+export const getMyActor = (): Promise<any> =>
+    apiRequest<any>('/actors/me');
+export const updateMyActor = (data: any): Promise<any> =>
+    apiRequest<any>('/actors/me', 'PUT', data);
+
+export const getContacts = (): Promise<any[]> =>
+    safeFetchList<any>('/contacts');
+export const createContact = (data: any): Promise<any> =>
+    apiRequest<any>('/contacts', 'POST', data);
+export const deleteContact = (id: string): Promise<void> =>
+    apiRequest<void>(`/contacts/${id}`, 'DELETE');
+
+export const getAddresses = (): Promise<any[]> =>
+    safeFetchList<any>('/addresses');
+export const createAddress = (data: any): Promise<any> =>
+    apiRequest<any>('/addresses', 'POST', data);
+export const deleteAddress = (id: string): Promise<void> =>
+    apiRequest<void>(`/addresses/${id}`, 'DELETE');
+
+// ─── ADMINISTRATION ───────────────────────────────────────────────────────────
+
+export const getAdminPermissions = (): Promise<any[]> =>
+    safeFetchList<any>('/administration/permissions');
+export const getAdminRoles = (): Promise<any[]> =>
+    safeFetchList<any>('/administration/roles');
+export const createAdminRole = (data: any): Promise<any> =>
+    apiRequest<any>('/administration/roles', 'POST', data);
+export const updateAdminRolePermissions = (roleId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/administration/roles/${roleId}/permissions`, 'PUT', data);
+export const deleteAdminRole = (roleId: string): Promise<void> =>
+    apiRequest<void>(`/administration/roles/${roleId}`, 'DELETE');
+export const cloneAdminRole = (roleId: string): Promise<any> =>
+    apiRequest<any>(`/administration/roles/${roleId}/clone`, 'POST');
+export const getUserRoles = (userId: string): Promise<any[]> =>
+    safeFetchList<any>(`/administration/users/${userId}/roles`);
+export const assignUserRole = (userId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/administration/users/${userId}/roles`, 'POST', data);
+export const removeUserRole = (userId: string, assignmentId: string): Promise<void> =>
+    apiRequest<void>(`/administration/users/${userId}/roles/${assignmentId}`, 'DELETE');
+export const getAdminAudit = (): Promise<any[]> =>
+    safeFetchList<any>('/administration/audit');
+export const getAdminSettings = (): Promise<any> =>
+    apiRequest<any>('/administration/settings/general-options');
+export const getAdminGovernance = (): Promise<any> =>
+    apiRequest<any>('/administration/governance/organizations');
+export const getAdminRoleTemplates = (): Promise<any[]> =>
+    safeFetchList<any>('/administration/role-templates');
+
+// ─── PRODUITS (extensions) ────────────────────────────────────────────────────
+
+export const getProductCategories = (): Promise<any[]> =>
+    safeFetchList<any>('/product-categories');
+export const createProductCategory = (data: any): Promise<any> =>
+    apiRequest<any>('/product-categories', 'POST', data);
+export const getProductVariants = (productId: string): Promise<any[]> =>
+    safeFetchList<any>(`/products/${productId}/variants`);
+export const createProductVariant = (productId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/products/${productId}/variants`, 'POST', data);
+export const getProductPrices = (productId: string): Promise<any[]> =>
+    safeFetchList<any>(`/products/${productId}/prices`);
+export const createProductPrice = (productId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/products/${productId}/prices`, 'POST', data);
+export const getProductBatches = (productId: string): Promise<any[]> =>
+    safeFetchList<any>(`/products/${productId}/batches`);
+export const searchProducts = (q: string): Promise<any[]> =>
+    safeFetchList<any>(`/products/search?q=${q}`);
+
+// ─── VENTES (extensions) ─────────────────────────────────────────────────────
+
+export const getSalesOrders = (): Promise<any[]> =>
+    safeFetchList<any>('/sales/orders');
+export const createSalesOrder = (data: any): Promise<any> =>
+    apiRequest<any>('/sales/orders', 'POST', data);
+export const confirmSalesOrder = (id: string): Promise<any> =>
+    apiRequest<any>(`/sales/orders/${id}/confirm`, 'POST');
+export const cancelSalesOrder = (id: string): Promise<any> =>
+    apiRequest<any>(`/sales/orders/${id}/cancel`, 'POST');
+export const updateSalesOrder = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/sales/orders/${id}`, 'PATCH', data);
+export const deleteSalesOrder = (id: string): Promise<void> =>
+    apiRequest<void>(`/sales/orders/${id}`, 'DELETE');
+
+// ─── STOCK / INVENTAIRE (extensions) ─────────────────────────────────────────
+
+export const createWarehouse = (data: any): Promise<any> =>
+    apiRequest<any>('/warehouses', 'POST', data);
+export const updateWarehouse = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/warehouses/${id}`, 'PATCH', data);
+export const deleteWarehouse = (id: string): Promise<void> =>
+    apiRequest<void>(`/warehouses/${id}`, 'DELETE');
+
+export const getInventoryMovements = (): Promise<any[]> =>
+    safeFetchList<any>('/inventory/movements');
+export const createInventoryMovement = (data: any): Promise<any> =>
+    apiRequest<any>('/inventory/movements', 'POST', data);
+export const validateInventoryMovement = (id: string): Promise<any> =>
+    apiRequest<any>(`/inventory/movements/${id}/validate`, 'POST');
+export const getInventoryBalance = (): Promise<any> =>
+    apiRequest<any>('/inventory/movements/balance');
+
+export const getInventorySessions = (): Promise<any[]> =>
+    safeFetchList<any>('/inventory/sessions');
+export const createInventorySession = (data: any): Promise<any> =>
+    apiRequest<any>('/inventory/sessions', 'POST', data);
+export const validateInventorySession = (id: string): Promise<any> =>
+    apiRequest<any>(`/inventories/${id}/validate`, 'POST');
+
+export const getInventoryTransfers = (): Promise<any[]> =>
+    safeFetchList<any>('/inventory/transfers');
+export const createInventoryTransfer = (data: any): Promise<any> =>
+    apiRequest<any>('/inventory/transfers', 'POST', data);
+export const completeInventoryTransfer = (id: string): Promise<any> =>
+    apiRequest<any>(`/inventory/transfers/${id}/complete`, 'POST');
+
+export const getInventoryTransformations = (): Promise<any[]> =>
+    safeFetchList<any>('/inventory/transformations');
+export const createInventoryTransformation = (data: any): Promise<any> =>
+    apiRequest<any>('/inventory/transformations', 'POST', data);
+export const validateInventoryTransformation = (id: string): Promise<any> =>
+    apiRequest<any>(`/inventory/transformations/${id}/validate`, 'POST');
+
+// Campagnes d'inventaire généralisé
+export const getInventoryCampaigns = (orgId: string): Promise<any[]> =>
+    safeFetchList<any>(`/organizations/${orgId}/generalized-inventory-campaigns`);
+export const createInventoryCampaign = (orgId: string, data: any): Promise<any> =>
+    apiRequest<any>(`/organizations/${orgId}/generalized-inventory-campaigns`, 'POST', data);
+export const submitInventoryCampaign = (orgId: string, id: string): Promise<any> =>
+    apiRequest<any>(`/organizations/${orgId}/generalized-inventory-campaigns/${id}/submit`, 'POST');
+export const approveInventoryCampaign = (orgId: string, id: string): Promise<any> =>
+    apiRequest<any>(`/organizations/${orgId}/generalized-inventory-campaigns/${id}/approve`, 'POST');
+
+// Paramètres (extensions)
+export const getDocumentSequences = (): Promise<any[]> =>
+    safeFetchList<any>('/settings/document-sequences');
+export const createDocumentSequence = (data: any): Promise<any> =>
+    apiRequest<any>('/settings/document-sequences', 'POST', data);
+export const getBusinessDomains = (): Promise<any[]> =>
+    safeFetchList<any>('/business-domains');
+export const createBusinessDomain = (data: any): Promise<any> =>
+    apiRequest<any>('/business-domains', 'POST', data);
+
+// ─── TIERS (extensions) ───────────────────────────────────────────────────────
+
+export const qualifyTier = (type: string, id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/qualification`, 'PATCH', data);
+export const activateTier = (type: string, id: string): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/activate`, 'PATCH');
+export const deactivateTier = (type: string, id: string): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/deactivate`, 'PATCH');
+export const addTierBankAccount = (type: string, id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/bank-accounts`, 'POST', data);
+export const setPrimaryBankAccount = (type: string, id: string, bankAccountId: string): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/bank-accounts/${bankAccountId}/set-primary`, 'PATCH');
+export const linkTierAccountingAccount = (type: string, id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/accounting-account`, 'PATCH', data);
+export const recomputeTierScore = (type: string, id: string): Promise<any> =>
+    apiRequest<any>(`/${type}/${id}/score/recompute`, 'POST');
+export const convertProspect = (id: string): Promise<any> =>
+    apiRequest<any>(`/prospects/${id}/convert`, 'POST');
+export const getProspectConversionStats = (): Promise<any> =>
+    apiRequest<any>('/prospects/statistics/conversions');
+export const getTiersWithoutAccountingAccount = (type: string): Promise<any[]> =>
+    safeFetchList<any>(`/${type}/without-accounting-account`);
+export const getTiersWithoutBankAccount = (type: string): Promise<any[]> =>
+    safeFetchList<any>(`/${type}/without-bank-account`);
+
+// CRM Actions
+export const getCrmActions = (): Promise<any[]> =>
+    safeFetchList<any>('/v1/actions');
+export const createCrmAction = (data: any): Promise<any> =>
+    apiRequest<any>('/v1/actions', 'POST', data);
+export const updateCrmAction = (id: string, data: any): Promise<any> =>
+    apiRequest<any>(`/v1/actions/${id}`, 'PATCH', data);
+export const deleteCrmAction = (id: string): Promise<void> =>
+    apiRequest<void>(`/v1/actions/${id}`, 'DELETE');
+
+// Portail tiers
+export const getTierPortalProfile = (): Promise<any> =>
+    apiRequest<any>('/v1/portal/me');
+export const updateTierPortalProfile = (data: any): Promise<any> =>
+    apiRequest<any>('/v1/portal/me', 'PATCH', data);
+export const getTierPortalDashboard = (): Promise<any> =>
+    apiRequest<any>('/v1/portal/dashboard');
+export const getTierPortalBankAccounts = (): Promise<any[]> =>
+    safeFetchList<any>('/v1/portal/bank-accounts');
+
+// Auth (extensions)
+export const requestOtp = (data: any): Promise<any> =>
+    apiRequest<any>('/auth/otp', 'POST', data);
+export const verifyOtp = (data: any): Promise<any> =>
+    apiRequest<any>('/auth/otp/verify', 'POST', data);
+export const enableMfa = (data: any): Promise<any> =>
+    apiRequest<any>('/auth/mfa/enable', 'POST', data);
+export const disableMfa = (data: any): Promise<any> =>
+    apiRequest<any>('/auth/mfa/disable', 'POST', data);
+export const refreshToken = (): Promise<any> =>
+    apiRequest<any>('/auth/refresh', 'POST');
+export const logoutUser = (): Promise<any> =>
+    apiRequest<any>('/auth/logout', 'POST');
+export const getMe = (): Promise<any> =>
+    apiRequest<any>('/users/me');
+export const updateMeOnboarding = (data: any): Promise<any> =>
+    apiRequest<any>('/users/me/onboarding', 'PUT', data);
+
+// Client applications
+export const getClientApplications = (): Promise<any[]> =>
+    safeFetchList<any>('/client-applications');
+export const createClientApplication = (data: any): Promise<any> =>
+    apiRequest<any>('/client-applications', 'POST', data);
+export const rotateClientApplicationSecret = (id: string): Promise<any> =>
+    apiRequest<any>(`/client-applications/${id}/rotate-secret`, 'POST');
+export const revokeClientApplication = (id: string): Promise<any> =>
+    apiRequest<any>(`/client-applications/${id}/revoke`, 'POST');
+
+// Facturation legacy
+export const getBonsCommande = (): Promise<any[]> =>
+    safeFetchList<any>('/bon-commande');
+export const createBonCommande = (data: any): Promise<any> =>
+    apiRequest<any>('/bon-commande', 'POST', data);
+export const getBonsLivraison = (): Promise<any[]> =>
+    safeFetchList<any>('/bons-livraison');
+export const createBonLivraison = (data: any): Promise<any> =>
+    apiRequest<any>('/bons-livraison', 'POST', data);
+export const effectuerLivraison = (id: string): Promise<any> =>
+    apiRequest<any>(`/bons-livraison/${id}/effectuer`, 'POST');
+export const getFacturesProforma = (): Promise<any[]> =>
+    safeFetchList<any>('/factures-proforma');
+export const createFactureProforma = (data: any): Promise<any> =>
+    apiRequest<any>('/factures-proforma', 'POST', data);
+export const getFacturesFournisseurs = (): Promise<any[]> =>
+    safeFetchList<any>('/facture-fournisseurs');
+export const createFactureFournisseur = (data: any): Promise<any> =>
+    apiRequest<any>('/facture-fournisseurs', 'POST', data);
+
+// Sync elasticsearch
+export const syncElasticsearch = (): Promise<any> =>
+    apiRequest<any>('/comptable/sync/elasticsearch', 'POST');
+
+// General options -> general-options-controller (global app/business settings).
 export const getGeneralOptions = async (): Promise<GeneralOptions> => {
     try {
         const res = await GeneralOptionsControllerService.getGlobalOptions();
