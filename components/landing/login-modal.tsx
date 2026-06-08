@@ -22,6 +22,7 @@ import {
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { loginUser, registerUser } from '@/lib/api';
+import { OrganizationsService } from '@/lib/services/OrganizationsService';
 import { LoginData } from '@/types/personnel';
 import { toast } from 'sonner';
 
@@ -53,7 +54,15 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     try {
       const user = await loginUser(data);
       if (user) {
-        router.push('/dashboard');
+        // New users have no organisation yet → send them through onboarding first.
+        let hasOrg = false;
+        try {
+          const orgs = await OrganizationsService.getMyOrganizations();
+          hasOrg = Array.isArray(orgs) && orgs.length > 0;
+        } catch {
+          hasOrg = false;
+        }
+        router.push(hasOrg ? '/dashboard' : '/onboarding');
         onClose();
       }
     } catch (error: any) {

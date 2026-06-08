@@ -14,6 +14,19 @@ export const API_BASE_URL =
     process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "http://localhost:8080";
 // All REST resources live under /api on the same origin.
 export const API_PREFIX = `${API_BASE_URL}/api`;
+
+// The backend protects every /api/** route with a two-level auth: the calling client
+// application (X-Client-Id/X-Api-Key) PLUS the user JWT. These credentials identify the
+// front-end as a registered client application and must accompany EVERY request, including
+// the public auth endpoints (sign-up, discover-contexts, select-context, forgot-password…).
+export const AUTH_CLIENT_ID = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID || "test-client";
+export const AUTH_CLIENT_KEY = process.env.NEXT_PUBLIC_AUTH_CLIENT_KEY || "test-key";
+
+/** Client-application credentials sent on every request to satisfy the API-key filter. */
+export const clientAuthHeaders = (): Record<string, string> => ({
+    "X-Client-Id": AUTH_CLIENT_ID,
+    "X-Api-Key": AUTH_CLIENT_KEY,
+});
 // Kept as aliases so legacy imports keep compiling; they all point to the monolith now.
 export const ACCOUNTING_API_URL = API_PREFIX;
 export const FACTURATION_API_URL = API_PREFIX;
@@ -34,6 +47,7 @@ const buildHeaders = (extra?: Record<string, string>): Record<string, string> =>
     const token = getStoredToken();
     return {
         'Content-Type': 'application/json',
+        ...clientAuthHeaders(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...extra,
     };
@@ -95,10 +109,20 @@ const safeFetchList = async <T>(endpoint: string): Promise<T[]> => {
  * fall back to the register endpoint (which will only succeed for an authenticated admin).
  */
 export const registerUser = async (data: RegisterData & { organizationCode?: string }): Promise<Record<string, any>> => {
-    const response = await fetch(`${API_PREFIX}/auth/register`, {
+    // Public self-service sign-up. The server generates the tenantId when none is provided
+    // (the new user is creating their own organisation) and grants them the owner role.
+    const body: Record<string, any> = {
+        firstName: (data as any).firstName,
+        lastName: (data as any).lastName,
+        email: data.email,
+        password: data.password,
+        accountType: 'BUSINESS',
+        businessType: 'RETAIL',
+    };
+    const response = await fetch(`${API_PREFIX}/auth/sign-up`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
+        body: JSON.stringify(body),
     });
 
     if (response.status === 409) throw new Error('Cet email est déjà utilisé.');
@@ -150,7 +174,7 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
 
     const discoverRes = await fetch(`${API_PREFIX}/auth/discover-contexts`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
         body: JSON.stringify({ principal, password: data.password }),
     });
 
@@ -171,7 +195,7 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
 
     const selectRes = await fetch(`${API_PREFIX}/auth/select-context`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
         body: JSON.stringify({
             selectionToken,
             contextId: context.contextId,

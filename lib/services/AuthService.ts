@@ -1,5 +1,5 @@
 import { getStoredToken } from '@/lib/stores/auth.store';
-import { API_PREFIX, unwrap } from '@/lib/api';
+import { API_PREFIX, unwrap, clientAuthHeaders } from '@/lib/api';
 
 const authFetch = (endpoint: string, options: RequestInit = {}, token?: string): Promise<Response> => {
     const tok = token ?? getStoredToken();
@@ -7,6 +7,7 @@ const authFetch = (endpoint: string, options: RequestInit = {}, token?: string):
         ...options,
         headers: {
             'Content-Type': 'application/json',
+            ...clientAuthHeaders(),
             ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
             ...(options.headers ?? {}),
         },
@@ -31,7 +32,7 @@ export class AuthService {
     static async forgotPassword(principal: string): Promise<Record<string, any>> {
         const res = await fetch(`${API_PREFIX}/auth/forgot-password`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
             body: JSON.stringify({ principal }),
         });
         if (!res.ok && res.status !== 204) {
@@ -49,7 +50,7 @@ export class AuthService {
     static async resetPassword(resetToken: string, newPassword: string): Promise<void> {
         const res = await fetch(`${API_PREFIX}/auth/reset-password`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
             body: JSON.stringify({ resetToken, newPassword }),
         });
         if (!res.ok) {

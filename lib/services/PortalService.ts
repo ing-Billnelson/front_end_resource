@@ -1,5 +1,5 @@
 import { getStoredToken } from '@/lib/stores/auth.store';
-import { API_BASE_URL } from '@/lib/api';
+import { API_BASE_URL, clientAuthHeaders } from '@/lib/api';
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
@@ -246,6 +246,7 @@ const portalRequest = async <T>(
         method,
         headers: {
             'Content-Type': 'application/json',
+            ...clientAuthHeaders(),
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),

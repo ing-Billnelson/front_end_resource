@@ -28,10 +28,16 @@ export const OpenAPI: OpenAPIConfig = {
     TOKEN: async (_options: ApiRequestOptions) => getStoredToken() ?? '',
     USERNAME: undefined,
     PASSWORD: undefined,
-    // Inject X-Tenant-ID on every request so no service has to pass it manually
+    // Inject the client-application credentials (required by the API-key filter on every
+    // /api/** route) plus the X-Tenant-ID, so no generated service has to pass them manually.
     HEADERS: async (_options: ApiRequestOptions): Promise<Headers> => {
+        const headers: Headers = {
+            'X-Client-Id': process.env.NEXT_PUBLIC_AUTH_CLIENT_ID || 'test-client',
+            'X-Api-Key': process.env.NEXT_PUBLIC_AUTH_CLIENT_KEY || 'test-key',
+        }
         const tenantId = getStoredOrganizationId()
-        return tenantId ? { 'X-Tenant-ID': tenantId } : {}
+        if (tenantId) headers['X-Tenant-ID'] = tenantId
+        return headers
     },
     ENCODE_PATH: undefined,
 };

@@ -200,6 +200,17 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     )
 }
 
+// Derive a backend-friendly unique organization code from the display name. We slugify the
+// name and append a short random suffix to avoid DuplicateOrganizationCodeException.
+function buildOrganizationCode(name: string): string {
+    const slug = name
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '').slice(0, 20) || 'ORG'
+    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase()
+    return `${slug}-${suffix}`
+}
+
 function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onError: (msg: string) => void }) {
     const [saving, setSaving] = useState(false)
     const { user, setAuth, token } = useAuthStore()
@@ -222,9 +233,20 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                     })
                 }
             }
+            // The backend CreateOrganizationRequest requires the owning business actor id plus a
+            // unique code, the service line and short/long names. We derive them from the form.
+            const profile = await BusinessActorsService.getMyProfile1()
+            const businessActorId = profile?.id
+            if (!businessActorId) {
+                throw new Error("Profil professionnel introuvable — recommencez l'étape précédente.")
+            }
+            const code = buildOrganizationCode(values.name)
             await OrganizationsService.createOrganization({
-                name: values.name,
-                serviceType: values.serviceType || undefined,
+                businessActorId,
+                code,
+                service: values.serviceType || 'GENERAL',
+                shortName: values.name,
+                longName: values.name,
                 email: values.email || undefined,
                 description: values.description || undefined,
             })

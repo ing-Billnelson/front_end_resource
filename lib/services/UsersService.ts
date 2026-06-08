@@ -1,58 +1,21 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
-import type { UpdateOnboardingRequest } from '../models/UpdateOnboardingRequest';
-import type { UpdatePlanRequest } from '../models/UpdatePlanRequest';
-import type { User } from '../models/User';
-import type { CancelablePromise } from '../core/CancelablePromise';
-import { OpenAPI } from '../core/OpenAPI';
-import { request as __request } from '../core/request';
+/**
+ * Users facade — adapter over the generated `user-controller` (`/api/users`).
+ * Routes through the generated client so requests carry the /api prefix AND the
+ * client-application credentials (X-Client-Id/X-Api-Key) required by the backend.
+ */
+import { UserControllerService } from "@/lib/generated";
+import { unwrap } from "@/lib/api";
+
+const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
+
 export class UsersService {
-    /**
-     * Mettre à jour mon plan d'abonnement
-     * Permet à l'utilisateur de changer son plan (ex: passer de FREE_TIER à FREELANCE).
-     * @param requestBody
-     * @returns User OK
-     * @throws ApiError
-     */
-    public static updateMyPlan(
-        requestBody: UpdatePlanRequest,
-    ): CancelablePromise<User> {
-        return __request(OpenAPI, {
-            method: 'PUT',
-            url: '/users/me/plan',
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static getMe(): Promise<any> {
+        return pick(UserControllerService.getMe());
     }
-    /**
-     * Mettre à jour mon étape d'onboarding
-     * Met à jour l'étape et le statut du processus d'intégration.
-     * @param requestBody
-     * @returns User OK
-     * @throws ApiError
-     */
-    public static updateOnboarding(
-        requestBody: UpdateOnboardingRequest,
-    ): CancelablePromise<User> {
-        return __request(OpenAPI, {
-            method: 'PUT',
-            url: '/users/me/onboarding',
-            body: requestBody,
-            mediaType: 'application/json',
-        });
+    static updateMyPlan(requestBody: any): Promise<any> {
+        return pick(UserControllerService.updateMyPlan({ requestBody }));
     }
-    /**
-     * Obtenir mon profil
-     * Récupère les informations complètes de l'utilisateur actuellement authentifié.
-     * @returns User Profil utilisateur
-     * @throws ApiError
-     */
-    public static getMe(): CancelablePromise<User> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/users/me',
-        });
+    static updateOnboarding(requestBody: any): Promise<any> {
+        return pick(UserControllerService.updateOnboarding({ requestBody }));
     }
 }
