@@ -17,23 +17,32 @@ export default function DashboardLayout({
   const { isCollapsed } = useSidebar();
   const { isAuthenticated, organizationId } = useAuthStore();
   const router = useRouter();
-  const [checking, setChecking] = useState(false);
+  // Démarrer en mode "vérification" — les enfants ne rendent pas avant
+  // que organizationId soit confirmé dans le store, pour éviter des appels
+  // API sans X-Organization-Id.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
       router.replace("/");
       return;
     }
-    if (organizationId) return; // already resolved
 
-    // organizationId not in store yet — try to resolve before deciding to redirect
-    setChecking(true);
+    if (organizationId) {
+      setReady(true);
+      return;
+    }
+
     resolveOrganizationId().then((id) => {
-      if (!id) router.replace("/onboarding");
-    }).finally(() => setChecking(false));
+      if (!id) {
+        router.replace("/onboarding");
+      } else {
+        setReady(true);
+      }
+    });
   }, [isAuthenticated, organizationId, router]);
 
-  if (!isAuthenticated || checking) {
+  if (!ready) {
     return (
       <div className="h-screen flex items-center justify-center bg-[#f6f8fc]">
         <p className="text-muted-foreground text-sm">Chargement…</p>
