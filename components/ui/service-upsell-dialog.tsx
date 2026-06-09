@@ -1,22 +1,27 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Sparkles, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
+import { Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
 import { subscribeOrganizationService } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/auth.store';
-import { PLATFORM_SERVICES, type PlatformService } from '@/lib/subscription-error';
+import { PLATFORM_SERVICES, parseSubscriptionError, type PlatformService } from '@/lib/subscription-error';
 import { toast } from 'sonner';
+
+// Sentinel thrown by withSubscriptionGuard so the caller's try-catch can detect it
+// and stop the success flow (avoid closing form / showing "success" toast prematurely).
+export class SubscriptionGuardAbortError extends Error {
+    constructor() { super('SUBSCRIPTION_GUARD_ABORT'); this.name = 'SubscriptionGuardAbortError'; }
+}
 
 interface ServiceUpsellDialogProps {
     open: boolean;
     onClose: () => void;
     service: PlatformService | null;
-    /** Called after successful subscription so the caller can retry the action */
     onSubscribed?: () => void;
 }
 
@@ -24,13 +29,15 @@ export function ServiceUpsellDialog({ open, onClose, service, onSubscribed }: Se
     const { organizationId } = useAuthStore();
     const [loading, setLoading] = useState(false);
     const [done, setDone] = useState(false);
+    const [subscribeError, setSubscribeError] = useState<string | null>(null);
 
     const handleSubscribe = async () => {
         if (!organizationId) {
             toast.error("Aucune organisation active.");
             return;
         }
-        const code = service?.code ?? 'CRM';
+        const code = service?.code ?? 'COMMERCIAL';
+        setSubscribeError(null);
         setLoading(true);
         try {
             await subscribeOrganizationService(organizationId, {
@@ -46,16 +53,18 @@ export function ServiceUpsellDialog({ open, onClose, service, onSubscribed }: Se
                 onSubscribed?.();
             }, 1200);
         } catch (e: any) {
-            toast.error(e?.message ?? "Erreur lors de la souscription.");
+            const msg = e?.body?.message ?? e?.message ?? "Erreur lors de l'activation.";
+            setSubscribeError(msg);
+            toast.error(msg);
         } finally {
             setLoading(false);
         }
     };
 
-    const displayService = service ?? PLATFORM_SERVICES['CRM'];
+    const displayService = service ?? PLATFORM_SERVICES['COMMERCIAL'];
 
     return (
-        <Dialog open={open} onOpenChange={(v) => { if (!v && !loading) onClose(); }}>
+        <Dialog open={open} onOpenChange={(v) => { if (!v && !loading) { setSubscribeError(null); onClose(); } }}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <div className="flex items-center gap-2 mb-1">
@@ -87,12 +96,18 @@ export function ServiceUpsellDialog({ open, onClose, service, onSubscribed }: Se
                     </ul>
                 </div>
 
-                {done ? (
+                {done && (
                     <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-700">
                         <CheckCircle2 className="h-4 w-4" />
-                        Service activé ! Réessayez votre action.
+                        Service activé ! Votre action va être relancée automatiquement.
                     </div>
-                ) : null}
+                )}
+
+                {subscribeError && !done && (
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+                        {subscribeError}
+                    </div>
+                )}
 
                 <DialogFooter className="gap-2 sm:gap-2">
                     <Button variant="outline" onClick={onClose} disabled={loading}>
@@ -119,7 +134,7 @@ export function ServiceUpsellDialog({ open, onClose, service, onSubscribed }: Se
 
 function getServiceBenefits(code: string): string[] {
     const benefits: Record<string, string[]> = {
-        CRM:        ['Créer et gérer clients, fournisseurs et prospects', 'Suivre les interactions et le cycle de vente', 'Exporter vos contacts en CSV'],
+        COMMERCIAL: ['Créer et gérer clients, fournisseurs et prospects', 'Suivre les interactions et le cycle de vente', 'Exporter vos contacts en CSV'],
         SALES:      ['Créer des devis et commandes', 'Générer des factures conformes OHADA', 'Suivre le journal des ventes'],
         HRM:        ['Gérer vos employés et leurs rôles', 'Suivre les congés et absences', 'Calculer et valider les paies'],
         INVENTORY:  ['Gérer vos entrepôts et stocks', 'Tracer les entrées et sorties', 'Alertes de seuil minimum'],
@@ -131,23 +146,22 @@ function getServiceBenefits(code: string): string[] {
     return benefits[code] ?? ['Accédez aux fonctionnalités avancées de la plateforme'];
 }
 
-// ── Hook utilitaire pour gérer les erreurs d'abonnement dans n'importe quel composant ──
-
-import { useCallback } from 'react';
-import { parseSubscriptionError, type PlatformService as PS } from '@/lib/subscription-error';
+// ── Hook utilitaire ──────────────────────────────────────────────────────────
 
 export function useServiceUpsell() {
-    const [upsellService, setUpsellService] = useState<PS | null>(null);
+    const [upsellService, setUpsellService] = useState<PlatformService | null>(null);
     const [upsellOpen, setUpsellOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
     /**
-     * Enveloppe un appel API.
-     * Si l'erreur est un manque d'abonnement, ouvre automatiquement le dialog d'upsell.
-     * Si l'abonnement réussit, relance l'action originale.
+     * Wraps an API call. If the error is a missing subscription:
+     * - Opens the upsell dialog
+     * - Throws SubscriptionGuardAbortError so the caller's success-path (form close,
+     *   success toast, etc.) is not executed.
+     * After subscription, pendingAction re-runs the original action.
      */
     const withSubscriptionGuard = useCallback(
-        async <T,>(action: () => Promise<T>): Promise<T | undefined> => {
+        async <T,>(action: () => Promise<T>): Promise<T> => {
             try {
                 return await action();
             } catch (e: any) {
@@ -156,7 +170,9 @@ export function useServiceUpsell() {
                     setUpsellService(service);
                     setUpsellOpen(true);
                     setPendingAction(() => () => withSubscriptionGuard(action));
-                    return undefined;
+                    // Throw a sentinel so the caller's catch can detect this case
+                    // and avoid running success logic (closing form, success toast…).
+                    throw new SubscriptionGuardAbortError();
                 }
                 throw e;
             }

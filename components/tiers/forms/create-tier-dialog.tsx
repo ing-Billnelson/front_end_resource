@@ -22,7 +22,7 @@ import { EmployeesRolesService } from "@/lib/services/EmployeesRolesService"
 import { LogoUpload } from "@/components/ui/logo-upload"
 import { LogoUploader } from "../ui/logo-uploader"
 import { usePersistedForm } from "@/hooks/usePersistedForm"
-import { ServiceUpsellDialog, useServiceUpsell } from "@/components/ui/service-upsell-dialog"
+import { ServiceUpsellDialog, useServiceUpsell, SubscriptionGuardAbortError } from "@/components/ui/service-upsell-dialog"
 
 interface CreateTierDialogProps {
     type: TierType
@@ -213,6 +213,9 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
             setOpen(false)
             toast.success(`${typeLabels[type]} créé avec succès.`)
         } catch (error: any) {
+            // SubscriptionGuardAbortError means the upsell dialog is now open —
+            // do not close the form or show an error toast; the dialog handles it.
+            if (error instanceof SubscriptionGuardAbortError) return;
             toast.error(error?.message || "Erreur lors de la création")
         }
     }

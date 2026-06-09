@@ -11,20 +11,22 @@ export interface PlatformService {
     icon: string;
 }
 
+// Backend service codes (these are the exact strings the backend API accepts).
+// COMMERCIAL is the backend code for the CRM/tiers module (not "CRM").
 export const PLATFORM_SERVICES: Record<string, PlatformService> = {
-    CRM:        { code: 'CRM',        label: 'CRM / Tiers',       description: 'Gestion clients, fournisseurs et prospects', icon: 'Users' },
-    SALES:      { code: 'SALES',      label: 'Ventes',             description: 'Commandes, devis et facturation',            icon: 'ShoppingCart' },
-    HRM:        { code: 'HRM',        label: 'Ressources Humaines',description: 'Employés, congés et paie',                    icon: 'UserCog' },
-    INVENTORY:  { code: 'INVENTORY',  label: 'Stocks',             description: 'Inventaires, entrepôts et mouvements',       icon: 'Package' },
-    ACCOUNTING: { code: 'ACCOUNTING', label: 'Comptabilité',       description: 'Comptabilité OHADA et états financiers',     icon: 'BookOpen' },
-    TREASURY:   { code: 'TREASURY',   label: 'Trésorerie',         description: 'Flux de trésorerie et rapprochements',       icon: 'Banknote' },
-    CASHIER:    { code: 'CASHIER',    label: 'Caisse',             description: 'Point de vente et encaissements',            icon: 'Receipt' },
-    DOCUMENTS:  { code: 'DOCUMENTS',  label: 'Documents',          description: 'Gestion documentaire',                      icon: 'FolderOpen' },
+    COMMERCIAL: { code: 'COMMERCIAL', label: 'CRM / Tiers',        description: 'Gestion clients, fournisseurs et prospects', icon: 'Users' },
+    SALES:      { code: 'SALES',      label: 'Ventes',              description: 'Commandes, devis et facturation',            icon: 'ShoppingCart' },
+    HRM:        { code: 'HRM',        label: 'Ressources Humaines', description: 'Employés, congés et paie',                   icon: 'UserCog' },
+    INVENTORY:  { code: 'INVENTORY',  label: 'Stocks',              description: 'Inventaires, entrepôts et mouvements',       icon: 'Package' },
+    ACCOUNTING: { code: 'ACCOUNTING', label: 'Comptabilité',        description: 'Comptabilité OHADA et états financiers',     icon: 'BookOpen' },
+    TREASURY:   { code: 'TREASURY',   label: 'Trésorerie',          description: 'Flux de trésorerie et rapprochements',       icon: 'Banknote' },
+    CASHIER:    { code: 'CASHIER',    label: 'Caisse',              description: 'Point de vente et encaissements',            icon: 'Receipt' },
+    DOCUMENTS:  { code: 'DOCUMENTS',  label: 'Documents',           description: 'Gestion documentaire',                      icon: 'FolderOpen' },
 };
 
-// Patterns de messages backend → code service
+// Patterns de messages backend → code service (backend service codes)
 const MSG_PATTERNS: Array<{ pattern: RegExp; code: string }> = [
-    { pattern: /crm|tiers|commercial|customer|client|supplier|fournisseur/i, code: 'CRM' },
+    { pattern: /commercial|crm|tiers|customer|client|supplier|fournisseur/i, code: 'COMMERCIAL' },
     { pattern: /sales|ventes?|facturation|invoice|order|commande/i,          code: 'SALES' },
     { pattern: /hrm|human.resource|employ|employee|payroll|paie|conge/i,      code: 'HRM' },
     { pattern: /inventory|stock|warehouse|entrepot|mouvement/i,              code: 'INVENTORY' },
