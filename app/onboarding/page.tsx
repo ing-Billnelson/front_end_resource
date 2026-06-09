@@ -8,16 +8,22 @@ import * as z from "zod"
 import { BusinessActorsService } from "@/lib/services/BusinessActorsService"
 import { OrganizationsService } from "@/lib/services/OrganizationsService"
 import { UsersService } from "@/lib/services/UsersService"
+import { OrganizationControllerService } from "@/lib/generated"
 import { subscribeOrganizationService } from "@/lib/api"
 import { useAuthStore } from "@/lib/stores/auth.store"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
+import type { OrganizationResponse } from "@/lib/generated/models/OrganizationResponse"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Building2, User, CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
+import {
+    Building2, User, CheckCircle2, AlertCircle, Loader2,
+    Plus, ArrowRight, Sparkles, ChevronRight
+} from "lucide-react"
 
-// ── Step 1: Business Actor ─────────────────────────────────────────────────
+// ── Schemas ────────────────────────────────────────────────────────────────
 const actorSchema = z.object({
     name: z.string().min(2, "Nom requis (2 car. min)"),
     contactPhone: z.string().optional(),
@@ -27,7 +33,6 @@ const actorSchema = z.object({
 })
 type ActorForm = z.infer<typeof actorSchema>
 
-// ── Step 2: Organization ───────────────────────────────────────────────────
 const orgSchema = z.object({
     name: z.string().min(2, "Nom requis (2 car. min)"),
     legalForm: z.string().optional(),
@@ -39,28 +44,61 @@ const orgSchema = z.object({
 })
 type OrgForm = z.infer<typeof orgSchema>
 
-type Step = 'checking' | 'actor' | 'org' | 'done'
+// ── Step machine ────────────────────────────────────────────────────────────
+type Step = 'checking' | 'select' | 'actor' | 'org' | 'done'
 
+// ── Page ────────────────────────────────────────────────────────────────────
 export default function OnboardingPage() {
     const router = useRouter()
     const { isAuthenticated, user } = useAuthStore()
     const [step, setStep] = useState<Step>('checking')
     const [error, setError] = useState<string | null>(null)
+    const [existingOrgs, setExistingOrgs] = useState<OrganizationResponse[]>([])
 
     useEffect(() => {
-        if (!isAuthenticated) {
-            router.replace('/')
-            return
-        }
+        if (!isAuthenticated) { router.replace('/'); return }
+
+        ;(async () => {
+            // 1. Does the user have existing organizations?
+            try {
+                const res = await OrganizationControllerService.listMyOrganizations()
+                const orgs = (res?.data ?? []) as OrganizationResponse[]
+                if (orgs.length > 0) {
+                    setExistingOrgs(orgs)
+                    setStep('select')
+                    return
+                }
+            } catch {
+                // If list fails, fall through to creation flow
+            }
+
+            // 2. No orgs — check if business actor profile exists
+            BusinessActorsService.getMyProfile1()
+                .then(() => setStep('org'))
+                .catch(() => setStep('actor'))
+        })()
+    }, [isAuthenticated, router])
+
+    const handleSelectOrg = (org: OrganizationResponse) => {
+        if (!org.id) return
+        useAuthStore.getState().setOrganizationId(org.id)
+        router.replace('/dashboard')
+    }
+
+    const handleCreateNew = () => {
+        // Check actor profile before going to org step
         BusinessActorsService.getMyProfile1()
             .then(() => setStep('org'))
             .catch(() => setStep('actor'))
-    }, [isAuthenticated, router])
+    }
 
     if (step === 'checking') {
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#f6f8fc]">
-                <p className="text-muted-foreground text-sm">Chargement...</p>
+                <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    <p className="text-muted-foreground text-sm">Chargement de votre espace…</p>
+                </div>
             </div>
         )
     }
@@ -83,15 +121,20 @@ export default function OnboardingPage() {
                 <div className="text-center">
                     <h1 className="text-2xl font-bold">Bienvenue sur ComOps</h1>
                     <p className="text-muted-foreground text-sm mt-1">
-                        {user?.firstName ? `Bonjour ${user.firstName}, configurez` : 'Configurez'} votre espace de travail pour commencer.
+                        {user?.firstName ? `Bonjour ${user.firstName} —` : ''}{' '}
+                        {step === 'select'
+                            ? 'Choisissez votre espace de travail.'
+                            : 'Configurez votre espace de travail pour commencer.'}
                     </p>
                 </div>
 
-                <div className="flex items-center justify-center gap-3">
-                    <StepIndicator n={1} label="Profil" active={step === 'actor'} done={step === 'org'} icon={<User className="h-4 w-4" />} />
-                    <div className="h-px w-8 bg-border" />
-                    <StepIndicator n={2} label="Organisation" active={step === 'org'} done={false} icon={<Building2 className="h-4 w-4" />} />
-                </div>
+                {step !== 'select' && (
+                    <div className="flex items-center justify-center gap-3">
+                        <StepIndicator n={1} label="Profil" active={step === 'actor'} done={step === 'org'} icon={<User className="h-4 w-4" />} />
+                        <div className="h-px w-8 bg-border" />
+                        <StepIndicator n={2} label="Organisation" active={step === 'org'} done={false} icon={<Building2 className="h-4 w-4" />} />
+                    </div>
+                )}
 
                 {error && (
                     <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700">
@@ -100,12 +143,21 @@ export default function OnboardingPage() {
                     </div>
                 )}
 
+                {step === 'select' && (
+                    <OrgSelectStep
+                        orgs={existingOrgs}
+                        onSelect={handleSelectOrg}
+                        onCreateNew={handleCreateNew}
+                    />
+                )}
+
                 {step === 'actor' && (
                     <ActorStep
                         onSuccess={() => { setError(null); setStep('org') }}
                         onError={setError}
                     />
                 )}
+
                 {step === 'org' && (
                     <OrgStep
                         onSuccess={async () => {
@@ -121,6 +173,84 @@ export default function OnboardingPage() {
     )
 }
 
+// ── Org Selection Step ───────────────────────────────────────────────────────
+function OrgSelectStep({
+    orgs,
+    onSelect,
+    onCreateNew,
+}: {
+    orgs: OrganizationResponse[]
+    onSelect: (org: OrganizationResponse) => void
+    onCreateNew: () => void
+}) {
+    return (
+        <div className="space-y-3">
+            <p className="text-sm font-medium text-gray-700">Vos espaces de travail</p>
+            {orgs.map((org) => (
+                <button
+                    key={org.id}
+                    onClick={() => onSelect(org)}
+                    className="w-full text-left group"
+                >
+                    <Card className="border hover:border-primary hover:shadow-sm transition-all cursor-pointer">
+                        <CardContent className="p-4 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                                    <Building2 className="h-5 w-5 text-primary" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="font-medium text-sm truncate">
+                                        {org.shortName ?? org.longName ?? org.displayName ?? org.code ?? org.id}
+                                    </p>
+                                    {org.legalForm && (
+                                        <p className="text-xs text-muted-foreground">{org.legalForm}</p>
+                                    )}
+                                    <div className="flex flex-wrap gap-1 mt-1">
+                                        {org.organizationType && (
+                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                                                {org.organizationType.replace(/_/g, ' ')}
+                                            </Badge>
+                                        )}
+                                        {org.isActive === false && (
+                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-orange-600 border-orange-300 bg-orange-50">
+                                                Inactive
+                                            </Badge>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0" />
+                        </CardContent>
+                    </Card>
+                </button>
+            ))}
+
+            {/* Upgrade / subscription callout */}
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-amber-800">
+                    <p className="font-medium">Débloquez plus de services</p>
+                    <p className="text-xs text-amber-700 mt-0.5">
+                        CRM, Ventes, Stocks, Comptabilité… Activez les services dont vous avez besoin depuis les paramètres de votre organisation.
+                    </p>
+                </div>
+            </div>
+
+            <div className="pt-1">
+                <Button
+                    variant="outline"
+                    className="w-full border-dashed text-muted-foreground hover:text-primary hover:border-primary"
+                    onClick={onCreateNew}
+                >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Créer une nouvelle organisation
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+// ── Step Indicator ───────────────────────────────────────────────────────────
 function StepIndicator({ n, label, active, done, icon }: {
     n: number; label: string; active: boolean; done: boolean; icon: React.ReactNode
 }) {
@@ -136,6 +266,7 @@ function StepIndicator({ n, label, active, done, icon }: {
     )
 }
 
+// ── Actor Step ───────────────────────────────────────────────────────────────
 function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (msg: string) => void }) {
     const [saving, setSaving] = useState(false)
     const form = useForm<ActorForm>({
@@ -180,7 +311,7 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
                             <FormItem>
                                 <FormLabel>Nom de l'entreprise / du porteur <span className="text-red-500">*</span></FormLabel>
                                 <FormControl><Input placeholder="Ex: Andegue Consulting" {...field} /></FormControl>
-                                <FormMessage className="flex items-center gap-1 text-xs"><AlertCircle className="h-3 w-3" /></FormMessage>
+                                <FormMessage className="flex items-center gap-1 text-xs" />
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="contactPhone" render={({ field }) => (
@@ -219,6 +350,7 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     )
 }
 
+// ── Org creation helpers ─────────────────────────────────────────────────────
 function buildOrganizationCode(name: string): string {
     const slug = name
         .normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -228,6 +360,7 @@ function buildOrganizationCode(name: string): string {
     return `${slug}-${suffix}`
 }
 
+// ── Org Creation Step ────────────────────────────────────────────────────────
 function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onError: (msg: string) => void }) {
     const [saving, setSaving] = useState(false)
     const { user, setAuth, token } = useAuthStore()
@@ -269,7 +402,6 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                 isActive: true,
             } as any)
 
-            // Subscribe HRM service — required before /api/employees routes
             const orgId: string = (org as any)?.id ?? (org as any)?.organizationId
             if (orgId) {
                 try {
@@ -279,7 +411,7 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                         requestQuotaWindowSeconds: 60,
                     })
                 } catch {
-                    // Non-blocking — HRM subscription failure should not block onboarding
+                    // Non-blocking
                 }
             }
 
@@ -351,7 +483,9 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                             </FormItem>
                         )} />
                         <Button type="submit" className="w-full" disabled={saving}>
-                            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Création en cours…</> : "Créer l'organisation"}
+                            {saving
+                                ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Création en cours…</>
+                                : "Créer l'organisation"}
                         </Button>
                     </form>
                 </Form>
