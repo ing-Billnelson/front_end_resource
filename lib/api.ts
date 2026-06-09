@@ -3,7 +3,7 @@ import { LoginData, RegisterData } from "@/types/personnel";
 import { Invoice, Order, OrderJournalEntry } from "@/types/sales";
 import { GeneralOptions, FiscalYear } from "@/types/settings";
 import { Warehouse, StockMovement, Inventory, WarehouseTransfer, ProductTransformation } from "@/types/stock";
-import { useAuthStore, getStoredToken, AuthUser } from "@/lib/stores/auth.store";
+import { useAuthStore, getStoredToken, getStoredTenantId, getStoredOrganizationId, AuthUser } from "@/lib/stores/auth.store";
 import { resolveOrganizationId } from "@/lib/auth/resolve-org";
 import { GeneralOptionsControllerService, AccountingLegacyOperationsControllerService } from "@/lib/generated";
 
@@ -45,10 +45,14 @@ export const unwrap = <T>(body: any): T => {
 
 const buildHeaders = (extra?: Record<string, string>): Record<string, string> => {
     const token = getStoredToken();
+    const tenantId = getStoredTenantId();
+    const organizationId = getStoredOrganizationId();
     return {
         'Content-Type': 'application/json',
         ...clientAuthHeaders(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+        ...(organizationId ? { 'X-Organization-Id': organizationId } : {}),
         ...extra,
     };
 };
@@ -108,17 +112,28 @@ const safeFetchList = async <T>(endpoint: string): Promise<T[]> => {
  * We attempt the public sign-up flow when an organization code is provided; otherwise we
  * fall back to the register endpoint (which will only succeed for an authenticated admin).
  */
-export const registerUser = async (data: RegisterData & { organizationCode?: string }): Promise<Record<string, any>> => {
-    // Public self-service sign-up. The server generates the tenantId when none is provided
-    // (the new user is creating their own organisation) and grants them the owner role.
+export const registerUser = async (data: RegisterData & {
+    organizationCode?: string;
+    firstName?: string;
+    lastName?: string;
+    username?: string;
+    phoneNumber?: string;
+    accountType?: string;
+    businessType?: string;
+    onboardingData?: Record<string, any>;
+}): Promise<Record<string, any>> => {
     const body: Record<string, any> = {
         firstName: (data as any).firstName,
         lastName: (data as any).lastName,
         email: data.email,
         password: data.password,
-        accountType: 'BUSINESS',
-        businessType: 'RETAIL',
+        accountType: (data as any).accountType ?? 'BUSINESS',
+        businessType: (data as any).businessType ?? 'RETAIL',
     };
+    if ((data as any).username) body.username = (data as any).username;
+    if ((data as any).phoneNumber) body.phoneNumber = (data as any).phoneNumber;
+    if ((data as any).onboardingData) body.onboardingData = (data as any).onboardingData;
+
     const response = await fetch(`${API_PREFIX}/auth/sign-up`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
@@ -132,7 +147,29 @@ export const registerUser = async (data: RegisterData & { organizationCode?: str
         throw new Error(msg);
     }
 
-    return unwrap<Record<string, any>>(await response.json());
+    const session = unwrap<Record<string, any>>(await response.json());
+
+    // Store session immediately so the user doesn't have to re-login after sign-up.
+    const accessToken: string = session?.accessToken ?? session?.sessionToken ?? '';
+    const tenantId: string | undefined = session?.tenantId;
+    const actorId: string | undefined = session?.actorId;
+    if (accessToken) {
+        const user: AuthUser = {
+            id: session?.id ?? '',
+            email: session?.email ?? data.email,
+            firstName: (data as any).firstName ?? session?.firstName,
+            lastName: (data as any).lastName ?? session?.lastName,
+            organizationId: session?.organizations?.[0]?.organizationId,
+            businessActorId: actorId,
+            roles: session?.authorities ?? [],
+            plan: session?.plan ?? 'FREE_TIER',
+            onboardingStatus: session?.onboardingStatus ?? 'IN_PROGRESS',
+            onboardingStep: session?.onboardingStep,
+        };
+        useAuthStore.getState().setAuth(accessToken, user, tenantId);
+    }
+
+    return session;
 };
 
 type DiscoveredContext = {
@@ -141,10 +178,12 @@ type DiscoveredContext = {
     organizations?: Array<{ organizationId?: string }>;
 };
 
-const mapLoginSession = (session: any, fallbackEmail?: string): { token: string; user: AuthUser; organizationId?: string } => {
+const mapLoginSession = (session: any, fallbackEmail?: string): { token: string; tenantId?: string; user: AuthUser; organizationId?: string } => {
     const token: string = session?.accessToken ?? session?.sessionToken ?? '';
+    const tenantId: string | undefined = session?.tenantId ?? undefined;
+    // organizationId must NOT be confused with tenantId — only use org-specific fields
     const organizationId: string | undefined =
-        session?.organizations?.[0]?.organizationId ?? session?.tenantId ?? undefined;
+        session?.organizations?.[0]?.organizationId ?? undefined;
     const user: AuthUser = {
         id: session?.id ?? '',
         email: session?.email ?? fallbackEmail ?? '',
@@ -158,7 +197,7 @@ const mapLoginSession = (session: any, fallbackEmail?: string): { token: string;
         onboardingStep: session?.onboardingStep,
         active: session?.status ? session.status === 'ACTIVE' : undefined,
     };
-    return { token, user, organizationId };
+    return { token, tenantId, user, organizationId };
 };
 
 /**
@@ -214,7 +253,7 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
     const mapped = mapLoginSession(session, principal);
     const resolvedOrg = contextual?.selectedOrganizationId ?? mapped.organizationId;
 
-    useAuthStore.getState().setAuth(mapped.token, { ...mapped.user, organizationId: resolvedOrg });
+    useAuthStore.getState().setAuth(mapped.token, { ...mapped.user, organizationId: resolvedOrg }, mapped.tenantId);
     if (resolvedOrg) {
         useAuthStore.getState().setOrganizationId(resolvedOrg);
     } else {
@@ -647,14 +686,27 @@ export const createFundRequest = (data: any): Promise<any> =>
 
 // ─── RH ───────────────────────────────────────────────────────────────────────
 
-export const getEmployees = (): Promise<any[]> =>
-    safeFetchList<any>('/employees');
-export const inviteEmployee = (data: any): Promise<any> =>
-    apiRequest<any>('/employees/invite', 'POST', data);
+export const getEmployees = async (): Promise<any[]> => {
+    const organizationId = getStoredOrganizationId();
+    if (!organizationId) return [];
+    return safeFetchList<any>(`/employees?organizationId=${encodeURIComponent(organizationId)}`);
+};
+export const inviteEmployee = async (data: any): Promise<any> => {
+    const organizationId = getStoredOrganizationId();
+    if (!organizationId) throw new Error("Aucune organisation active.");
+    return apiRequest<any>(
+        `/employees/invite?organizationId=${encodeURIComponent(organizationId)}`,
+        'POST',
+        data,
+        { 'X-Organization-Id': organizationId },
+    );
+};
 export const deleteEmployee = (membershipId: string): Promise<void> =>
     apiRequest<void>(`/employees/${membershipId}`, 'DELETE');
-export const getEmployeeRoles = (): Promise<any[]> =>
-    safeFetchList<any>('/employees/roles');
+export const getEmployeeRoles = (): Promise<any[]> => {
+    const organizationId = getStoredOrganizationId();
+    return safeFetchList<any>(`/employees/roles${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`);
+};
 
 export const getLeaves = (): Promise<any[]> =>
     safeFetchList<any>('/leaves');
@@ -842,8 +894,16 @@ export const getOrganizationActivities = (id: string): Promise<any[]> =>
     safeFetchList<any>(`/organizations/${id}/activities`);
 export const getOrganizationServices = (id: string): Promise<any[]> =>
     safeFetchList<any>(`/organizations/${id}/services`);
-export const subscribeOrganizationService = (id: string, data: any): Promise<any> =>
-    apiRequest<any>(`/organizations/${id}/services`, 'POST', data);
+export const subscribeOrganizationService = (id: string, data: {
+    serviceCode: string;
+    requestQuotaLimit?: number;
+    requestQuotaWindowSeconds?: number;
+}): Promise<any> =>
+    apiRequest<any>(`/organizations/${id}/services`, 'POST', {
+        serviceCode: data.serviceCode,
+        requestQuotaLimit: data.requestQuotaLimit ?? 10000,
+        requestQuotaWindowSeconds: data.requestQuotaWindowSeconds ?? 60,
+    }, { 'X-Organization-Id': id });
 export const getServiceCatalog = (): Promise<any[]> =>
     safeFetchList<any>('/organizations/services/catalog');
 export const getOrganizationStructure = (): Promise<any[]> =>

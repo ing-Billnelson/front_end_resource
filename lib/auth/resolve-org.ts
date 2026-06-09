@@ -58,10 +58,10 @@ export async function resolveOrganizationId(): Promise<string | null> {
     if (_inflight) return _inflight
 
     _inflight = (async (): Promise<string | null> => {
-        // Primary: GET /api/users/me — may expose organizationId/tenantId directly
+        // Primary: GET /api/users/me — only map organizationId (tenantId is a different concept)
         try {
             const me = await AuthService.getMe()
-            const id = (me?.organizationId ?? me?.tenantId ?? null) as string | null
+            const id = (me?.organizationId ?? null) as string | null
             if (id) {
                 useAuthStore.getState().setOrganizationId(id)
                 return id

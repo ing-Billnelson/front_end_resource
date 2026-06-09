@@ -1,0 +1,176 @@
+{
+  "version": "2026-06-09",
+  "backendRepo": "/media/bala/Nouveau nom/KSM_Kernel_Layer",
+  "referenceScript": "../KSM_Kernel_Layer/scripts/curl-business-owner-flow.sh",
+  "baseUrl": "http://localhost:8080",
+  "clientCredentials": {
+    "localDev": {
+      "clientId": "dev-platform-backend",
+      "apiKey": "dev-api-key"
+    },
+    "testMemory": {
+      "clientId": "test-client",
+      "apiKey": "test-key"
+    }
+  },
+  "requiredHeaders": {
+    "always": ["X-Client-Id", "X-Api-Key", "Content-Type"],
+    "authenticated": ["Authorization"],
+    "tenantScoped": ["X-Tenant-Id"],
+    "organizationScoped": ["X-Organization-Id"]
+  },
+  "flowSteps": [
+    {
+      "id": "sign-up",
+      "method": "POST",
+      "path": "/api/auth/sign-up",
+      "auth": "client-only",
+      "entity": "PublicSignUpRequest",
+      "requiredFields": ["firstName", "lastName", "email", "password", "accountType", "businessType"],
+      "optionalFields": ["username", "phoneNumber", "onboardingData", "socialProvider", "externalSubject", "captchaVerificationToken", "tenantId", "signUpSelectionToken", "contextId"],
+      "frontendTargets": ["lib/api.ts:registerUser", "components/landing/login-modal.tsx"]
+    },
+    {
+      "id": "user-onboarding",
+      "method": "PUT",
+      "path": "/api/users/me/onboarding",
+      "auth": "bearer+tenant",
+      "body": ["step", "status"],
+      "frontendTargets": ["lib/api.ts:updateMeOnboarding"]
+    },
+    {
+      "id": "identity-onboarding",
+      "method": "PUT",
+      "path": "/api/users/me/identity-onboarding",
+      "auth": "bearer+tenant",
+      "entity": "IdentityOnboardingRequest",
+      "requiredFields": ["accountType", "businessType", "step", "status", "data"],
+      "frontendTargets": ["lib/services/UsersService.ts"]
+    },
+    {
+      "id": "business-actor-onboarding",
+      "method": "POST",
+      "path": "/api/actors/onboarding",
+      "auth": "bearer+tenant",
+      "entity": "BusinessActorRequest",
+      "requiredFields": ["name"],
+      "recommendedFields": ["code", "isIndividual", "isAvailable", "isVerified", "isActive", "type", "role", "qualifications", "paymentMethods", "addresses", "biography", "businessId", "niu", "tradeRegistryNumber", "website", "contactPhone", "privateAddress", "businessAddress", "businessProfile"],
+      "frontendTargets": ["lib/services/BusinessActorsService.ts", "app/onboarding/page.tsx:ActorStep"]
+    },
+    {
+      "id": "create-organization",
+      "method": "POST",
+      "path": "/api/organizations",
+      "auth": "bearer+tenant",
+      "entity": "CreateOrganizationRequest",
+      "requiredFields": ["businessActorId", "code", "organizationType"],
+      "jsonAliases": {
+        "organizationType": "service",
+        "displayName": "shortName",
+        "legalName": "longName"
+      },
+      "recommendedFields": ["isIndividualBusiness", "email", "description", "logoUri", "logoId", "websiteUrl", "socialNetwork", "businessRegistrationNumber", "taxNumber", "capitalShare", "ceoName", "yearFounded", "keywords", "numberOfEmployees", "legalForm", "isActive", "status"],
+      "frontendTargets": ["lib/services/OrganizationsService.ts", "app/onboarding/page.tsx:OrgStep"]
+    },
+    {
+      "id": "subscribe-hrm",
+      "method": "POST",
+      "path": "/api/organizations/{organizationId}/services",
+      "auth": "bearer+tenant+organization",
+      "entity": "SubscribeOrganizationServiceRequest",
+      "requiredFields": ["serviceCode"],
+      "recommendedFields": ["requestQuotaLimit", "requestQuotaWindowSeconds"],
+      "notes": "Obligatoire avant /api/employees — service HRM mappé sur ce prefix.",
+      "frontendTargets": ["lib/api.ts:subscribeOrganizationService"]
+    },
+    {
+      "id": "create-role",
+      "method": "POST",
+      "path": "/api/roles",
+      "auth": "bearer+tenant",
+      "entity": "CreateRoleRequest",
+      "requiredFields": ["code", "name", "permissions"],
+      "recommendedFields": ["scopeType"],
+      "wrongEndpoints": ["/api/administration/roles"],
+      "frontendTargets": ["lib/services/EmployeesRolesService.ts:createRole", "components/personnel/roles/roles-management-view.tsx"]
+    },
+    {
+      "id": "list-employee-roles",
+      "method": "GET",
+      "path": "/api/employees/roles",
+      "auth": "bearer+tenant+organization",
+      "wrongEndpoints": ["/api/administration/roles"],
+      "frontendTargets": ["lib/services/EmployeesRolesService.ts:getRoles", "lib/api.ts:getEmployeeRoles"]
+    },
+    {
+      "id": "create-employee-actor",
+      "method": "POST",
+      "path": "/api/actors",
+      "auth": "bearer+tenant",
+      "entity": "CreateActorRequest",
+      "requiredFields": ["firstName", "lastName", "email"],
+      "recommendedFields": ["organizationId", "displayName", "phoneNumber", "description", "type", "gender", "photoUri", "photoId", "nationality", "birthDate", "profession", "biography", "addresses", "contacts"],
+      "frontendTargets": ["lib/services/EmployeesRolesService.ts"]
+    },
+    {
+      "id": "register-employee-user",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "auth": "bearer+tenant+tenant-admin",
+      "entity": "RegisterUserRequest",
+      "requiredFields": ["actorId", "username", "email", "authProvider"],
+      "recommendedFields": ["phoneNumber", "password", "externalSubject"],
+      "frontendTargets": ["lib/services/EmployeesRolesService.ts"]
+    },
+    {
+      "id": "invite-employee",
+      "method": "POST",
+      "path": "/api/employees/invite",
+      "query": ["organizationId"],
+      "auth": "bearer+tenant+organization",
+      "entity": "InviteEmployeeRequest",
+      "requiredFields": ["email"],
+      "recommendedFields": ["roleId", "agencyId", "permissions"],
+      "prerequisites": ["create-employee-actor", "register-employee-user", "subscribe-hrm"],
+      "frontendTargets": ["lib/services/EmployeesRolesService.ts:inviteEmployee", "lib/api.ts:inviteEmployee", "app/(dashboard)/hrm/employees/page.tsx"]
+    },
+    {
+      "id": "list-employees",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": ["organizationId"],
+      "auth": "bearer+tenant+organization",
+      "frontendTargets": ["lib/services/EmployeesRolesService.ts:getEmployees", "lib/api.ts:getEmployees"]
+    }
+  ],
+  "storeFields": {
+    "authStore": ["token", "tenantId", "organizationId", "user", "businessActorId"]
+  },
+  "knownBugs": [
+    {
+      "id": "wrong-header-tenant-as-org",
+      "file": "lib/core/OpenAPI.ts",
+      "pattern": "X-Tenant-ID",
+      "description": "Ne pas mettre organizationId dans X-Tenant-Id. X-Tenant-Id = tenant du sign-up ; X-Organization-Id = org active."
+    },
+    {
+      "id": "resolve-org-confusion",
+      "file": "lib/auth/resolve-org.ts",
+      "pattern": "tenantId",
+      "description": "Ne pas confondre tenantId et organizationId lors du fallback /users/me."
+    },
+    {
+      "id": "invite-without-preregister",
+      "description": "L'invite échoue si l'email n'existe pas déjà comme UserAccount dans le tenant (POST /api/actors puis POST /api/auth/register avant invite)."
+    },
+    {
+      "id": "hrm-not-subscribed",
+      "description": "Sans POST /organizations/{id}/services { serviceCode: HRM }, les routes /api/employees renvoient ORGANIZATION_SERVICE_NOT_SUBSCRIBED."
+    },
+    {
+      "id": "client-credentials-mismatch",
+      "file": ".env.local",
+      "description": "Backend local bootstrap = dev-platform-backend / dev-api-key, pas test-client / test-key."
+    }
+  ]
+}

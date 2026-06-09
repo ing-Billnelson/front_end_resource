@@ -8,6 +8,7 @@ import * as z from "zod"
 import { BusinessActorsService } from "@/lib/services/BusinessActorsService"
 import { OrganizationsService } from "@/lib/services/OrganizationsService"
 import { UsersService } from "@/lib/services/UsersService"
+import { subscribeOrganizationService } from "@/lib/api"
 import { useAuthStore } from "@/lib/stores/auth.store"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,6 +21,8 @@ import { Building2, User, CheckCircle2 } from "lucide-react"
 const actorSchema = z.object({
     name: z.string().min(2, "Nom requis (2 car. min)"),
     contactPhone: z.string().optional(),
+    niu: z.string().optional(),
+    tradeRegistryNumber: z.string().optional(),
     businessProfile: z.string().optional(),
 })
 type ActorForm = z.infer<typeof actorSchema>
@@ -27,8 +30,11 @@ type ActorForm = z.infer<typeof actorSchema>
 // ── Step 2: Organization ───────────────────────────────────────────────────
 const orgSchema = z.object({
     name: z.string().min(2, "Nom requis (2 car. min)"),
-    serviceType: z.string().optional(),
+    legalForm: z.string().optional(),
     email: z.string().email("Email invalide").optional().or(z.literal("")),
+    taxNumber: z.string().optional(),
+    capitalShare: z.string().optional(),
+    websiteUrl: z.string().url("URL invalide").optional().or(z.literal("")),
     description: z.string().optional(),
 })
 type OrgForm = z.infer<typeof orgSchema>
@@ -46,10 +52,9 @@ export default function OnboardingPage() {
             router.replace('/')
             return
         }
-        // Check if user already has a Business Actor profile
         BusinessActorsService.getMyProfile1()
-            .then(() => setStep('org'))   // actor exists → jump to org step
-            .catch(() => setStep('actor')) // 404 → must create actor first
+            .then(() => setStep('org'))
+            .catch(() => setStep('actor'))
     }, [isAuthenticated, router])
 
     if (step === 'checking') {
@@ -75,7 +80,6 @@ export default function OnboardingPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#f6f8fc] p-4">
             <div className="w-full max-w-lg space-y-6">
-                {/* Header */}
                 <div className="text-center">
                     <h1 className="text-2xl font-bold">Bienvenue sur ComOps</h1>
                     <p className="text-muted-foreground text-sm mt-1">
@@ -83,7 +87,6 @@ export default function OnboardingPage() {
                     </p>
                 </div>
 
-                {/* Step indicators */}
                 <div className="flex items-center justify-center gap-3">
                     <StepIndicator n={1} label="Profil" active={step === 'actor'} done={step === 'org'} icon={<User className="h-4 w-4" />} />
                     <div className="h-px w-8 bg-border" />
@@ -136,7 +139,7 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     const [saving, setSaving] = useState(false)
     const form = useForm<ActorForm>({
         resolver: zodResolver(actorSchema),
-        defaultValues: { name: '', contactPhone: '', businessProfile: '' },
+        defaultValues: { name: '', contactPhone: '', niu: '', tradeRegistryNumber: '', businessProfile: '' },
     })
 
     const handleSubmit = async (values: ActorForm) => {
@@ -145,12 +148,13 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
             await BusinessActorsService.onboard({
                 name: values.name,
                 contactPhone: values.contactPhone || undefined,
+                niu: values.niu || undefined,
+                tradeRegistryNumber: values.tradeRegistryNumber || undefined,
                 businessProfile: values.businessProfile || undefined,
             })
             onSuccess()
         } catch (e: any) {
             if (e?.status === 409) {
-                // Already exists — skip this step
                 onSuccess()
             } else {
                 onError(e?.message ?? "Erreur lors de la création du profil")
@@ -184,6 +188,20 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
                                 <FormControl><Input placeholder="+237 6XX XX XX XX" {...field} /></FormControl>
                             </FormItem>
                         )} />
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={form.control} name="niu" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>NIU fiscal</FormLabel>
+                                    <FormControl><Input placeholder="M123456789" {...field} /></FormControl>
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="tradeRegistryNumber" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>N° RCCM</FormLabel>
+                                    <FormControl><Input placeholder="RC/DLA/2024/..." {...field} /></FormControl>
+                                </FormItem>
+                            )} />
+                        </div>
                         <FormField control={form.control} name="businessProfile" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Description de l'activité</FormLabel>
@@ -200,11 +218,9 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     )
 }
 
-// Derive a backend-friendly unique organization code from the display name. We slugify the
-// name and append a short random suffix to avoid DuplicateOrganizationCodeException.
 function buildOrganizationCode(name: string): string {
     const slug = name
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
         .toUpperCase().replace(/[^A-Z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '').slice(0, 20) || 'ORG'
     const suffix = Math.random().toString(36).slice(2, 6).toUpperCase()
@@ -216,16 +232,14 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
     const { user, setAuth, token } = useAuthStore()
     const form = useForm<OrgForm>({
         resolver: zodResolver(orgSchema),
-        defaultValues: { name: '', serviceType: '', email: '', description: '' },
+        defaultValues: { name: '', legalForm: '', email: '', taxNumber: '', capitalShare: '', websiteUrl: '', description: '' },
     })
 
     const handleSubmit = async (values: OrgForm) => {
         setSaving(true)
         try {
-            // FREE_TIER cannot create organizations — upgrade to FREELANCE first
             if (user?.plan === 'FREE_TIER') {
                 const upgraded = await UsersService.updateMyPlan({ plan: 'FREELANCE' })
-                // Persist upgraded plan in auth store
                 if (token && upgraded) {
                     setAuth(token, {
                         ...user,
@@ -233,23 +247,41 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                     })
                 }
             }
-            // The backend CreateOrganizationRequest requires the owning business actor id plus a
-            // unique code, the service line and short/long names. We derive them from the form.
             const profile = await BusinessActorsService.getMyProfile1()
             const businessActorId = profile?.id
             if (!businessActorId) {
                 throw new Error("Profil professionnel introuvable — recommencez l'étape précédente.")
             }
             const code = buildOrganizationCode(values.name)
-            await OrganizationsService.createOrganization({
+            const org = await OrganizationsService.createOrganization({
                 businessActorId,
                 code,
-                service: values.serviceType || 'GENERAL',
+                organizationType: 'PRIVATE_COMPANY',
                 shortName: values.name,
                 longName: values.name,
                 email: values.email || undefined,
+                legalForm: values.legalForm || undefined,
+                taxNumber: values.taxNumber || undefined,
+                capitalShare: values.capitalShare ? Number(values.capitalShare) : undefined,
+                websiteUrl: values.websiteUrl || undefined,
                 description: values.description || undefined,
-            })
+                isActive: true,
+            } as any)
+
+            // Subscribe HRM service — required before /api/employees routes
+            const orgId: string = (org as any)?.id ?? (org as any)?.organizationId
+            if (orgId) {
+                try {
+                    await subscribeOrganizationService(orgId, {
+                        serviceCode: 'HRM',
+                        requestQuotaLimit: 10000,
+                        requestQuotaWindowSeconds: 60,
+                    })
+                } catch {
+                    // Non-blocking — HRM subscription failure should not block onboarding
+                }
+            }
+
             await onSuccess()
         } catch (e: any) {
             onError(e?.message ?? "Erreur lors de la création de l'organisation")
@@ -275,16 +307,39 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                                 <FormMessage />
                             </FormItem>
                         )} />
-                        <FormField control={form.control} name="serviceType" render={({ field }) => (
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={form.control} name="legalForm" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Forme juridique</FormLabel>
+                                    <FormControl><Input placeholder="SARL, SA, ETS…" {...field} /></FormControl>
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="capitalShare" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Capital (FCFA)</FormLabel>
+                                    <FormControl><Input type="number" placeholder="1000000" {...field} /></FormControl>
+                                </FormItem>
+                            )} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={form.control} name="taxNumber" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>NIU / Numéro fiscal</FormLabel>
+                                    <FormControl><Input placeholder="M123456789" {...field} /></FormControl>
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="email" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Email de contact</FormLabel>
+                                    <FormControl><Input type="email" placeholder="contact@entreprise.com" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        </div>
+                        <FormField control={form.control} name="websiteUrl" render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Secteur d'activité</FormLabel>
-                                <FormControl><Input placeholder="Ex: Logistique, Commerce, Conseil…" {...field} /></FormControl>
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="email" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Email de contact</FormLabel>
-                                <FormControl><Input type="email" placeholder="contact@votre-entreprise.com" {...field} /></FormControl>
+                                <FormLabel>Site web</FormLabel>
+                                <FormControl><Input placeholder="https://votre-entreprise.com" {...field} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )} />

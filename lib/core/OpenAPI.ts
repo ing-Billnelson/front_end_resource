@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { ApiRequestOptions } from './ApiRequestOptions';
-import { getStoredToken, getStoredOrganizationId } from '@/lib/stores/auth.store';
+import { getStoredToken, getStoredTenantId, getStoredOrganizationId } from '@/lib/stores/auth.store';
 
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 type Headers = Record<string, string>;
@@ -28,16 +28,18 @@ export const OpenAPI: OpenAPIConfig = {
     TOKEN: async (_options: ApiRequestOptions) => getStoredToken() ?? '',
     USERNAME: undefined,
     PASSWORD: undefined,
-    // Inject the client-application credentials (required by the API-key filter on every
-    // /api/** route) plus the X-Tenant-ID, so no generated service has to pass them manually.
+    // X-Tenant-Id  = UUID du tenant retourné au sign-up (≠ organizationId)
+    // X-Organization-Id = UUID de l'organisation active (HRM, employees, services)
     HEADERS: async (_options: ApiRequestOptions): Promise<Headers> => {
         const headers: Headers = {
-            'X-Client-Id': process.env.NEXT_PUBLIC_AUTH_CLIENT_ID || 'test-client',
-            'X-Api-Key': process.env.NEXT_PUBLIC_AUTH_CLIENT_KEY || 'test-key',
-        }
-        const tenantId = getStoredOrganizationId()
-        if (tenantId) headers['X-Tenant-ID'] = tenantId
-        return headers
+            'X-Client-Id': process.env.NEXT_PUBLIC_AUTH_CLIENT_ID || 'dev-platform-backend',
+            'X-Api-Key': process.env.NEXT_PUBLIC_AUTH_CLIENT_KEY || 'dev-api-key',
+        };
+        const tenantId = getStoredTenantId();
+        if (tenantId) headers['X-Tenant-Id'] = tenantId;
+        const organizationId = getStoredOrganizationId();
+        if (organizationId) headers['X-Organization-Id'] = organizationId;
+        return headers;
     },
     ENCODE_PATH: undefined,
 };

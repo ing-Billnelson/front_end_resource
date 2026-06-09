@@ -1,0 +1,636 @@
+{
+  "generatedAt": "2026-06-09T07:25:53.793Z",
+  "contractVersion": "2026-06-09",
+  "totals": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 71,
+    "ok": 13
+  },
+  "findings": [
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « code » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isIndividual » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isAvailable » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isVerified » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isActive » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « type » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « role » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « qualifications » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « paymentMethods » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « addresses » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « biography » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « businessId » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « niu » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « tradeRegistryNumber » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « website » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « contactPhone » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « privateAddress » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « businessAddress » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « businessProfile » non référencé dans lib/services/BusinessActorsService.ts.",
+      "refs": [
+        "lib/services/BusinessActorsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isIndividual » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isAvailable » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « isVerified » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « role » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « qualifications » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « paymentMethods » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « addresses » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « biography » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « businessId » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « privateAddress » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[business-actor-onboarding] champ backend « businessAddress » non référencé dans app/onboarding/page.tsx:ActorStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « isIndividualBusiness » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « email » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « description » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « logoUri » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « logoId » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « websiteUrl » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « socialNetwork » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « businessRegistrationNumber » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « taxNumber » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « capitalShare » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « ceoName » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « yearFounded » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « keywords » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « numberOfEmployees » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « legalForm » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « isActive » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « status » non référencé dans lib/services/OrganizationsService.ts.",
+      "refs": [
+        "lib/services/OrganizationsService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « isIndividualBusiness » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « logoUri » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « logoId » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « socialNetwork » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « businessRegistrationNumber » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « ceoName » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « yearFounded » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « keywords » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-organization] champ backend « numberOfEmployees » non référencé dans app/onboarding/page.tsx:OrgStep.",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-role] champ backend « scopeType » non référencé dans components/personnel/roles/roles-management-view.tsx.",
+      "refs": [
+        "components/personnel/roles/roles-management-view.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « displayName » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « gender » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « photoUri » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « photoId » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « nationality » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « birthDate » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « profession » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « biography » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « addresses » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[create-employee-actor] champ backend « contacts » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "[register-employee-user] champ backend « externalSubject » non référencé dans lib/services/EmployeesRolesService.ts.",
+      "refs": [
+        "lib/services/EmployeesRolesService.ts"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "Formulaire onboarding acteur sans « qualifications ».",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "Formulaire onboarding acteur sans « paymentMethods ».",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    },
+    {
+      "severity": "info",
+      "category": "fields",
+      "message": "Formulaire onboarding acteur sans « role ».",
+      "refs": [
+        "app/onboarding/page.tsx"
+      ]
+    }
+  ],
+  "ok": [
+    {
+      "message": "Credentials client alignés sur le bootstrap local.",
+      "refs": [
+        ".env.local"
+      ]
+    },
+    {
+      "message": "Endpoint /api/auth/sign-up référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/users/me/onboarding référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/users/me/identity-onboarding référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/actors/onboarding référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/organizations référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/organizations/{organizationId}/services référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/roles référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/employees/roles référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/actors référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/auth/register référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/employees/invite référencé.",
+      "refs": []
+    },
+    {
+      "message": "Endpoint /api/employees référencé.",
+      "refs": []
+    }
+  ]
+}

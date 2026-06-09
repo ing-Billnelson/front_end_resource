@@ -17,10 +17,12 @@ export interface AuthUser {
 
 interface AuthState {
   token: string | null;
+  tenantId: string | null;
   user: AuthUser | null;
   organizationId: string | null;
   isAuthenticated: boolean;
-  setAuth: (token: string, user: AuthUser) => void;
+  setAuth: (token: string, user: AuthUser, tenantId?: string) => void;
+  setTenantId: (id: string) => void;
   setOrganizationId: (id: string) => void;
   logout: () => void;
 }
@@ -29,23 +31,28 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: null,
+      tenantId: null,
       user: null,
       organizationId: null,
       isAuthenticated: false,
 
-      setAuth: (token, user) =>
+      setAuth: (token, user, tenantId) =>
         set({
           token,
           user,
+          tenantId: tenantId ?? null,
           organizationId: user.organizationId ?? null,
           isAuthenticated: true,
         }),
+
+      setTenantId: (id) => set({ tenantId: id }),
 
       setOrganizationId: (id) => set({ organizationId: id }),
 
       logout: () =>
         set({
           token: null,
+          tenantId: null,
           user: null,
           organizationId: null,
           isAuthenticated: false,
@@ -53,7 +60,6 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "comops-auth",
-      // persists token + user + organizationId across page reloads
     }
   )
 );
@@ -66,6 +72,19 @@ export function getStoredToken(): string | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed?.state?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads tenantId synchronously from localStorage. */
+export function getStoredTenantId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem("comops-auth");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.state?.tenantId ?? null;
   } catch {
     return null;
   }

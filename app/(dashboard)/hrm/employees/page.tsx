@@ -4,12 +4,27 @@ import { useEffect, useState } from "react";
 import { getEmployees, inviteEmployee, deleteEmployee, getEmployeeRoles } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Mail } from "lucide-react";
+import { toast } from "sonner";
+
+interface InviteForm {
+    email: string;
+    roleId: string;
+    agencyId: string;
+    permissions: string;
+}
 
 export default function HrmEmployeesPage() {
     const [employees, setEmployees] = useState<any[]>([]);
     const [roles, setRoles] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [inviteOpen, setInviteOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [form, setForm] = useState<InviteForm>({ email: '', roleId: '', agencyId: '', permissions: '' });
 
     const load = () => {
         setLoading(true);
@@ -21,11 +36,33 @@ export default function HrmEmployeesPage() {
 
     useEffect(() => { load(); }, []);
 
-    const handleDelete = async (id: string) => { await deleteEmployee(id).catch(console.error); load(); };
-    const handleInvite = async () => {
-        const email = prompt('Email de l\'employé à inviter :');
-        if (email) await inviteEmployee({ email }).catch(console.error);
+    const handleDelete = async (id: string) => {
+        await deleteEmployee(id).catch(console.error);
         load();
+    };
+
+    const handleInviteSubmit = async () => {
+        if (!form.email) { toast.error("L'email est requis."); return; }
+        setSaving(true);
+        try {
+            const permissionIds = form.permissions
+                ? form.permissions.split(',').map(p => p.trim()).filter(Boolean)
+                : undefined;
+            await inviteEmployee({
+                email: form.email,
+                roleId: form.roleId || undefined,
+                agencyId: form.agencyId || undefined,
+                permissions: permissionIds,
+            });
+            toast.success("Invitation envoyée.");
+            setInviteOpen(false);
+            setForm({ email: '', roleId: '', agencyId: '', permissions: '' });
+            load();
+        } catch (e: any) {
+            toast.error(e?.message ?? "Erreur lors de l'invitation");
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -36,10 +73,10 @@ export default function HrmEmployeesPage() {
                     <p className="text-sm text-gray-500">{employees.length} employé{employees.length !== 1 ? 's' : ''}</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={handleInvite}>
+                    <Button size="sm" variant="outline" onClick={() => setInviteOpen(true)}>
                         <Mail className="h-4 w-4 mr-1" /> Inviter
                     </Button>
-                    <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => setInviteOpen(true)}>
                         <Plus className="h-4 w-4 mr-1" /> Nouvel employé
                     </Button>
                 </div>
@@ -102,6 +139,75 @@ export default function HrmEmployeesPage() {
                     )}
                 </div>
             )}
+
+            {/* Invite Dialog */}
+            <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Inviter un employé</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="space-y-2">
+                            <Label htmlFor="inv-email">Email <span className="text-red-500">*</span></Label>
+                            <Input
+                                id="inv-email"
+                                type="email"
+                                placeholder="employe@entreprise.com"
+                                value={form.email}
+                                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="inv-role">Rôle</Label>
+                            {roles.length > 0 ? (
+                                <Select value={form.roleId} onValueChange={v => setForm(f => ({ ...f, roleId: v }))}>
+                                    <SelectTrigger id="inv-role">
+                                        <SelectValue placeholder="Sélectionner un rôle…" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {roles.map((r: any) => (
+                                            <SelectItem key={r.id ?? r.code} value={r.id ?? r.code}>
+                                                {r.name ?? r.code}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : (
+                                <Input
+                                    id="inv-role"
+                                    placeholder="ID du rôle"
+                                    value={form.roleId}
+                                    onChange={e => setForm(f => ({ ...f, roleId: e.target.value }))}
+                                />
+                            )}
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="inv-agency">Agence / Siège (agencyId)</Label>
+                            <Input
+                                id="inv-agency"
+                                placeholder="UUID de l'agence siège"
+                                value={form.agencyId}
+                                onChange={e => setForm(f => ({ ...f, agencyId: e.target.value }))}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="inv-perms">Permissions supplémentaires (séparées par virgule)</Label>
+                            <Input
+                                id="inv-perms"
+                                placeholder="sales:read, inventory:read"
+                                value={form.permissions}
+                                onChange={e => setForm(f => ({ ...f, permissions: e.target.value }))}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setInviteOpen(false)}>Annuler</Button>
+                        <Button onClick={handleInviteSubmit} disabled={saving}>
+                            {saving ? "Envoi…" : "Envoyer l'invitation"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

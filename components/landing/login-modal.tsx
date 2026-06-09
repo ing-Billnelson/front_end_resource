@@ -1,5 +1,7 @@
 "use client";
 
+"use client";
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import {
   Eye,
   EyeOff,
@@ -15,14 +16,12 @@ import {
   Lock,
   User,
   Building2,
-  Chrome,
-  Facebook,
-  Github
 } from 'lucide-react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { loginUser, registerUser } from '@/lib/api';
 import { OrganizationsService } from '@/lib/services/OrganizationsService';
+import { useAuthStore } from '@/lib/stores/auth.store';
 import { LoginData } from '@/types/personnel';
 import { toast } from 'sonner';
 
@@ -34,7 +33,9 @@ interface LoginModalProps {
 interface RegisterFormData {
   firstName: string;
   lastName: string;
+  username?: string;
   email: string;
+  phoneNumber?: string;
   company: string;
   password: string;
   confirmPassword: string;
@@ -42,6 +43,7 @@ interface RegisterFormData {
 
 export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const router = useRouter();
+  const { isAuthenticated } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
@@ -75,22 +77,28 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const handleRegister = async (data: RegisterFormData) => {
     setIsLoading(true);
     try {
-      const { confirmPassword, ...registerData } = data;
-      const newUser = await registerUser(registerData);
-      if (newUser) {
+      const { confirmPassword, company, ...rest } = data;
+      const session = await registerUser({
+        ...rest,
+        accountType: 'BUSINESS',
+        businessType: 'RETAIL',
+        onboardingData: { tradeName: company },
+      });
+      // If sign-up returned an accessToken the user is already authenticated — go directly to onboarding.
+      if (session?.accessToken || isAuthenticated) {
+        toast.success('Compte créé ! Configurez votre organisation.');
+        onClose();
+        router.push('/onboarding');
+      } else {
         toast.success('Inscription réussie ! Vous pouvez maintenant vous connecter.');
         setActiveTab('login');
-        loginForm.reset({ email: newUser.email, password: '' });
+        loginForm.reset({ email: data.email, password: '' });
       }
     } catch (error: any) {
       toast.error(error.message || "Erreur d'inscription");
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleSocialLogin = (provider: string) => {
-    console.log(`Connexion avec ${provider}`);
   };
 
   return (
@@ -233,6 +241,22 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                             {registerForm.formState.errors.email && (
                                 <p className="text-sm text-red-600">{registerForm.formState.errors.email.message}</p>
                             )}
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="username">Identifiant (username)</Label>
+                            <Input
+                                id="username"
+                                placeholder="jean.dupont"
+                                {...registerForm.register('username')}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="phoneNumber">Téléphone</Label>
+                            <Input
+                                id="phoneNumber"
+                                placeholder="+237 6XX XX XX XX"
+                                {...registerForm.register('phoneNumber')}
+                            />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="company">Entreprise</Label>
