@@ -3,12 +3,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-  ArrowRight, Menu, X, ChevronRight,
+  ArrowRight, ChevronRight, X,
   Calculator, Landmark, CreditCard, UserCheck,
   Cpu, FolderOpen, ShoppingCart, Users2,
   Warehouse, CheckCircle, TrendingUp,
   RefreshCw, BarChart2, Star,
 } from 'lucide-react';
+import { MarketingNavbar } from './marketing-navbar';
+import { MarketingFooter } from './marketing-footer';
 import { LoginModal } from './login-modal';
 
 // ─── Problèmes résolus ────────────────────────────────────────────────────────
@@ -279,7 +281,6 @@ function StatItem({ value, label, start }: { value: number; label: string; start
 
 export function LandingPage() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeModule, setActiveModule] = useState(0);
   const [statsVisible, setStatsVisible] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null);
@@ -301,45 +302,7 @@ export function LandingPage() {
     <div className="min-h-screen bg-white text-gray-900 antialiased">
 
       {/* ── Navigation ── */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between h-16">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <TrendingUp className="h-4 w-4 text-white" />
-            </div>
-            <div>
-              <span className="text-base font-bold text-gray-900 leading-none">KSM</span>
-              <span className="block text-[10px] text-gray-400 leading-none mt-0.5 hidden sm:block">Opérations Commerciales</span>
-            </div>
-          </div>
-
-          <nav className="hidden md:flex items-center gap-8 text-sm text-gray-500">
-            <a href="#pourquoi" className="hover:text-gray-900 transition-colors">Pourquoi KSM</a>
-            <a href="#modules" className="hover:text-gray-900 transition-colors">Fonctionnalités</a>
-            <a href="#comment" className="hover:text-gray-900 transition-colors">Comment ça marche</a>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => setIsLoginOpen(true)} className="hidden md:flex text-sm text-gray-600">
-              Se connecter
-            </Button>
-            <Button size="sm" onClick={() => setIsLoginOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg">
-              Essayer gratuitement
-            </Button>
-            <button className="md:hidden p-2" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-100 px-6 py-4 flex flex-col gap-4 text-sm text-gray-600 bg-white">
-            <a href="#pourquoi" onClick={() => setMobileMenuOpen(false)}>Pourquoi KSM</a>
-            <a href="#modules" onClick={() => setMobileMenuOpen(false)}>Fonctionnalités</a>
-            <a href="#comment" onClick={() => setMobileMenuOpen(false)}>Comment ça marche</a>
-          </div>
-        )}
-      </header>
+      <MarketingNavbar />
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-20 pb-24 px-6 lg:px-8">
@@ -366,7 +329,7 @@ export function LandingPage() {
               Démarrer gratuitement <ArrowRight className="h-5 w-5" />
             </Button>
             <Button size="lg" variant="outline" className="gap-2 rounded-xl px-8 py-3 text-base border-gray-200 text-gray-600">
-              <a href="#comment">Voir comment ça marche</a>
+              <a href="/tarifs">Voir les tarifs</a>
             </Button>
           </div>
 
@@ -615,23 +578,7 @@ export function LandingPage() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="bg-gray-950 py-10 px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center">
-              <TrendingUp className="h-3.5 w-3.5 text-white" />
-            </div>
-            <span className="font-bold text-white">KSM</span>
-            <span className="text-gray-600 text-sm">Opérations Commerciales</span>
-          </div>
-          <div className="flex gap-8 text-sm text-gray-500">
-            <a href="#pourquoi" className="hover:text-gray-300 transition-colors">Pourquoi KSM</a>
-            <a href="#modules" className="hover:text-gray-300 transition-colors">Fonctionnalités</a>
-            <a href="#comment" className="hover:text-gray-300 transition-colors">Comment ça marche</a>
-          </div>
-          <p className="text-xs text-gray-600">© {new Date().getFullYear()} KSM. Tous droits réservés.</p>
-        </div>
-      </footer>
+      <MarketingFooter />
 
       <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
     </div>
