@@ -165,6 +165,9 @@ export class EmployeesRolesService {
     static resendInvitation(_id: string): Promise<void> {
         return Promise.reject(new Error("Renvoi d'invitation non disponible sur ce backend."));
     }
+    static getCustomerPrefill(_id: string): Promise<any> {
+        return Promise.reject(new Error("Pré-remplissage depuis un employé non disponible sur ce backend."));
+    }
 
     // ── Roles ───────────────────────────────────────────────────────────────
 

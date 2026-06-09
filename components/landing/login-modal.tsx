@@ -80,6 +80,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
       const { confirmPassword, company, ...rest } = data;
       const session = await registerUser({
         ...rest,
+        company,
         accountType: 'BUSINESS',
         businessType: 'RETAIL',
         onboardingData: { tradeName: company },
