@@ -21,6 +21,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { EmployeesRolesService } from "@/lib/services/EmployeesRolesService"
 import { LogoUpload } from "@/components/ui/logo-upload"
 import { LogoUploader } from "../ui/logo-uploader"
+import { usePersistedForm } from "@/hooks/usePersistedForm"
+import { ServiceUpsellDialog, useServiceUpsell } from "@/components/ui/service-upsell-dialog"
 
 interface CreateTierDialogProps {
     type: TierType
@@ -122,6 +124,7 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
     const [selectedEmployee, setSelectedEmployee] = useState<OrganizationMember | null>(null)
     const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
     const { addTier, fetchTiers } = useTiersStore()
+    const { withSubscriptionGuard, upsellProps } = useServiceUpsell()
 
     const form = useForm<FormValues>({
         resolver: zodResolver(baseSchema),
@@ -139,6 +142,9 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
             contact: "", familleProspect: "",
         },
     })
+
+    // Persiste le formulaire en cours de saisie (restauré si on ferme/rouvre le dialog)
+    const { clearPersisted } = usePersistedForm(`create-tier:${type}`, form)
 
     const watchedCategories = form.watch("categoriesVente") || []
     const isInternal = form.watch("isInternal")
@@ -197,15 +203,16 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                 ...(type === 'commercial' && { agentType: values.agentType || 'INTERNAL' as const, commission: values.commission || 0 }),
                 ...(type === 'prospect' && { potential: values.potential || 'MEDIUM' as const }),
             } as Tier
-            await addTier(newTier)
+            await withSubscriptionGuard(() => addTier(newTier))
             fetchTiers()
+            clearPersisted()
             form.reset()
             setEmployeeSearch('')
             setSelectedEmployee(null)
             setLogoUrl(undefined)
             setOpen(false)
+            toast.success(`${typeLabels[type]} créé avec succès.`)
         } catch (error: any) {
-            console.error("Error creating tier", error)
             toast.error(error?.message || "Erreur lors de la création")
         }
     }
@@ -216,6 +223,12 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                 <Plus className="mr-2 h-4 w-4" />
                 {label || `Nouveau ${typeLabels[type]}`}
             </Button>
+
+            {/* Dialog d'activation de service (upsell abonnement) */}
+            <ServiceUpsellDialog
+                {...upsellProps}
+                onSubscribed={() => { upsellProps.onSubscribed?.(); fetchTiers(); }}
+            />
 
             <TiersDraggableDialog
                 isOpen={open}
