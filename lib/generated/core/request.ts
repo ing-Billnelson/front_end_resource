@@ -268,7 +268,10 @@ export const catchErrorCodes = (options: ApiRequestOptions, result: ApiResult): 
                 ? result.body.message
                 : result.body?.detail ?? result.body?.error
         const finalMessage = bodyMessage || error
-        console.error(`[API ${result.status}] ${options.method} ${result.url} →`, result.body)
+        // Log server errors (5xx) only — 4xx are expected application states (404 = not found, 401 = unauth…)
+        if (result.status >= 500) {
+            console.error(`[API ${result.status}] ${options.method} ${result.url} →`, result.body)
+        }
         throw new ApiError(options, result, finalMessage);
     }
 
