@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Building2, User, CheckCircle2 } from "lucide-react"
+import { Building2, User, CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
 
 // ── Step 1: Business Actor ─────────────────────────────────────────────────
 const actorSchema = z.object({
@@ -94,9 +94,10 @@ export default function OnboardingPage() {
                 </div>
 
                 {error && (
-                    <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2 text-center">
-                        {error}
-                    </p>
+                    <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700">
+                        <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                        <span>{error}</span>
+                    </div>
                 )}
 
                 {step === 'actor' && (
@@ -174,12 +175,12 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(handleSubmit)} noValidate className="space-y-4">
                         <FormField control={form.control} name="name" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Nom de l'entreprise / du porteur <span className="text-red-500">*</span></FormLabel>
                                 <FormControl><Input placeholder="Ex: Andegue Consulting" {...field} /></FormControl>
-                                <FormMessage />
+                                <FormMessage className="flex items-center gap-1 text-xs"><AlertCircle className="h-3 w-3" /></FormMessage>
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="contactPhone" render={({ field }) => (
@@ -209,7 +210,7 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
                             </FormItem>
                         )} />
                         <Button type="submit" className="w-full" disabled={saving}>
-                            {saving ? "Enregistrement..." : "Continuer →"}
+                            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Enregistrement…</> : "Continuer →"}
                         </Button>
                     </form>
                 </Form>
@@ -299,7 +300,7 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(handleSubmit)} noValidate className="space-y-4">
                         <FormField control={form.control} name="name" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Nom de l'organisation <span className="text-red-500">*</span></FormLabel>
@@ -350,7 +351,7 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                             </FormItem>
                         )} />
                         <Button type="submit" className="w-full" disabled={saving}>
-                            {saving ? "Création en cours..." : "Créer l'organisation"}
+                            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Création en cours…</> : "Créer l'organisation"}
                         </Button>
                     </form>
                 </Form>

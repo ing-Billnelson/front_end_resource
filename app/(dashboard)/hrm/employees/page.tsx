@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Mail } from "lucide-react";
+import { Plus, Trash2, Mail, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface InviteForm {
@@ -24,6 +24,7 @@ export default function HrmEmployeesPage() {
     const [loading, setLoading] = useState(true);
     const [inviteOpen, setInviteOpen] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState<string | null>(null);
     const [form, setForm] = useState<InviteForm>({ email: '', roleId: '', agencyId: '', permissions: '' });
 
     const load = () => {
@@ -42,7 +43,11 @@ export default function HrmEmployeesPage() {
     };
 
     const handleInviteSubmit = async () => {
-        if (!form.email) { toast.error("L'email est requis."); return; }
+        setFormError(null);
+        if (!form.email || !/\S+@\S+\.\S+/.test(form.email)) {
+            setFormError("Veuillez saisir un email valide.");
+            return;
+        }
         setSaving(true);
         try {
             const permissionIds = form.permissions
@@ -54,12 +59,12 @@ export default function HrmEmployeesPage() {
                 agencyId: form.agencyId || undefined,
                 permissions: permissionIds,
             });
-            toast.success("Invitation envoyée.");
+            toast.success("Invitation envoyée avec succès.");
             setInviteOpen(false);
             setForm({ email: '', roleId: '', agencyId: '', permissions: '' });
             load();
         } catch (e: any) {
-            toast.error(e?.message ?? "Erreur lors de l'invitation");
+            setFormError(e?.message ?? "Erreur lors de l'invitation");
         } finally {
             setSaving(false);
         }
@@ -141,20 +146,27 @@ export default function HrmEmployeesPage() {
             )}
 
             {/* Invite Dialog */}
-            <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+            <Dialog open={inviteOpen} onOpenChange={(open) => { setInviteOpen(open); if (!open) setFormError(null); }}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Inviter un employé</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
+                        {formError && (
+                            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700">
+                                <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                                <span>{formError}</span>
+                            </div>
+                        )}
                         <div className="space-y-2">
                             <Label htmlFor="inv-email">Email <span className="text-red-500">*</span></Label>
                             <Input
                                 id="inv-email"
                                 type="email"
                                 placeholder="employe@entreprise.com"
+                                className={formError && !form.email ? 'border-red-400 focus-visible:ring-red-300' : ''}
                                 value={form.email}
-                                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                                onChange={e => { setFormError(null); setForm(f => ({ ...f, email: e.target.value })); }}
                             />
                         </div>
                         <div className="space-y-2">
@@ -201,9 +213,9 @@ export default function HrmEmployeesPage() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setInviteOpen(false)}>Annuler</Button>
+                        <Button variant="outline" onClick={() => setInviteOpen(false)} disabled={saving}>Annuler</Button>
                         <Button onClick={handleInviteSubmit} disabled={saving}>
-                            {saving ? "Envoi…" : "Envoyer l'invitation"}
+                            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Envoi…</> : "Envoyer l'invitation"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
