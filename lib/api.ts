@@ -230,6 +230,9 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
     if (!selectionToken || !context?.contextId) {
         throw new Error("Aucun contexte d'accès disponible pour ce compte.");
     }
+    // tenantId is at the context level in discover-contexts response — capture it here
+    // before select-context, because the session in select-context may not include it.
+    const contextTenantId: string | undefined = context.tenantId ?? undefined;
     const organizationId = context.organizations?.[0]?.organizationId;
 
     const selectRes = await fetch(`${API_PREFIX}/auth/select-context`, {
@@ -251,13 +254,15 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
     const contextual = unwrap<{ selectedOrganizationId?: string; session?: any }>(await selectRes.json());
     const session = contextual?.session ?? contextual;
     const mapped = mapLoginSession(session, principal);
+    // Prefer tenantId from context (discover-contexts) over session (which often omits it)
+    const resolvedTenantId = mapped.tenantId || contextTenantId;
     const resolvedOrg = contextual?.selectedOrganizationId ?? mapped.organizationId;
 
-    useAuthStore.getState().setAuth(mapped.token, { ...mapped.user, organizationId: resolvedOrg }, mapped.tenantId);
+    useAuthStore.getState().setAuth(mapped.token, { ...mapped.user, organizationId: resolvedOrg }, resolvedTenantId);
     if (resolvedOrg) {
         useAuthStore.getState().setOrganizationId(resolvedOrg);
     } else {
-        // Resolve via JWT claims / /api/users/me / /api/organizations/my
+        // tenantId is now stored — resolveOrganizationId() can send X-Tenant-Id
         await resolveOrganizationId();
     }
 

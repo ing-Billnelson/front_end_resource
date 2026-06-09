@@ -13,7 +13,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { loginUser, registerUser } from '@/lib/api';
-import { OrganizationsService } from '@/lib/services/OrganizationsService';
 import { useAuthStore } from '@/lib/stores/auth.store';
 import { toast } from 'sonner';
 
@@ -158,17 +157,13 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     setServerError(null);
     setIsLoading(true);
     try {
-      const user = await loginUser(data as any);
-      if (user) {
-        let hasOrg = false;
-        try {
-          const orgs = await OrganizationsService.getMyOrganizations();
-          hasOrg = Array.isArray(orgs) && orgs.length > 0;
-        } catch { hasOrg = false; }
-        toast.success('Connexion réussie !');
-        onClose();
-        router.push(hasOrg ? '/dashboard' : '/onboarding');
-      }
+      await loginUser(data as any);
+      // loginUser() already resolves and stores organizationId — read it from the store
+      // directly instead of making another API call that could fail due to missing headers.
+      const { organizationId } = useAuthStore.getState();
+      toast.success('Connexion réussie !');
+      onClose();
+      router.push(organizationId ? '/dashboard' : '/onboarding');
     } catch (error: any) {
       setServerError(error.message || 'Email ou mot de passe invalide.');
     } finally {
