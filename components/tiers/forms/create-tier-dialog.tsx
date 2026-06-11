@@ -50,6 +50,7 @@ const typeLabels: Record<TierType, string> = {
 const baseSchema = z.object({
     // Identité
     logoUrl: z.string().optional(),
+    referenceCode: z.string().optional(),
     name: z.string().min(2, "Le nom est requis (min 2 caractères)"),
     shortName: z.string().optional(),
     isInternal: z.boolean().optional(),
@@ -301,9 +302,15 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                             <FormControl><Input placeholder="Ex: BC" {...field} /></FormControl>
                                         </FormItem>
                                     )} />
-                                    <div className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
-                                        <span className="text-xs font-medium text-gray-500 flex-1">Code : <span className="text-blue-600">auto-généré</span></span>
-                                    </div>
+                                    <FormField control={form.control} name="referenceCode" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Code référence</FormLabel>
+                                            <FormControl>
+                                                <Input placeholder="Ex: CLI-2026-001 (auto si vide)" className="font-mono" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
                                 </div>
 
                                 {/* Internal tiers toggle (clients only) */}

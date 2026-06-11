@@ -165,6 +165,8 @@ export const registerUser = async (data: RegisterData & {
             plan: session?.plan ?? 'FREE_TIER',
             onboardingStatus: session?.onboardingStatus ?? 'IN_PROGRESS',
             onboardingStep: session?.onboardingStep,
+            // Keep the company name for pre-filling the org creation form during onboarding
+            pendingOrgName: (data as any).company ?? undefined,
         };
         useAuthStore.getState().setAuth(accessToken, user, tenantId);
     }

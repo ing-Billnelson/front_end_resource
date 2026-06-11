@@ -1,23 +1,27 @@
 "use client";
 
 import { UserNav } from "./user-nav";
+import { OrgSwitcher } from "./org-switcher";
 import { Button } from "../ui/button";
-import { Menu, Search, Settings, HelpCircle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Menu, Search, Settings, HelpCircle } from "lucide-react";
 import { Input } from "../ui/input";
 import { useSidebar } from "@/hooks/useSidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import Link from "next/link";
+import { useAuthStore } from "@/lib/stores/auth.store";
 
 export function Header() {
   const { isCollapsed, toggle } = useSidebar();
+  const { user } = useAuthStore();
 
   return (
     <header className="flex-shrink-0 h-16 flex items-center px-4 md:px-6 bg-transparent">
       <Button variant="ghost" size="icon" className="mr-2" onClick={toggle}>
         <Menu className="h-5 w-5 text-gray-600" />
       </Button>
-      <div className="font-semibold text-lg tracking-tight text-gray-700 mr-6">
-        KSM
+      {/* Org switcher in header */}
+      <div className="mr-4">
+        <OrgSwitcher />
       </div>
 
       <div className="flex-1 max-w-2xl">

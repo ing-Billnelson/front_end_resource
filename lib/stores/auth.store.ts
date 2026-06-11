@@ -13,6 +13,9 @@ export interface AuthUser {
   onboardingStatus: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
   onboardingStep?: number;
   active?: boolean;
+  photoUri?: string;
+  orgLogoUri?: string;
+  pendingOrgName?: string; // company name from sign-up, used to pre-fill org creation
 }
 
 interface AuthState {
@@ -63,6 +66,34 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+/**
+ * Tries to extract tenantId from the JWT payload (sub-claim or custom claim).
+ * Writes it to the store if found. No-op if already set.
+ */
+export function resolveTenantFromJwt(): string | null {
+  try {
+    const raw = localStorage.getItem("comops-auth");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const token: string | null = parsed?.state?.token ?? null;
+    if (!token) return null;
+    const existing: string | null = parsed?.state?.tenantId ?? null;
+    if (existing) return existing;
+    // Decode JWT payload
+    const b64 = token.split(".")[1];
+    if (!b64) return null;
+    const payload = JSON.parse(atob(b64.replace(/-/g, "+").replace(/_/g, "/")));
+    const tenantId: string | null =
+      payload?.tenantId ?? payload?.tenant_id ?? payload?.tid ?? null;
+    if (tenantId) {
+      useAuthStore.getState().setTenantId(tenantId);
+    }
+    return tenantId;
+  } catch {
+    return null;
+  }
+}
 
 /** Reads token synchronously from localStorage — safe to call outside React. */
 export function getStoredToken(): string | null {

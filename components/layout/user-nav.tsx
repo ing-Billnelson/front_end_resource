@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -40,7 +40,8 @@ export function UserNav() {
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-9 rounded-full">
                     <Avatar className="h-9 w-9">
-                        <AvatarFallback className="bg-blue-600 text-white font-semibold text-sm">
+                        {user?.photoUri && <AvatarImage src={user.photoUri} alt={displayName} />}
+                        <AvatarFallback className="bg-[#1a73e8] text-white font-semibold text-sm">
                             {initials}
                         </AvatarFallback>
                     </Avatar>
@@ -48,12 +49,26 @@ export function UserNav() {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-60" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal pb-2">
-                    <div className="flex flex-col space-y-0.5">
-                        <p className="text-sm font-semibold leading-none text-gray-900">{displayName}</p>
-                        <p className="text-xs leading-none text-muted-foreground mt-1">{user?.email}</p>
-                        {user?.roles?.[0] && (
-                            <span className="text-[10px] font-mono text-gray-400 mt-0.5">{user.roles[0]}</span>
-                        )}
+                    <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0">
+                            {user?.photoUri ? (
+                                <img src={user.photoUri} alt={displayName}
+                                    className="w-10 h-10 rounded-full object-cover" />
+                            ) : (
+                                <div className="w-10 h-10 rounded-full bg-[#1a73e8] flex items-center justify-center">
+                                    <span className="text-white text-sm font-semibold">{initials}</span>
+                                </div>
+                            )}
+                        </div>
+                        <div className="flex flex-col space-y-0.5 min-w-0">
+                            <p className="text-sm font-semibold leading-none text-[#202124] truncate">{displayName}</p>
+                            <p className="text-xs leading-none text-[#5f6368] mt-1 truncate">{user?.email}</p>
+                            {user?.roles?.[0] && (
+                                <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e8f0fe] text-[#1a73e8]">
+                                    {user.roles[0].replace(/^ROLE_/, "").replace(/_/g, " ")}
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />

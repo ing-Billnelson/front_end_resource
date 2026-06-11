@@ -5,7 +5,8 @@ import { Camera, X, Loader2, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { API_BASE_URL } from "@/lib/api"
 import { FilesService } from "@/lib/services/FilesService"
-import { getStoredToken, getStoredOrganizationId } from "@/lib/stores/auth.store"
+import { getStoredToken, getStoredTenantId, getStoredOrganizationId } from "@/lib/stores/auth.store"
+import { clientAuthHeaders } from "@/lib/api"
 
 interface LogoUploadProps {
     currentUrl?: string
@@ -35,11 +36,14 @@ export function LogoUpload({ currentUrl, onUpload, onRemove, size = "md", label 
         const load = async () => {
             try {
                 const token = getStoredToken()
-                const tenantId = getStoredOrganizationId()
+                const tenantId = getStoredTenantId()
+                const organizationId = getStoredOrganizationId()
                 const res = await fetch(currentUrl, {
                     headers: {
+                        ...clientAuthHeaders(),
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        ...(tenantId ? { 'X-Tenant-ID': tenantId } : {}),
+                        ...(tenantId ? { "X-Tenant-Id": tenantId } : {}),
+                        ...(organizationId ? { "X-Organization-Id": organizationId } : {}),
                     },
                 })
                 if (!res.ok || cancelled) return
@@ -72,13 +76,14 @@ export function LogoUpload({ currentUrl, onUpload, onRemove, size = "md", label 
 
         try {
             const storedFile = await FilesService.uploadFile({ file })
-            
-            // The backend returns publicUrl like "/files/{id}" — make it absolute
-            const logoUrl = storedFile.publicUrl?.startsWith("http")
-                ? storedFile.publicUrl
-                : `${API_BASE_URL}${storedFile.publicUrl || `/files/${storedFile.id}`}`
-            
-            onUpload(logoUrl)
+            const fileId = storedFile.id
+            const logoUri = fileId
+                ? `${API_BASE_URL}/api/files/${fileId}`
+                : storedFile.publicUrl?.startsWith("http")
+                  ? storedFile.publicUrl
+                  : `${API_BASE_URL}${storedFile.publicUrl || ""}`
+
+            onUpload(logoUri)
         } catch (err) {
             console.error("Logo upload failed:", err)
             setPreview(currentUrl || null)

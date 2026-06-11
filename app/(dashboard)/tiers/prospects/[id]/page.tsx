@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { AuthedImage } from "@/components/ui/authed-image"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 import { ArrowLeft, Mail, Phone, MapPin, Calendar, Building2, CheckCircle2, Clock, ArrowRightLeft, Star, Loader2, Trash2} from "lucide-react"
 import { TiersProspect, TiersClient } from "@/types/tiers"
 import { format } from "date-fns"
@@ -76,7 +77,7 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
                     </DialogHeader>
                     <div className="flex items-center gap-3 p-4 rounded-lg bg-emerald-50 border border-emerald-200 mt-2">
                         <Avatar className="h-10 w-10 shrink-0">
-                            <AvatarImage src={prospect.logoUrl} alt={prospect.name} className="object-cover" />
+                            <AvatarImage src={getTierLogoUrl(prospect)} alt={prospect.name} className="object-cover" />
                             <AvatarFallback className="bg-orange-100 text-orange-800">{prospect.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -160,7 +161,7 @@ export default function ProspectDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
-                        <AuthedImage src={prospect.logoUrl} alt={prospect.name} className="h-full w-full object-cover rounded-full" />
+                        <AuthedImage src={getTierLogoUrl(prospect)} alt={prospect.name} className="h-full w-full object-cover rounded-full" />
                         <AvatarFallback className="text-xl font-bold bg-orange-100 text-orange-800">{prospect.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>

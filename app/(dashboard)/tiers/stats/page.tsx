@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { TiersClient, TiersFournisseur, TiersCommercial, TiersProspect } from "@/types/tiers"
 import { Users, Truck, Briefcase, UserPlus, TrendingUp, TrendingDown, CheckCircle2, Clock, AlertTriangle, BarChart3, Activity, Award, Building, CreditCard } from "lucide-react"
@@ -33,7 +34,11 @@ function SectionTitle({ icon: Icon, title, color }: any) {
 }
 
 export default function TiersStatsPage() {
-    const { tiers } = useTiersStore()
+    const { tiers, fetchTiers } = useTiersStore()
+
+    useEffect(() => {
+        fetchTiers({ includeBankAccounts: true })
+    }, [fetchTiers])
 
     const clients = tiers.filter((t): t is TiersClient => t.type === 'client')
     const fournisseurs = tiers.filter((t): t is TiersFournisseur => t.type === 'fournisseur')

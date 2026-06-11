@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { AuthedImage } from "@/components/ui/authed-image"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 import { useTiersStore } from "@/lib/tiers/store"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
@@ -95,7 +96,7 @@ export const clientColumns: ColumnDef<TiersClient>[] = [
                 <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center flex-shrink-0">
                         <AuthedImage
-                            src={client.logoUrl}
+                            src={getTierLogoUrl(client)}
                             alt={client.name}
                             className="h-full w-full object-cover"
                             fallback={<span className="text-blue-800 font-semibold text-sm leading-none">{client.name.charAt(0)}</span>}

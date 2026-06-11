@@ -10,7 +10,8 @@
     "json-server": "json-server --watch db.json --port 3001",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "check:backend": "node scripts/check-backend-integration.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.1.1",

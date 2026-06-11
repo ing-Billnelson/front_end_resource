@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { AuthedImage } from "@/components/ui/authed-image"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 import {
     ArrowLeft, Mail, Phone, MapPin, Calendar, Building2,
     CheckCircle2, Clock, TrendingUp, DollarSign, FileText,
@@ -120,7 +121,7 @@ export default function CommercialDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
-                        <AuthedImage src={commercial.logoUrl} alt={commercial.name} className="h-full w-full object-cover rounded-full" />
+                        <AuthedImage src={getTierLogoUrl(commercial)} alt={commercial.name} className="h-full w-full object-cover rounded-full" />
                         <AvatarFallback className="text-xl font-bold bg-green-100 text-green-800">{commercial.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>

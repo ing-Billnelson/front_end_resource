@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { AuthedImage } from "@/components/ui/authed-image"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, CreditCard, Package, FileText,
@@ -112,7 +113,7 @@ export default function ClientDetailPage() {
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
                     <Avatar className="h-14 w-14">
-                        <AuthedImage src={client.logoUrl} alt={client.name} className="h-full w-full object-cover rounded-full" />
+                        <AuthedImage src={getTierLogoUrl(client)} alt={client.name} className="h-full w-full object-cover rounded-full" />
                         <AvatarFallback className="text-xl font-bold bg-blue-100 text-blue-800">{client.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>

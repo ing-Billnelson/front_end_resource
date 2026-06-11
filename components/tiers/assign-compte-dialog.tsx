@@ -9,14 +9,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { useTiersStore } from "@/lib/tiers/store"
-import { getStoredToken, getStoredOrganizationId } from "@/lib/stores/auth.store"
-import { ACCOUNTING_API_URL } from "@/lib/api"
-import { Tier, CompteBancaire } from "@/types/tiers"
+import { Tier } from "@/types/tiers"
 import { Plus, Building, CreditCard, Wand2, Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { suggestAccountingAccount } from "@/lib/tiers/backend-mapper"
+import { getTierBankAccountService } from "@/lib/tiers/tier-bank-accounts"
 
 const comptableSchema = z.object({
-    accountingAccount: z.string().min(3, "Le numéro de compte doit avoir au moins 3 caractères").regex(/^[0-9]/, "Doit commencer par un chiffre (ex: 411001, 401002)"),
+    accountingAccount: z
+        .string()
+        .min(3, "Le numéro de compte doit avoir au moins 3 caractères")
+        .regex(/^[0-9]/, "Doit commencer par un chiffre (ex: 411001, 401002)"),
 })
 
 const bancaireSchema = z.object({
@@ -27,129 +30,143 @@ const bancaireSchema = z.object({
 
 interface AssignCompteDialogProps {
     tier: Tier
-    type: 'comptable' | 'bancaire'
+    type: "comptable" | "bancaire"
     compact?: boolean
 }
 
 export function AssignCompteDialog({ tier, type, compact = false }: AssignCompteDialogProps) {
     const [open, setOpen] = useState(false)
     const [isGenerating, setIsGenerating] = useState(false)
-    const { updateTier } = useTiersStore()
+    const [isSaving, setIsSaving] = useState(false)
+    const { updateTier, syncTierBankAccounts } = useTiersStore()
 
     const comptableForm = useForm<z.infer<typeof comptableSchema>>({
         resolver: zodResolver(comptableSchema),
-        defaultValues: { accountingAccount: tier.accountingAccount || '' },
+        defaultValues: { accountingAccount: tier.accountingAccount || "" },
     })
 
     const bancaireForm = useForm<z.infer<typeof bancaireSchema>>({
         resolver: zodResolver(bancaireSchema),
-        defaultValues: { banque: '', iban: '', bic: '' },
+        defaultValues: { banque: "", iban: "", bic: "" },
     })
 
     const handleAssignComptable = async (values: z.infer<typeof comptableSchema>) => {
-        await updateTier(tier.id, { accountingAccount: values.accountingAccount })
-        setOpen(false)
+        try {
+            setIsSaving(true)
+            await updateTier(tier.id, { accountingAccount: values.accountingAccount })
+            toast.success("Compte comptable assigné.")
+            setOpen(false)
+        } catch (error: any) {
+            toast.error(error?.message ?? "Impossible d'assigner le compte comptable.")
+        } finally {
+            setIsSaving(false)
+        }
     }
 
-    const handleGenerateAccount = async () => {
+    const handleGenerateAccount = () => {
+        setIsGenerating(true)
         try {
-            setIsGenerating(true)
-            const response = await fetch(`${ACCOUNTING_API_URL}/accounting/comptes/generate`, {
-                method: 'POST',
-                headers: {
-                    'accept': '*/*',
-                    'Authorization': `Bearer ${getStoredToken() ?? ''}`,
-                    'X-Organization-ID': getStoredOrganizationId() ?? '',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    name: tier.name,
-                    type: tier.type.toUpperCase(),
-                    notes: tier.description || `Compte pour ${tier.name}`,
-                    externalId: tier.id
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error("Erreur de l'API comptabilité");
-            }
-
-            const textResponse = await response.text();
-            let generatedAccount = textResponse;
-            try {
-                const jsonResponse = JSON.parse(textResponse);
-                if (jsonResponse.code) generatedAccount = jsonResponse.code;
-                else if (jsonResponse.numeroCompte) generatedAccount = jsonResponse.numeroCompte;
-                else if (jsonResponse.accountNumber) generatedAccount = jsonResponse.accountNumber;
-            } catch (e) {
-                // If textResponse is just a string, it will be mapped correctly
-            }
-
-            // Remove any potential quotes returned as text from API
-            generatedAccount = generatedAccount.replace(/^"(.*)"$/, '$1');
-
-            // Save the generated account directly using the store method as requested
-            await updateTier(tier.id, { accountingAccount: generatedAccount });
-            setOpen(false);
-        } catch (error) {
-            console.error("Erreur de génération:", error);
-            toast.error("Impossible de générer le compte comptable automatiquement.");
+            const generated = suggestAccountingAccount(tier.type, tier.id)
+            comptableForm.setValue("accountingAccount", generated)
+            toast.success(`Suggestion OHADA : ${generated}`)
         } finally {
-            setIsGenerating(false);
+            setIsGenerating(false)
         }
     }
 
     const handleAssignBancaire = async (values: z.infer<typeof bancaireSchema>) => {
-        const newAccount: CompteBancaire = {
-            id: crypto.randomUUID(),
-            banque: values.banque,
-            iban: values.iban.replace(/\s/g, ''),
-            bic: values.bic.toUpperCase(),
+        const service = getTierBankAccountService(tier.type)
+        if (!service) {
+            toast.error("Comptes bancaires non disponibles pour ce type de tiers.")
+            return
         }
-        const currentAccounts = tier.comptesBancaires || []
-        await updateTier(tier.id, { comptesBancaires: [...currentAccounts, newAccount] })
-        bancaireForm.reset()
-        setOpen(false)
+        try {
+            setIsSaving(true)
+            await service.add(tier.id, {
+                label: values.banque,
+                bankName: values.banque,
+                iban: values.iban.replace(/\s/g, ""),
+                swiftBic: values.bic.toUpperCase(),
+                currency: "XAF",
+            })
+            await syncTierBankAccounts(tier.id, tier.type)
+            toast.success("Compte bancaire ajouté.")
+            bancaireForm.reset()
+            setOpen(false)
+        } catch (error: any) {
+            toast.error(error?.message ?? "Impossible d'ajouter le compte bancaire.")
+        } finally {
+            setIsSaving(false)
+        }
     }
 
-    const isComptable = type === 'comptable'
+    const isComptable = type === "comptable"
     const Icon = isComptable ? Building : CreditCard
     const buttonLabel = isComptable
-        ? (tier.accountingAccount ? 'Modifier compte' : 'Assigner')
-        : 'Ajouter compte'
+        ? tier.accountingAccount
+            ? "Modifier compte"
+            : "Assigner"
+        : "Ajouter compte"
 
     const suggestedAccount = isComptable
-        ? tier.type === 'client' ? '411' : tier.type === 'fournisseur' ? '401' : tier.type === 'commercial' ? '421' : '469'
-        : ''
+        ? tier.type === "client"
+            ? "411"
+            : tier.type === "fournisseur"
+              ? "401"
+              : tier.type === "commercial"
+                ? "421"
+                : "469"
+        : ""
 
     return (
         <>
             <Button
                 variant={compact ? "ghost" : "outline"}
                 size="sm"
-                className={compact ? "h-6 w-6 p-0 text-gray-500" : "h-7 px-2 py-0 text-xs border-orange-300 text-orange-700 hover:bg-orange-100"}
-                onClick={(e) => { e.stopPropagation(); setOpen(true) }}
+                className={
+                    compact
+                        ? "h-6 w-6 p-0 text-gray-500"
+                        : "h-7 px-2 py-0 text-xs border-orange-300 text-orange-700 hover:bg-orange-100"
+                }
+                onClick={(e) => {
+                    e.stopPropagation()
+                    setOpen(true)
+                }}
             >
                 {compact ? <Plus className="h-3 w-3" /> : buttonLabel}
             </Button>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-md" onClick={e => e.stopPropagation()}>
+                <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Icon className="h-5 w-5 text-blue-600" />
-                            {isComptable ? `Assigner Compte Comptable — ${tier.name}` : `Ajouter Compte Bancaire — ${tier.name}`}
+                            {isComptable
+                                ? `Assigner Compte Comptable — ${tier.name}`
+                                : `Ajouter Compte Bancaire — ${tier.name}`}
                         </DialogTitle>
                     </DialogHeader>
 
                     {isComptable ? (
                         <Form {...comptableForm}>
-                            <form onSubmit={comptableForm.handleSubmit(handleAssignComptable)} className="space-y-4">
+                            <form
+                                onSubmit={comptableForm.handleSubmit(handleAssignComptable)}
+                                className="space-y-4"
+                            >
                                 <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-700">
                                     <p className="font-medium mb-1">Format OHADA :</p>
-                                    <p>• Client → <code className="bg-blue-100 px-1 rounded">411XXX</code> (Clients)</p>
-                                    <p>• Fournisseur → <code className="bg-blue-100 px-1 rounded">401XXX</code> (Fournisseurs)</p>
-                                    <p>• Commercial → <code className="bg-blue-100 px-1 rounded">421XXX</code> (Personnel)</p>
+                                    <p>
+                                        • Client → <code className="bg-blue-100 px-1 rounded">411XXX</code>{" "}
+                                        (Clients)
+                                    </p>
+                                    <p>
+                                        • Fournisseur →{" "}
+                                        <code className="bg-blue-100 px-1 rounded">401XXX</code> (Fournisseurs)
+                                    </p>
+                                    <p>
+                                        • Commercial →{" "}
+                                        <code className="bg-blue-100 px-1 rounded">421XXX</code> (Personnel)
+                                    </p>
                                 </div>
                                 <FormField
                                     control={comptableForm.control}
@@ -171,8 +188,12 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                                                     onClick={handleGenerateAccount}
                                                     disabled={isGenerating}
                                                 >
-                                                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4 mr-2" />}
-                                                    {isGenerating ? "" : "Générer"}
+                                                    {isGenerating ? (
+                                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                                    ) : (
+                                                        <Wand2 className="h-4 w-4 mr-2" />
+                                                    )}
+                                                    {isGenerating ? "" : "Suggérer"}
                                                 </Button>
                                             </div>
                                             <FormMessage />
@@ -180,14 +201,25 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                                     )}
                                 />
                                 <DialogFooter>
-                                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
-                                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">Assigner</Button>
+                                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                        Annuler
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={isSaving}
+                                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                                    >
+                                        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Assigner"}
+                                    </Button>
                                 </DialogFooter>
                             </form>
                         </Form>
                     ) : (
                         <Form {...bancaireForm}>
-                            <form onSubmit={bancaireForm.handleSubmit(handleAssignBancaire)} className="space-y-4">
+                            <form
+                                onSubmit={bancaireForm.handleSubmit(handleAssignBancaire)}
+                                className="space-y-4"
+                            >
                                 <FormField
                                     control={bancaireForm.control}
                                     name="banque"
@@ -195,7 +227,10 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                                         <FormItem>
                                             <FormLabel>Nom de la banque</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Ex: Afriland First Bank, BICEC, SCB..." {...field} />
+                                                <Input
+                                                    placeholder="Ex: Afriland First Bank, BICEC, SCB..."
+                                                    {...field}
+                                                />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -208,7 +243,11 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                                         <FormItem>
                                             <FormLabel>IBAN / Numéro de compte</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="CM21 XXXX XXXX XXXX XXXX" className="font-mono" {...field} />
+                                                <Input
+                                                    placeholder="CM21 XXXX XXXX XXXX XXXX"
+                                                    className="font-mono"
+                                                    {...field}
+                                                />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -221,15 +260,31 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                                         <FormItem>
                                             <FormLabel>Code BIC / SWIFT</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Ex: CCECMCMXXXX" className="font-mono" {...field} />
+                                                <Input
+                                                    placeholder="Ex: CCECMCMXXXX"
+                                                    className="font-mono"
+                                                    {...field}
+                                                />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
                                 <DialogFooter>
-                                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
-                                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">Ajouter</Button>
+                                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                        Annuler
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={isSaving}
+                                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                                    >
+                                        {isSaving ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                            "Ajouter"
+                                        )}
+                                    </Button>
                                 </DialogFooter>
                             </form>
                         </Form>

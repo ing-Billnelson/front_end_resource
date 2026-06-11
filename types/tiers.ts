@@ -291,7 +291,8 @@ export interface TierBase {
     longName?: string;
     description?: string;
     avatar?: string;
-    logoUrl?: string;           // URL du logo/avatar uploadé (backend field)
+    logoUrl?: string;
+    logoUri?: string;
     email: string;
     phoneNumber: string;
     website?: string;

@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { Tier } from "@/types/tiers"
 import { Building, CreditCard, CheckCircle2, AlertTriangle } from "lucide-react"
@@ -90,7 +91,11 @@ function CompletionStats({ tiers }: { tiers: Tier[] }) {
 }
 
 export default function CompletudeComptablePage() {
-    const { tiers } = useTiersStore()
+    const { tiers, fetchTiers, isLoading } = useTiersStore()
+
+    useEffect(() => {
+        fetchTiers({ includeBankAccounts: true })
+    }, [fetchTiers])
 
     const sansComptable = tiers.filter(t => !t.accountingAccount)
     const sansBancaire = tiers.filter(t => !t.comptesBancaires || t.comptesBancaires.length === 0)
@@ -105,6 +110,10 @@ export default function CompletudeComptablePage() {
             </div>
 
             <CompletionStats tiers={tiers} />
+
+            {isLoading && tiers.length === 0 && (
+                <p className="text-sm text-gray-400">Chargement des comptes bancaires…</p>
+            )}
 
             <Tabs defaultValue="sans-comptable">
                 <TabsList className="grid w-full grid-cols-4 max-w-2xl">

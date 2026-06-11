@@ -404,6 +404,8 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
 
             const orgId: string = (org as any)?.id ?? (org as any)?.organizationId
             if (orgId) {
+                // Store the new org immediately so settings pages can find it
+                useAuthStore.getState().setOrganizationId(orgId)
                 try {
                     await subscribeOrganizationService(orgId, {
                         serviceCode: 'HRM',

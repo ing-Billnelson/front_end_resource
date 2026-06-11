@@ -59,4 +59,9 @@ export class CustomerManagementService {
     static resendCredentials(_id: string): Promise<void> {
         return Promise.reject(new Error("Renvoi des identifiants portail non disponible sur ce backend."));
     }
+    static linkEmployee(customerId: string, memberId: string, organizationId: string): Promise<any> {
+        return pick(
+            CustomerControllerService.linkEmployee({ id: customerId, memberId, organizationId }),
+        );
+    }
 }

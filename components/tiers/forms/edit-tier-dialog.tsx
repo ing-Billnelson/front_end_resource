@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LogoUpload } from "@/components/ui/logo-upload"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 import { LogoUploader } from "../ui/logo-uploader"
 
 interface EditTierDialogProps {
@@ -116,7 +117,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
     const [open, setOpen] = useState(false)
-    const [logoUrl, setLogoUrl] = useState<string | undefined>(tier.logoUrl || undefined)
+    const [logoUrl, setLogoUrl] = useState<string | undefined>(getTierLogoUrl(tier))
     const { updateTier, fetchTiers } = useTiersStore()
 
     const clientData = tier.type === 'client' ? tier : null
@@ -127,7 +128,7 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
     const form = useForm<EditFormValues>({
         resolver: zodResolver(editSchema),
         defaultValues: {
-            logoUrl: tier.logoUrl || undefined,
+            logoUrl: getTierLogoUrl(tier),
             name: tier.name || "",
             shortName: tier.shortName || "",
             code: tier.code || "",

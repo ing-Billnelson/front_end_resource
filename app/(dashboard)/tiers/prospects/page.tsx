@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { AuthedImage } from "@/components/ui/authed-image"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportProspectsCsv } from "@/lib/tiers/export-csv"
@@ -64,7 +65,7 @@ const columns: ColumnDef<TiersProspect>[] = [
                 <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-full overflow-hidden bg-orange-100 flex items-center justify-center flex-shrink-0">
                         <AuthedImage
-                            src={p.logoUrl}
+                            src={getTierLogoUrl(p)}
                             alt={p.name}
                             className="h-full w-full object-cover"
                             fallback={<span className="text-orange-800 font-semibold text-sm leading-none">{p.name.charAt(0)}</span>}

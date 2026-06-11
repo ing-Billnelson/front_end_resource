@@ -7,38 +7,13 @@ import { Label } from "@/components/ui/label"
 import { Plus, Trash2, Star, StarOff, Loader2, Building2, AlertCircle } from "lucide-react"
 import { toast } from "sonner"
 import { TierType } from "@/types/tiers"
-import { CustomerManagementService } from "@/lib/services/CustomerManagementService"
-import { SupplierManagementService } from "@/lib/services/SupplierManagementService"
-import { SalesAgentManagementService } from "@/lib/services/SalesAgentManagementService"
+import { getTierBankAccountService } from "@/lib/tiers/tier-bank-accounts"
+import { useTiersStore } from "@/lib/tiers/store"
 import type { BankAccount } from "@/lib/models/BankAccount"
 
 interface BankAccountsTabProps {
     tierId: string
     tierType: TierType
-}
-
-const getService = (type: TierType) => {
-    switch (type) {
-        case 'client': return {
-            list: (id: string) => CustomerManagementService.getBankAccounts2(id),
-            add: (id: string, data: BankAccount) => CustomerManagementService.addBankAccount2(id, data),
-            remove: (id: string, baId: string) => CustomerManagementService.deleteBankAccount2(id, baId),
-            setPrimary: (id: string, baId: string) => CustomerManagementService.setPrimaryBankAccount2(id, baId),
-        }
-        case 'fournisseur': return {
-            list: (id: string) => SupplierManagementService.getBankAccounts(id),
-            add: (id: string, data: BankAccount) => SupplierManagementService.addBankAccount(id, data),
-            remove: (id: string, baId: string) => SupplierManagementService.deleteBankAccount(id, baId),
-            setPrimary: (id: string, baId: string) => SupplierManagementService.setPrimaryBankAccount(id, baId),
-        }
-        case 'commercial': return {
-            list: (id: string) => SalesAgentManagementService.getBankAccounts1(id),
-            add: (id: string, data: BankAccount) => SalesAgentManagementService.addBankAccount1(id, data),
-            remove: (id: string, baId: string) => SalesAgentManagementService.deleteBankAccount1(id, baId),
-            setPrimary: (id: string, baId: string) => SalesAgentManagementService.setPrimaryBankAccount1(id, baId),
-        }
-        default: return null
-    }
 }
 
 export function BankAccountsTab({ tierId, tierType }: BankAccountsTabProps) {
@@ -49,7 +24,8 @@ export function BankAccountsTab({ tierId, tierType }: BankAccountsTabProps) {
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
     const [form, setForm] = useState<Partial<BankAccount>>({ label: '', iban: '', swiftBic: '', bankName: '', currency: 'XAF' })
 
-    const service = React.useMemo(() => getService(tierType), [tierType])
+    const service = React.useMemo(() => getTierBankAccountService(tierType), [tierType])
+    const syncTierBankAccounts = useTiersStore((s) => s.syncTierBankAccounts)
 
     const fetchAccounts = useCallback(async () => {
         if (!service) return
@@ -57,13 +33,14 @@ export function BankAccountsTab({ tierId, tierType }: BankAccountsTabProps) {
         try {
             const data = await service.list(tierId)
             setAccounts(data || [])
+            await syncTierBankAccounts(tierId, tierType)
         } catch (err) {
             console.error("Failed to load bank accounts:", err)
             setAccounts([])
         } finally {
             setLoading(false)
         }
-    }, [tierId, service])
+    }, [tierId, service, syncTierBankAccounts, tierType])
 
     useEffect(() => { fetchAccounts() }, [fetchAccounts])
 
@@ -111,11 +88,11 @@ export function BankAccountsTab({ tierId, tierType }: BankAccountsTabProps) {
         }
     }
 
-    if (tierType === 'prospect') {
+    if (!service) {
         return (
             <div className="flex flex-col items-center justify-center py-8 text-gray-400">
                 <AlertCircle className="h-8 w-8 mb-2" />
-                <p className="text-sm">Les prospects n'ont pas de comptes bancaires</p>
+                <p className="text-sm">Comptes bancaires non disponibles pour ce type de tiers</p>
             </div>
         )
     }
