@@ -99,14 +99,17 @@ export class TierImportService {
             )
 
             if (!response.ok) {
-                let msg = "Erreur lors de l'import."
+                let body: Record<string, any> = {}
                 try {
-                    const body = await response.json()
-                    msg = body.message || body.error || body.errorCode || msg
+                    body = await response.json()
                 } catch {
                     /* ignore */
                 }
-                throw new Error(msg)
+                const msg = body.message || body.error || body.errorCode || "Erreur lors de l'import."
+                const error = new Error(msg) as Error & { errorCode?: string; status?: number }
+                error.errorCode = body.errorCode
+                error.status = response.status
+                throw error
             }
 
             const raw = unwrap<Record<string, any>>(await response.json())

@@ -11,8 +11,9 @@ import {
     TierImportType,
     TierImportResult,
 } from "@/lib/services/TierImportService"
-import { useTiersStore } from "@/lib/tiers/store"
-import { toast } from "sonner"
+import { resolveOrganizationId } from "@/lib/auth/resolve-org"
+import { parseSubscriptionError } from "@/lib/subscription-error"
+import { subscribeDefaultOrganizationServices } from "@/lib/services/OrganizationServicesSetup"
 
 const TYPE_LABELS: Record<TierImportType, string> = {
     CUSTOMER: 'Clients',
@@ -94,7 +95,27 @@ export function TierImportDialog({ defaultType = 'CUSTOMER' }: TierImportDialogP
             if (controller.signal.aborted) {
                 setError("Import annulé.")
             } else {
-                setError(err?.message || 'Erreur lors de l\'import')
+                const sub = parseSubscriptionError(err)
+                if (sub.isSubscriptionError) {
+                    try {
+                        const organizationId = await resolveOrganizationId()
+                        if (organizationId) {
+                            await subscribeDefaultOrganizationServices(organizationId)
+                            setError("Le service CRM vient d'être activé. Cliquez à nouveau sur « Importer ».")
+                            toast.success("Services activés — vous pouvez relancer l'import.")
+                            return
+                        }
+                    } catch {
+                        /* fallback */
+                    }
+                }
+                if (err?.name === "FetchTimeoutError" || /expiré|too long|timeout/i.test(err?.message ?? "")) {
+                    setError(
+                        "Le backend ne répond pas à l'import. Redémarrez-le avec scripts/restart-local-backend.sh puis réessayez.",
+                    )
+                } else {
+                    setError(err?.message || "Erreur lors de l'import")
+                }
             }
         } finally {
             if (abortRef.current === controller) {
