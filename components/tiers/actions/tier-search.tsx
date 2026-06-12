@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { TierAvatar } from "@/components/ui/tier-avatar"
 import { X } from "lucide-react"
 import { Tier } from "@/types/tiers"
 import { cn } from "@/lib/utils"
@@ -62,9 +62,7 @@ export function TiersSearch({ tiers, selectedTierIds, onSelectTiers, multiSelect
                         className={cn("gap-1 pr-1 text-xs", typeColors[tier.type])}
                         onClick={(e) => { e.stopPropagation(); handleRemove(tier.id); }}
                     >
-                        <Avatar className="h-4 w-4">
-                            <AvatarFallback className="text-[9px]">{tier.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
+                        <TierAvatar tier={tier} size="sm" className="h-4 w-4" />
                         {tier.name}
                         <X className="h-3 w-3 cursor-pointer" />
                     </Badge>
@@ -86,9 +84,7 @@ export function TiersSearch({ tiers, selectedTierIds, onSelectTiers, multiSelect
                                         className="cursor-pointer"
                                     >
                                         <div className="flex items-center gap-2 w-full">
-                                            <Avatar className="h-6 w-6">
-                                                <AvatarFallback className="text-[11px] bg-blue-100 text-blue-800">{tier.name.charAt(0)}</AvatarFallback>
-                                            </Avatar>
+                                            <TierAvatar tier={tier} size="sm" className="h-6 w-6" />
                                             <div className="flex-1 min-w-0">
                                                 <span className="font-medium text-sm truncate">{tier.name}</span>
                                                 <span className="text-xs text-gray-400 ml-2">{tier.city}</span>

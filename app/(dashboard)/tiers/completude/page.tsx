@@ -5,7 +5,7 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { Tier } from "@/types/tiers"
 import { Building, CreditCard, CheckCircle2, AlertTriangle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { TierAvatar } from "@/components/ui/tier-avatar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import Link from "next/link"
 import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
@@ -24,9 +24,7 @@ function TierRow({ tier }: { tier: Tier }) {
 
     return (
         <div className="flex items-center gap-4 py-3 border-b border-gray-50 last:border-0 hover:bg-gray-50 rounded-lg px-2 transition-colors">
-            <Avatar className="h-9 w-9 shrink-0">
-                <AvatarFallback className={`font-semibold text-sm ${cfg.bg} ${cfg.color}`}>{tier.name.charAt(0)}</AvatarFallback>
-            </Avatar>
+            <TierAvatar tier={tier} size="sm" />
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <Link href={cfg.href(tier.id)} className="text-sm font-medium hover:text-blue-600 hover:underline truncate">{tier.name}</Link>

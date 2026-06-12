@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react"
 import { Camera, Loader2, X } from "lucide-react"
+import { API_BASE_URL } from "@/lib/api"
 import { FilesService } from "@/lib"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { AuthedImage } from "@/components/ui/authed-image"
 
 interface LogoUploaderProps {
     name: string
@@ -26,7 +27,12 @@ export function LogoUploader({ name, value, onChange, colorClass = "bg-gray-100 
         setUploading(true)
         try {
             const stored = await FilesService.uploadFile({ file })
-            if (stored.publicUrl) onChange(stored.publicUrl)
+            const logoUri = stored.id
+                ? `${API_BASE_URL}/api/files/${stored.id}`
+                : stored.publicUrl?.startsWith("http")
+                  ? stored.publicUrl
+                  : `${API_BASE_URL}${stored.publicUrl || ""}`
+            onChange(logoUri)
         } catch {
             setError("Échec de l'upload, réessayez")
         } finally {
@@ -39,17 +45,21 @@ export function LogoUploader({ name, value, onChange, colorClass = "bg-gray-100 
     return (
         <div className="flex items-center gap-4">
             <div className="relative group shrink-0">
-                <Avatar
-                    className="h-16 w-16 cursor-pointer ring-2 ring-gray-200 ring-offset-1"
+                <div
+                    className="h-16 w-16 cursor-pointer ring-2 ring-gray-200 ring-offset-1 rounded-full overflow-hidden"
                     onClick={() => !uploading && inputRef.current?.click()}
                 >
-                    <AvatarImage src={value} alt={name} className="object-cover" />
-                    <AvatarFallback className={`text-xl font-bold ${colorClass}`}>
-                        {uploading
-                            ? <Loader2 className="h-5 w-5 animate-spin" />
-                            : initial}
-                    </AvatarFallback>
-                </Avatar>
+                    <AuthedImage
+                        src={value}
+                        alt={name}
+                        className="rounded-full"
+                        fallback={
+                            <div className={`flex h-full w-full items-center justify-center rounded-full text-xl font-bold ${colorClass}`}>
+                                {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : initial}
+                            </div>
+                        }
+                    />
+                </div>
                 <button
                     type="button"
                     onClick={() => !uploading && inputRef.current?.click()}

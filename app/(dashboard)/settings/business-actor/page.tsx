@@ -12,7 +12,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { UserCircle, Save, RefreshCw, FileText, MapPin, Camera, Loader2, Plus, Info, AlertTriangle } from "lucide-react"
-import { useAuthStore, resolveTenantFromJwt } from "@/lib/stores/auth.store"
+import { useAuthStore } from "@/lib/stores/auth.store"
+import { AuthService } from "@/lib/services/AuthService"
 import { toast } from "sonner"
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
@@ -57,6 +58,7 @@ export default function BusinessActorPage() {
     const [creating, setCreating] = useState(false)
     const [notFound, setNotFound] = useState(false)
     const [loadError, setLoadError] = useState<string | null>(null)
+    const [sessionBroken, setSessionBroken] = useState(false)
     const [uploadingPhoto, setUploadingPhoto] = useState(false)
     const [previewPhoto, setPreviewPhoto] = useState<string | null>(null)
     const photoInputRef = useRef<HTMLInputElement>(null)
@@ -79,8 +81,13 @@ export default function BusinessActorPage() {
         setLoading(true)
         setNotFound(false)
         setLoadError(null)
-        // Ensure tenantId is in the store before making API calls
-        if (!useAuthStore.getState().tenantId) resolveTenantFromJwt()
+        setSessionBroken(false)
+        const ok = await AuthService.bootstrapSession()
+        if (!ok) {
+            setSessionBroken(true)
+            setLoading(false)
+            return
+        }
         try {
             const data = await BusinessActorsService.getMyProfile1()
             setActor(data)
@@ -97,7 +104,8 @@ export default function BusinessActorPage() {
             })
         } catch (e: any) {
             const status = e?.status ?? e?.response?.status
-            if (status === 404) {
+            const code = e?.body?.errorCode ?? e?.errorCode
+            if (status === 404 || code === "BUSINESS_ACTOR_NOT_FOUND" || code === "NOT_FOUND") {
                 setNotFound(true)
             } else {
                 const msg = e?.body?.message ?? e?.message ?? "Erreur de chargement"
@@ -115,6 +123,8 @@ export default function BusinessActorPage() {
 
     const handleCreate = async (values: CreateActorForm) => {
         setCreating(true)
+        // Refresh session before submitting — ensures X-Tenant-Id is in headers
+        await AuthService.bootstrapSession()
         try {
             const patch = Object.fromEntries(
                 Object.entries(values).filter(([, v]) => v !== "" && v !== undefined)
@@ -122,13 +132,22 @@ export default function BusinessActorPage() {
             const created = await BusinessActorsService.onboard(patch)
             setActor(created)
             setNotFound(false)
-            // Store businessActorId in auth store
             if (user && token && created?.id) {
                 useAuthStore.getState().setAuth(token, { ...user, businessActorId: created.id }, tenantId ?? undefined)
             }
             toast.success("Profil Business Actor créé avec succès !")
         } catch (e: any) {
-            toast.error(e?.message ?? "Erreur lors de la création du profil")
+            const status = e?.status ?? e?.response?.status
+            const code = e?.body?.errorCode ?? e?.errorCode
+            const msg = e?.body?.message ?? e?.message ?? "Erreur"
+            if (status === 403 || code === "FORBIDDEN") {
+                toast.error("Session expirée — déconnectez-vous puis reconnectez-vous pour créer votre profil.")
+            } else if (status === 409 || code === "ALREADY_EXISTS" || code === "CONFLICT") {
+                // BA already exists — just reload
+                load()
+            } else {
+                toast.error(msg)
+            }
         } finally {
             setCreating(false)
         }
@@ -181,6 +200,36 @@ export default function BusinessActorPage() {
         return (
             <div className="flex items-center justify-center py-20">
                 <Loader2 className="h-6 w-6 animate-spin text-[#1a73e8]" />
+            </div>
+        )
+    }
+
+    // ── Session broken: tenantId unrecoverable ────────────────────────────────
+    if (sessionBroken) {
+        return (
+            <div className="max-w-xl space-y-4">
+                <h2 className="text-xl font-medium text-[#202124]">Mon Profil Professionnel</h2>
+                <div className="bg-[#fce8e6] border border-[#ea4335]/30 rounded-xl p-5 flex items-start gap-4">
+                    <AlertTriangle className="h-6 w-6 text-[#ea4335] flex-shrink-0 mt-0.5" />
+                    <div>
+                        <p className="font-medium text-[#c5221f]">Session incomplète</p>
+                        <p className="text-sm text-[#c5221f]/80 mt-1">
+                            Votre session ne contient pas l'identifiant tenant nécessaire pour accéder à vos données.
+                            Cela arrive après une inscription sans reconnexion.
+                        </p>
+                        <p className="text-sm text-[#5f6368] mt-2">
+                            Déconnectez-vous et reconnectez-vous — une seule fois suffit pour corriger définitivement ce problème.
+                        </p>
+                        <div className="mt-3 flex gap-2">
+                            <Button size="sm" variant="outline" className="border-[#dadce0]" onClick={load}>
+                                <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Réessayer
+                            </Button>
+                            <Button size="sm" asChild className="bg-[#ea4335] hover:bg-[#c5221f] text-white">
+                                <a href="/portal/login">Se reconnecter</a>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
             </div>
         )
     }

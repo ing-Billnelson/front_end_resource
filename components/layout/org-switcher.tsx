@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuthStore } from "@/lib/stores/auth.store";
 import { OrganizationsService } from "@/lib/services/OrganizationsService";
+import { OrgLogo } from "@/components/ui/org-logo";
 
 export function OrgSwitcher() {
     const router = useRouter();
@@ -28,9 +29,6 @@ export function OrgSwitcher() {
     }, []);
 
     const activeOrg = orgs.find(o => o.id === organizationId) ?? orgs[0] ?? null;
-    const orgInitials = activeOrg?.name
-        ? activeOrg.name.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2)
-        : "?";
 
     const handleSwitch = (org: any) => {
         if (org.id === organizationId) return;
@@ -49,14 +47,10 @@ export function OrgSwitcher() {
                 <button className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#f1f3f4] transition-colors group min-w-0 max-w-[220px]">
                     {/* Logo / initials */}
                     <div className="flex-shrink-0">
-                        {activeOrg?.logoUri ? (
-                            <img src={activeOrg.logoUri} alt={activeOrg.name}
-                                className="w-7 h-7 rounded-lg object-contain border border-[#dadce0] bg-white p-0.5" />
-                        ) : (
-                            <div className="w-7 h-7 rounded-lg bg-[#1a73e8] flex items-center justify-center">
-                                <span className="text-white text-xs font-bold">{orgInitials}</span>
-                            </div>
-                        )}
+                        <OrgLogo
+                            org={activeOrg ?? { name: "?" }}
+                            className="w-7 h-7 rounded-lg border border-[#dadce0] bg-white p-0.5"
+                        />
                     </div>
 
                     <div className="flex-1 min-w-0 text-left">
@@ -91,21 +85,16 @@ export function OrgSwitcher() {
 
                 {!loading && orgs.map((org) => {
                     const isActive = org.id === organizationId;
-                    const initials = org.name?.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2) ?? "?";
                     return (
                         <DropdownMenuItem
                             key={org.id}
                             onClick={() => handleSwitch(org)}
                             className="flex items-center gap-3 cursor-pointer py-2.5"
                         >
-                            {org.logoUri ? (
-                                <img src={org.logoUri} alt={org.name}
-                                    className="w-8 h-8 rounded-lg object-contain border border-[#dadce0] bg-white p-0.5 flex-shrink-0" />
-                            ) : (
-                                <div className="w-8 h-8 rounded-lg bg-[#1a73e8] flex items-center justify-center flex-shrink-0">
-                                    <span className="text-white text-xs font-bold">{initials}</span>
-                                </div>
-                            )}
+                            <OrgLogo
+                                org={org}
+                                className="w-8 h-8 rounded-lg border border-[#dadce0] bg-white p-0.5 flex-shrink-0"
+                            />
                             <div className="flex-1 min-w-0">
                                 <p className={`text-sm truncate ${isActive ? "font-semibold text-[#1a73e8]" : "text-[#202124]"}`}>
                                     {org.name}

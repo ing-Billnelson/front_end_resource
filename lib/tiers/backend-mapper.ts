@@ -21,6 +21,40 @@ const OHADA_PREFIX: Record<TierType, string> = {
     prospect: "469",
 }
 
+const POTENTIAL_SCORE: Record<string, number> = {
+    LOW: 30,
+    MEDIUM: 50,
+    HIGH: 70,
+    STRATEGIC: 90,
+}
+
+function mapCanonicalTierFields(tierData: Record<string, any>): Record<string, any> {
+    const mapped: Record<string, any> = {}
+
+    if (tierData.typeEntreprise) mapped.type = tierData.typeEntreprise
+    if (tierData.formeJuridique) mapped.legalForm = tierData.formeJuridique
+    if (tierData.shortName) mapped.acronym = tierData.shortName
+    if (tierData.description) mapped.longName = tierData.description
+    if (tierData.tradeRegistryNumber) mapped.tradeRegistrationNumber = tierData.tradeRegistryNumber
+    if (tierData.nui) mapped.uniqueIdentificationNumber = tierData.nui
+    if (tierData.taxNumber) mapped.taxNumber = tierData.taxNumber
+    else if (tierData.vatNumber) mapped.taxNumber = tierData.vatNumber
+    if (tierData.segment) mapped.segment = tierData.segment
+    if (tierData.vatSubject != null) mapped.vatSubject = tierData.vatSubject
+    if (tierData.creditLimit != null) mapped.authorizedCreditLimit = tierData.creditLimit
+    if (tierData.paymentMode) mapped.authorizedPaymentMethods = [tierData.paymentMode]
+    if (tierData.familleProspect) mapped.thirdPartyFamily = tierData.familleProspect
+    if (tierData.acquisitionChannel) mapped.classification = tierData.acquisitionChannel
+    else if (tierData.ohadaType) mapped.classification = tierData.ohadaType
+    else if (tierData.source) mapped.classification = String(tierData.source)
+    if (tierData.probability != null) mapped.qualificationScore = tierData.probability
+    else if (tierData.potential && POTENTIAL_SCORE[tierData.potential] != null) {
+        mapped.qualificationScore = POTENTIAL_SCORE[tierData.potential]
+    }
+
+    return mapped
+}
+
 /** Maps a backend third-party DTO to the frontend Tier shape. */
 export function mapBackendTierToFrontend(raw: Record<string, any>, type: TierType): Tier {
     const displayName = raw.displayName ?? raw.name ?? raw.referenceCode ?? ""
@@ -59,24 +93,6 @@ export function buildCreateTierPayload(
         tierData.code ??
         `${CODE_PREFIX[type]}-${Date.now().toString(36).toUpperCase()}`
 
-    const {
-        type: _type,
-        id: _id,
-        createdAt: _ca,
-        updatedAt: _ua,
-        tenantId: _tid,
-        logoUrl,
-        comptesBancaires: _cb,
-        isInternal: _ii,
-        linkedMemberId: _lm,
-        pays,
-        complement,
-        typeEntreprise,
-        categoriesVente,
-        modesPaiementClient: _mpc,
-        ...rest
-    } = tierData
-
     const body: Record<string, any> = {
         organizationId,
         partyType: "ACTOR",
@@ -84,21 +100,13 @@ export function buildCreateTierPayload(
         referenceCode,
         displayName,
         name: displayName,
+        longName: tierData.description || displayName,
         prospect: type === "prospect",
         active: tierData.active !== false,
-        ...(typeEntreprise && { type: typeEntreprise }),
-        ...(pays && { country: pays }),
-        ...(complement && { addressComplement: complement }),
-        ...(categoriesVente && {
-            retailSale: (categoriesVente as string[]).includes("DETAIL"),
-            semiWholesale: (categoriesVente as string[]).includes("DEMI_GROS"),
-            wholesale: (categoriesVente as string[]).includes("GROS"),
-            superWholesale: (categoriesVente as string[]).includes("SUPER_GROS"),
-        }),
-        ...rest,
+        ...mapCanonicalTierFields(tierData),
     }
 
-    const resolvedLogoUri = tierData.logoUri ?? logoUrl
+    const resolvedLogoUri = tierData.logoUri ?? tierData.logoUrl
     if (resolvedLogoUri) body.logoUri = resolvedLogoUri
     const logoId = tierData.logoId ?? extractLogoId(resolvedLogoUri)
     if (logoId) body.logoId = logoId
@@ -110,16 +118,66 @@ export function buildCreateTierPayload(
 
 /** Maps frontend update fields to backend PATCH payload. */
 export function buildUpdateTierPayload(updates: Record<string, any>): Record<string, any> {
-    const { type: _t, comptesBancaires: _cb, logoUrl, name, ...rest } = updates
-    const body: Record<string, any> = { ...rest }
+    const {
+        type: _t,
+        comptesBancaires: _cb,
+        logoUrl,
+        name,
+        isInternal: _ii,
+        linkedMemberId: _lm,
+        ...rest
+    } = updates
+
+    const body: Record<string, any> = {
+        ...mapCanonicalTierFields(updates),
+        ...rest,
+    }
+
     if (name) {
         body.displayName = name
         body.name = name
     }
     if (logoUrl !== undefined) body.logoUri = logoUrl
     if (updates.logoUri !== undefined) body.logoUri = updates.logoUri
+
+    const allowed = new Set([
+        "referenceCode",
+        "code",
+        "displayName",
+        "name",
+        "roles",
+        "accountingAccount",
+        "segment",
+        "qualificationScore",
+        "active",
+        "enabled",
+        "prospect",
+        "type",
+        "legalForm",
+        "uniqueIdentificationNumber",
+        "tradeRegistrationNumber",
+        "acronym",
+        "longName",
+        "logoUri",
+        "logoId",
+        "accountingAccountNumbers",
+        "authorizedPaymentMethods",
+        "authorizedCreditLimit",
+        "maxDiscountRate",
+        "vatSubject",
+        "operationsBalance",
+        "openingBalance",
+        "payTermNumber",
+        "payTermType",
+        "thirdPartyFamily",
+        "classification",
+        "taxNumber",
+    ])
+
     return Object.fromEntries(
-        Object.entries(body).filter(([, v]) => v !== "" && v !== null && v !== undefined),
+        Object.entries(body).filter(
+            ([key, v]) => allowed.has(key) && v !== "" && v !== null && v !== undefined,
+        ),
     )
 }
 

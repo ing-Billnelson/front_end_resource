@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { AuthedImage } from "@/components/ui/authed-image"
-import { getTierLogoUrl } from "@/lib/tiers/display"
+import { TierAvatar } from "@/components/ui/tier-avatar"
 import { useTiersStore } from "@/lib/tiers/store"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
@@ -94,14 +93,7 @@ export const clientColumns: ColumnDef<TiersClient>[] = [
             const client = row.original
             return (
                 <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center flex-shrink-0">
-                        <AuthedImage
-                            src={getTierLogoUrl(client)}
-                            alt={client.name}
-                            className="h-full w-full object-cover"
-                            fallback={<span className="text-blue-800 font-semibold text-sm leading-none">{client.name.charAt(0)}</span>}
-                        />
-                    </div>
+                    <TierAvatar tier={client} size="sm" className="h-8 w-8" />
                     <div className="flex flex-col">
                         <Link href={`/tiers/clients/${client.id}`} className="font-medium hover:text-blue-600 hover:underline text-sm">{client.name}</Link>
                         {!client.active && <Badge variant="destructive" className="w-fit text-[10px] h-4 px-1">Inactif</Badge>}

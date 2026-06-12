@@ -9,7 +9,7 @@ import { BusinessActorsService } from "@/lib/services/BusinessActorsService"
 import { OrganizationsService } from "@/lib/services/OrganizationsService"
 import { UsersService } from "@/lib/services/UsersService"
 import { OrganizationControllerService } from "@/lib/generated"
-import { subscribeOrganizationService } from "@/lib/api"
+import { subscribeDefaultOrganizationServices } from "@/lib/services/OrganizationServicesSetup"
 import { useAuthStore } from "@/lib/stores/auth.store"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
 import type { OrganizationResponse } from "@/lib/generated/models/OrganizationResponse"
@@ -277,13 +277,18 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     const handleSubmit = async (values: ActorForm) => {
         setSaving(true)
         try {
-            await BusinessActorsService.onboard({
+            const created = await BusinessActorsService.onboard({
                 name: values.name,
                 contactPhone: values.contactPhone || undefined,
                 niu: values.niu || undefined,
                 tradeRegistryNumber: values.tradeRegistryNumber || undefined,
                 businessProfile: values.businessProfile || undefined,
             })
+            // BA creation response contains tenantId — store it immediately
+            const tenantId: string | undefined = (created as any)?.tenantId ?? undefined
+            if (tenantId && !useAuthStore.getState().tenantId) {
+                useAuthStore.getState().setTenantId(tenantId)
+            }
             onSuccess()
         } catch (e: any) {
             if (e?.status === 409) {
@@ -363,7 +368,7 @@ function buildOrganizationCode(name: string): string {
 // ── Org Creation Step ────────────────────────────────────────────────────────
 function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onError: (msg: string) => void }) {
     const [saving, setSaving] = useState(false)
-    const { user, setAuth, token } = useAuthStore()
+    const { user, setAuth, token, tenantId } = useAuthStore()
     const form = useForm<OrgForm>({
         resolver: zodResolver(orgSchema),
         defaultValues: { name: '', legalForm: '', email: '', taxNumber: '', capitalShare: '', websiteUrl: '', description: '' },
@@ -375,14 +380,22 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
             if (user?.plan === 'FREE_TIER') {
                 const upgraded = await UsersService.updateMyPlan({ plan: 'FREELANCE' })
                 if (token && upgraded) {
+                    // Extract tenantId from plan response if not already in store
+                    const upgradedTenantId: string | undefined =
+                        (upgraded as any)?.tenantId ?? tenantId ?? undefined
                     setAuth(token, {
                         ...user,
                         plan: (upgraded.plan as 'FREE_TIER' | 'FREELANCE' | 'PROFESSIONAL') ?? 'FREELANCE',
-                    })
+                    }, upgradedTenantId)
                 }
             }
             const profile = await BusinessActorsService.getMyProfile1()
             const businessActorId = profile?.id
+            // Also grab tenantId from BA profile if still missing
+            const baTenantId: string | undefined = (profile as any)?.tenantId ?? undefined
+            if (baTenantId && !useAuthStore.getState().tenantId) {
+                useAuthStore.getState().setTenantId(baTenantId)
+            }
             if (!businessActorId) {
                 throw new Error("Profil professionnel introuvable — recommencez l'étape précédente.")
             }
@@ -403,17 +416,17 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
             } as any)
 
             const orgId: string = (org as any)?.id ?? (org as any)?.organizationId
+            // Extract tenantId from org creation response — the most reliable source
+            const orgTenantId: string | undefined = (org as any)?.tenantId ?? undefined
+            if (orgTenantId && !useAuthStore.getState().tenantId) {
+                useAuthStore.getState().setTenantId(orgTenantId)
+            }
             if (orgId) {
-                // Store the new org immediately so settings pages can find it
                 useAuthStore.getState().setOrganizationId(orgId)
                 try {
-                    await subscribeOrganizationService(orgId, {
-                        serviceCode: 'HRM',
-                        requestQuotaLimit: 10000,
-                        requestQuotaWindowSeconds: 60,
-                    })
+                    await subscribeDefaultOrganizationServices(orgId)
                 } catch {
-                    // Non-blocking
+                    // Non-blocking — l'utilisateur pourra activer les services depuis l'UI.
                 }
             }
 

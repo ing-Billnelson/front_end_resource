@@ -11,13 +11,7 @@ function extractOrgFromJwt(token: string): string | null {
         const b64 = token.split('.')[1]
         if (!b64) return null
         const payload = JSON.parse(atob(b64.replace(/-/g, '+').replace(/_/g, '/')))
-        return (
-            payload?.organizationId ??
-            payload?.org_id ??
-            payload?.tenantId ??
-            payload?.tenant_id ??
-            null
-        )
+        return payload?.organizationId ?? payload?.org_id ?? null
     } catch {
         return null
     }

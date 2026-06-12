@@ -16,6 +16,7 @@ import { getTierLogoUrl } from "@/lib/tiers/display"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportCommerciauxCsv } from "@/lib/tiers/export-csv"
 import { TierImportDialog } from "@/components/tiers/TierImportDialog"
+import { TierExportButton } from "@/components/tiers/TierExportButton"
 
 const typeColors: Record<string, string> = {
     INTERNAL: 'bg-green-100 text-green-800',
@@ -157,9 +158,11 @@ export default function CommerciauxPage() {
                     <p className="text-sm text-gray-500">{allCommerciaux.length} commercial{allCommerciaux.length !== 1 ? 'x' : ''} au total</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => exportCommerciauxCsv(commerciaux)} disabled={commerciaux.length === 0}>
-                        <Download className="h-4 w-4 mr-1" /> Exporter
-                    </Button>
+                    <TierExportButton
+                        type="SALESAGENT"
+                        filteredCount={commerciaux.length}
+                        onExportFiltered={() => exportCommerciauxCsv(commerciaux)}
+                    />
                     <TierImportDialog defaultType="SALESAGENT" />
                     <CreateTierDialog type="commercial" label="Nouveau Commercial" />
                 </div>

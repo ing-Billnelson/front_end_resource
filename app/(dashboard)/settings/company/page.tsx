@@ -14,9 +14,11 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { Building2, Save, RefreshCw, Mail, FileText, Camera, Loader2, Plus, ShieldAlert, AlertTriangle, UserCircle2, ArrowRight } from "lucide-react"
-import { useAuthStore, resolveTenantFromJwt } from "@/lib/stores/auth.store"
+import { useAuthStore } from "@/lib/stores/auth.store"
+import { AuthService } from "@/lib/services/AuthService"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { OrgLogo } from "@/components/ui/org-logo"
 import { BusinessActorsService } from "@/lib/services/BusinessActorsService"
 
 const orgSchema = z.object({
@@ -105,8 +107,12 @@ export default function CompanySettingsPage() {
         setLoading(true)
         setForbidden(false)
         setNoActor(false)
-        // Ensure tenantId is in the store before making API calls
-        if (!useAuthStore.getState().tenantId) resolveTenantFromJwt()
+        const ok = await AuthService.bootstrapSession()
+        if (!ok) {
+            setForbidden(true) // reuse forbidden UI — same reconnect message
+            setLoading(false)
+            return
+        }
         try {
             // Check Business Actor first — org creation requires it
             try {
@@ -434,14 +440,11 @@ export default function CompanySettingsPage() {
                 <CardContent>
                     <div className="flex items-center gap-6">
                         <div className="relative flex-shrink-0">
-                            {previewLogo ? (
-                                <img src={previewLogo} alt={org.name}
-                                    className="w-24 h-24 rounded-2xl object-contain border border-[#dadce0] p-2 bg-white" />
-                            ) : (
-                                <div className="w-24 h-24 rounded-2xl bg-[#1a73e8] flex items-center justify-center ring-2 ring-[#e8f0fe]">
-                                    <span className="text-white text-3xl font-medium">{orgInitials}</span>
-                                </div>
-                            )}
+                            <OrgLogo
+                                org={{ logoUri: previewLogo, name: org.name }}
+                                className="w-24 h-24 rounded-2xl border border-[#dadce0] p-2 bg-white"
+                                initialsClassName="text-3xl"
+                            />
                             {uploadingLogo && (
                                 <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center">
                                     <Loader2 className="h-6 w-6 animate-spin text-white" />

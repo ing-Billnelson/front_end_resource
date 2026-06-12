@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportProspectsCsv } from "@/lib/tiers/export-csv"
 import { TierImportDialog } from "@/components/tiers/TierImportDialog"
+import { TierExportButton } from "@/components/tiers/TierExportButton"
 
 const potentielColors: Record<string, string> = {
     LOW: 'bg-gray-100 text-gray-800',
@@ -169,9 +170,11 @@ export default function ProspectsPage() {
                     <p className="text-sm text-gray-500">{allProspects.length} prospect{allProspects.length !== 1 ? 's' : ''} au total</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => exportProspectsCsv(prospects)} disabled={prospects.length === 0}>
-                        <Download className="h-4 w-4 mr-1" /> Exporter
-                    </Button>
+                    <TierExportButton
+                        type="PROSPECT"
+                        filteredCount={prospects.length}
+                        onExportFiltered={() => exportProspectsCsv(prospects)}
+                    />
                     <TierImportDialog defaultType="PROSPECT" />
                     <CreateTierDialog type="prospect" label="Nouveau Prospect" />
                 </div>

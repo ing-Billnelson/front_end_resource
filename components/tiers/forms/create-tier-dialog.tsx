@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { EmployeesRolesService } from "@/lib/services/EmployeesRolesService"
 import { LogoUpload } from "@/components/ui/logo-upload"
-import { LogoUploader } from "../ui/logo-uploader"
+import { RequiredFormLabel } from "@/components/ui/required-mark"
 import { usePersistedForm } from "@/hooks/usePersistedForm"
 import { ServiceUpsellDialog, useServiceUpsell, SubscriptionGuardAbortError } from "@/components/ui/service-upsell-dialog"
 
@@ -107,6 +107,14 @@ const baseSchema = z.object({
     conversionDate: z.string().optional(),
     contact: z.string().optional(),
     familleProspect: z.string().optional(),
+}).superRefine((data, ctx) => {
+    if (data.isInternal && !data.linkedMemberId?.trim()) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Sélectionnez un employé pour un client interne",
+            path: ["linkedMemberId"],
+        })
+    }
 })
 
 type FormValues = z.infer<typeof baseSchema>
@@ -271,26 +279,9 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                     />
                                 </div>
                                 <SectionTitle>Identification</SectionTitle>
-                                <FormField control={form.control} name="logoUrl" render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <LogoUploader
-                                                name={form.watch("name") || typeLabels[type]}
-                                                value={field.value}
-                                                onChange={field.onChange}
-                                                colorClass={
-                                                    type === 'client' ? "bg-blue-100 text-blue-800"
-                                                    : type === 'fournisseur' ? "bg-purple-100 text-purple-800"
-                                                    : type === 'commercial' ? "bg-green-100 text-green-800"
-                                                    : "bg-orange-100 text-orange-800"
-                                                }
-                                            />
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Nom / Raison Sociale <span className="text-red-500">*</span></FormLabel>
+                                        <RequiredFormLabel>Nom / Raison Sociale</RequiredFormLabel>
                                         <FormControl><Input placeholder="Ex: Brasseries du Cameroun SA" {...field} /></FormControl>
                                         <FormMessage />
                                     </FormItem>
@@ -308,6 +299,7 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                             <FormControl>
                                                 <Input placeholder="Ex: CLI-2026-001 (auto si vide)" className="font-mono" {...field} />
                                             </FormControl>
+                                            <p className="text-[11px] text-gray-500">Généré automatiquement si laissé vide.</p>
                                             <FormMessage />
                                         </FormItem>
                                     )} />
@@ -322,7 +314,10 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                                     <Switch checked={field.value ?? false} onCheckedChange={field.onChange} />
                                                 </FormControl>
                                                 <div>
-                                                    <FormLabel className="!mt-0 font-medium">Client interne (employé)</FormLabel>
+                                                    <FormLabel className="!mt-0 font-medium">
+                                                        Client interne (employé)
+                                                        {isInternal && <span className="text-red-500 ml-0.5">*</span>}
+                                                    </FormLabel>
                                                     <p className="text-xs text-gray-500">Lier ce client à un compte employé existant</p>
                                                 </div>
                                             </FormItem>
@@ -370,6 +365,11 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                                                 <p className="text-[10px] text-indigo-500">
                                                     Sélectionnez un employé dans la liste pour charger ses informations automatiquement.
                                                 </p>
+                                                <FormField control={form.control} name="linkedMemberId" render={() => (
+                                                    <FormItem className="hidden">
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )} />
                                             </div>
                                         )}
                                     </div>
@@ -953,6 +953,9 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
                         </Tabs>
 
                         <div className="flex justify-end gap-3 pt-2 border-t border-gray-100 mt-2">
+                            <p className="mr-auto text-[11px] text-gray-400 self-center">
+                                <span className="text-red-500">*</span> Champ obligatoire
+                            </p>
                             <Button type="button" variant="outline" onClick={() => { form.reset(); setOpen(false); }}>
                                 Annuler
                             </Button>

@@ -121,18 +121,34 @@ export const registerUser = async (data: RegisterData & {
     accountType?: string;
     businessType?: string;
     onboardingData?: Record<string, any>;
+    acceptTerms?: boolean;
+    acceptPrivacy?: boolean;
+    acceptMarketing?: boolean | 'yes' | 'no';
 }): Promise<Record<string, any>> => {
+    if (!data.accountType) throw new Error('Le type de compte est requis.');
+    if (!data.businessType) throw new Error("Le type d'activité est requis.");
+
+    const marketingOptIn =
+        data.acceptMarketing === true ||
+        data.acceptMarketing === 'yes';
+
     const body: Record<string, any> = {
         firstName: (data as any).firstName,
         lastName: (data as any).lastName,
         email: data.email,
         password: data.password,
-        accountType: (data as any).accountType ?? 'BUSINESS',
-        businessType: (data as any).businessType ?? 'RETAIL',
+        accountType: data.accountType,
+        businessType: data.businessType,
+        onboardingData: {
+            tradeName: (data as any).company,
+            acceptTerms: data.acceptTerms === true,
+            acceptPrivacy: data.acceptPrivacy === true,
+            acceptMarketing: marketingOptIn,
+            ...(data.onboardingData ?? {}),
+        },
     };
     if ((data as any).username) body.username = (data as any).username;
     if ((data as any).phoneNumber) body.phoneNumber = (data as any).phoneNumber;
-    if ((data as any).onboardingData) body.onboardingData = (data as any).onboardingData;
 
     const response = await fetch(`${API_PREFIX}/auth/sign-up`, {
         method: 'POST',
@@ -147,11 +163,46 @@ export const registerUser = async (data: RegisterData & {
         throw new Error(msg);
     }
 
-    const session = unwrap<Record<string, any>>(await response.json());
+    const rawBody = await response.json();
+    const apiMessage: string | undefined = rawBody?.message;
+    let rawSession = unwrap<Record<string, any>>(rawBody);
 
+    // KSM sign-up may return { selectionToken, contexts[] } instead of a session directly.
+    // In that case, complete the select-context step (same as loginUser does) to get a full
+    // session that includes tenantId — without this, X-Tenant-Id is never set.
+    const selectionToken: string | undefined = rawSession?.selectionToken;
+    const signUpContexts: any[] = rawSession?.contexts ?? [];
+    if (selectionToken && signUpContexts.length > 0) {
+        const ctx = signUpContexts[0];
+        const ctxTenantId: string | undefined = ctx?.tenantId;
+        const ctxOrgId: string | undefined = ctx?.organizations?.[0]?.organizationId;
+        try {
+            const selectRes = await fetch(`${API_PREFIX}/auth/select-context`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
+                body: JSON.stringify({ selectionToken, contextId: ctx.contextId, organizationId: ctxOrgId }),
+            });
+            if (selectRes.ok) {
+                const contextual = unwrap<Record<string, any>>(await selectRes.json());
+                const selected = contextual?.session ?? contextual;
+                // Merge: prefer contextual session but keep ctxTenantId as fallback
+                rawSession = {
+                    ...selected,
+                    tenantId: selected?.tenantId ?? ctxTenantId,
+                    organizationId: contextual?.selectedOrganizationId ?? ctxOrgId ?? selected?.organizations?.[0]?.organizationId,
+                };
+            }
+        } catch {
+            // Non-fatal — will fall back to whatever rawSession has
+        }
+    }
+
+    const session = rawSession;
     // Store session immediately so the user doesn't have to re-login after sign-up.
     const accessToken: string = session?.accessToken ?? session?.sessionToken ?? '';
-    const tenantId: string | undefined = session?.tenantId;
+    // tenantId can come from: session directly, or from contexts[0].tenantId (sign-up flow)
+    const tenantId: string | undefined =
+        session?.tenantId ?? signUpContexts?.[0]?.tenantId ?? undefined;
     const actorId: string | undefined = session?.actorId;
     if (accessToken) {
         const user: AuthUser = {
@@ -159,26 +210,79 @@ export const registerUser = async (data: RegisterData & {
             email: session?.email ?? data.email,
             firstName: (data as any).firstName ?? session?.firstName,
             lastName: (data as any).lastName ?? session?.lastName,
-            organizationId: session?.organizations?.[0]?.organizationId,
+            organizationId: session?.organizationId ?? session?.organizations?.[0]?.organizationId,
             businessActorId: actorId,
             roles: session?.authorities ?? [],
             plan: session?.plan ?? 'FREE_TIER',
             onboardingStatus: session?.onboardingStatus ?? 'IN_PROGRESS',
             onboardingStep: session?.onboardingStep,
-            // Keep the company name for pre-filling the org creation form during onboarding
             pendingOrgName: (data as any).company ?? undefined,
         };
         useAuthStore.getState().setAuth(accessToken, user, tenantId);
     }
 
-    return session;
+    return { ...session, _apiMessage: apiMessage };
 };
 
 type DiscoveredContext = {
     contextId?: string;
     tenantId?: string;
-    organizations?: Array<{ organizationId?: string }>;
+    organizations?: Array<{
+        organizationId?: string;
+        organizationCode?: string;
+        shortName?: string;
+        longName?: string;
+        displayName?: string;
+        legalName?: string;
+    }>;
 };
+
+export type LoginOrgOption = {
+    contextId: string;
+    tenantId?: string;
+    organizationId?: string;
+    label: string;
+    subtitle?: string;
+};
+
+export type DiscoverLoginResult = {
+    selectionToken: string;
+    options: LoginOrgOption[];
+};
+
+function flattenLoginOptions(contexts: DiscoveredContext[]): LoginOrgOption[] {
+    const options: LoginOrgOption[] = [];
+    for (const ctx of contexts) {
+        if (!ctx.contextId) continue;
+        const orgs = ctx.organizations ?? [];
+        if (orgs.length === 0) {
+            options.push({
+                contextId: ctx.contextId,
+                tenantId: ctx.tenantId,
+                label: "Accès personnel",
+                subtitle: ctx.tenantId ? `Espace ${ctx.tenantId.slice(0, 8)}…` : undefined,
+            });
+            continue;
+        }
+        for (const org of orgs) {
+            if (!org.organizationId) continue;
+            options.push({
+                contextId: ctx.contextId,
+                tenantId: ctx.tenantId,
+                organizationId: org.organizationId,
+                label:
+                    org.displayName ??
+                    org.longName ??
+                    org.legalName ??
+                    org.shortName ??
+                    org.organizationCode ??
+                    org.organizationId,
+                subtitle: org.organizationCode ?? undefined,
+            });
+        }
+    }
+    return options;
+}
 
 const mapLoginSession = (session: any, fallbackEmail?: string): { token: string; tenantId?: string; user: AuthUser; organizationId?: string } => {
     const token: string = session?.accessToken ?? session?.sessionToken ?? '';
@@ -203,14 +307,9 @@ const mapLoginSession = (session: any, fallbackEmail?: string): { token: string;
 };
 
 /**
- * Login using the multi-context discovery flow:
- *   1. POST /api/auth/discover-contexts { principal, password } → { selectionToken, contexts[] }
- *   2. POST /api/auth/select-context   { selectionToken, contextId, organizationId } → { session }
- *
- * The single-context case is resolved automatically. When several contexts/organizations
- * exist, the first one is selected by default (a dedicated chooser UI can be added later).
+ * Step 1 of login: discover available tenant/org contexts for the given credentials.
  */
-export const loginUser = async (data: LoginData): Promise<AuthUser> => {
+export const discoverLoginContexts = async (data: LoginData): Promise<DiscoverLoginResult> => {
     const principal = (data as any).principal ?? data.email;
 
     const discoverRes = await fetch(`${API_PREFIX}/auth/discover-contexts`, {
@@ -228,22 +327,29 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
 
     const discovered = unwrap<{ selectionToken?: string; contexts?: DiscoveredContext[] }>(await discoverRes.json());
     const selectionToken = discovered?.selectionToken;
-    const context = discovered?.contexts?.[0];
-    if (!selectionToken || !context?.contextId) {
+    const options = flattenLoginOptions(discovered?.contexts ?? []);
+    if (!selectionToken || options.length === 0) {
         throw new Error("Aucun contexte d'accès disponible pour ce compte.");
     }
-    // tenantId is at the context level in discover-contexts response — capture it here
-    // before select-context, because the session in select-context may not include it.
-    const contextTenantId: string | undefined = context.tenantId ?? undefined;
-    const organizationId = context.organizations?.[0]?.organizationId;
 
+    return { selectionToken, options };
+};
+
+/**
+ * Step 2 of login: select a context (and optionally an organization) and store the session.
+ */
+export const completeLoginWithContext = async (
+    selectionToken: string,
+    option: Pick<LoginOrgOption, 'contextId' | 'organizationId' | 'tenantId'>,
+    fallbackEmail?: string,
+): Promise<AuthUser> => {
     const selectRes = await fetch(`${API_PREFIX}/auth/select-context`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
         body: JSON.stringify({
             selectionToken,
-            contextId: context.contextId,
-            organizationId,
+            contextId: option.contextId,
+            organizationId: option.organizationId,
         }),
     });
 
@@ -255,20 +361,31 @@ export const loginUser = async (data: LoginData): Promise<AuthUser> => {
 
     const contextual = unwrap<{ selectedOrganizationId?: string; session?: any }>(await selectRes.json());
     const session = contextual?.session ?? contextual;
-    const mapped = mapLoginSession(session, principal);
-    // Prefer tenantId from context (discover-contexts) over session (which often omits it)
-    const resolvedTenantId = mapped.tenantId || contextTenantId;
-    const resolvedOrg = contextual?.selectedOrganizationId ?? mapped.organizationId;
+    const mapped = mapLoginSession(session, fallbackEmail);
+    const resolvedTenantId = mapped.tenantId || option.tenantId;
+    const resolvedOrg = contextual?.selectedOrganizationId ?? option.organizationId ?? mapped.organizationId;
 
     useAuthStore.getState().setAuth(mapped.token, { ...mapped.user, organizationId: resolvedOrg }, resolvedTenantId);
     if (resolvedOrg) {
         useAuthStore.getState().setOrganizationId(resolvedOrg);
     } else {
-        // tenantId is now stored — resolveOrganizationId() can send X-Tenant-Id
         await resolveOrganizationId();
     }
 
     return { ...mapped.user, organizationId: resolvedOrg };
+};
+
+/**
+ * Login when exactly one org/context is available (auto-select).
+ * Throws `ORG_SELECTION_REQUIRED` when the user must pick an organization.
+ */
+export const loginUser = async (data: LoginData): Promise<AuthUser> => {
+    const principal = (data as any).principal ?? data.email;
+    const { selectionToken, options } = await discoverLoginContexts(data);
+    if (options.length > 1) {
+        throw new Error('ORG_SELECTION_REQUIRED');
+    }
+    return completeLoginWithContext(selectionToken, options[0], principal);
 };
 
 export const getClients = (query?: string): Promise<Client[]> => safeFetchList<Client>(`/clients${query ? `?q=${query}` : ''}`);

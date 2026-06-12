@@ -16,6 +16,7 @@ import { getTierLogoUrl } from "@/lib/tiers/display"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { exportFournisseursCsv } from "@/lib/tiers/export-csv"
 import { TierImportDialog } from "@/components/tiers/TierImportDialog"
+import { TierExportButton } from "@/components/tiers/TierExportButton"
 
 function FournisseurActionCell({ f }: { f: TiersFournisseur }) {
     const { updateTier, openScheduler, fetchTiers } = useTiersStore()
@@ -154,9 +155,11 @@ export default function FournisseursPage() {
                     <p className="text-sm text-gray-500">{allFournisseurs.length} fournisseur{allFournisseurs.length !== 1 ? 's' : ''} au total</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => exportFournisseursCsv(fournisseurs)} disabled={fournisseurs.length === 0}>
-                        <Download className="h-4 w-4 mr-1" /> Exporter
-                    </Button>
+                    <TierExportButton
+                        type="SUPPLIER"
+                        filteredCount={fournisseurs.length}
+                        onExportFiltered={() => exportFournisseursCsv(fournisseurs)}
+                    />
                     <TierImportDialog defaultType="SUPPLIER" />
                     <CreateTierDialog type="fournisseur" label="Nouveau Fournisseur" />
                 </div>

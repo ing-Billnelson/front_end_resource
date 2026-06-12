@@ -16,6 +16,7 @@ import {
     getTierBankAccountService,
     mapBankAccountsToComptesBancaires,
 } from "@/lib/tiers/tier-bank-accounts"
+import { syncTierAddressBook } from "@/lib/tiers/tier-address-book"
 
 function toArray<T = any>(v: any): T[] {
     if (Array.isArray(v)) return v as T[]
@@ -161,6 +162,10 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
                 backendCreated = await SalesAgentManagementService.createAgent(organizationId, requestBody)
             } else if (tierData.type === "prospect") {
                 backendCreated = await ProspectManagementService.createProspect(organizationId, requestBody)
+            }
+
+            if (backendCreated?.id) {
+                await syncTierAddressBook(backendCreated.id, tierData as Record<string, any>)
             }
 
             const newTier = mapBackendTierToFrontend(

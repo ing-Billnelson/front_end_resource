@@ -8,9 +8,10 @@ import { CreateTierDialog } from "@/components/tiers/forms/create-tier-dialog"
 import { TiersClient } from "@/types/tiers"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import { X, Download } from "lucide-react"
+import { X } from "lucide-react"
 import { exportClientsCsv } from "@/lib/tiers/export-csv"
 import { TierImportDialog } from "@/components/tiers/TierImportDialog"
+import { TierExportButton } from "@/components/tiers/TierExportButton"
 
 const SECTORS = [
     { value: 'COMMERCE', label: 'Commerce' },
@@ -93,9 +94,11 @@ export default function ClientsPage() {
                     <p className="text-sm text-gray-500">{allClients.length} client{allClients.length !== 1 ? 's' : ''} au total</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => exportClientsCsv(clients)} disabled={clients.length === 0}>
-                        <Download className="h-4 w-4 mr-1" /> Exporter
-                    </Button>
+                    <TierExportButton
+                        type="CUSTOMER"
+                        filteredCount={clients.length}
+                        onExportFiltered={() => exportClientsCsv(clients)}
+                    />
                     <TierImportDialog defaultType="CUSTOMER" />
                     <CreateTierDialog type="client" label="Nouveau Client" />
                 </div>

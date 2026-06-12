@@ -5,9 +5,7 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { AuthedImage } from "@/components/ui/authed-image"
-import { getTierLogoUrl } from "@/lib/tiers/display"
+import { TierAvatar } from "@/components/ui/tier-avatar"
 import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, Truck, FileText, Package, ShoppingCart,
@@ -90,10 +88,7 @@ export default function FournisseurDetailPage() {
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div className="flex items-center gap-4 flex-1">
-                    <Avatar className="h-14 w-14">
-                        <AuthedImage src={getTierLogoUrl(fournisseur)} alt={fournisseur.name} className="h-full w-full object-cover rounded-full" />
-                        <AvatarFallback className="text-xl font-bold bg-purple-100 text-purple-800">{fournisseur.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
+                    <TierAvatar tier={fournisseur} size="lg" className="h-14 w-14" />
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-2xl font-bold text-gray-900">{fournisseur.name}</h1>

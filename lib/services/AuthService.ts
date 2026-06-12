@@ -1,4 +1,4 @@
-import { getStoredToken } from '@/lib/stores/auth.store';
+import { getStoredToken, useAuthStore } from '@/lib/stores/auth.store';
 import { API_PREFIX, unwrap, clientAuthHeaders } from '@/lib/api';
 
 const authFetch = (endpoint: string, options: RequestInit = {}, token?: string): Promise<Response> => {
@@ -68,5 +68,84 @@ export class AuthService {
         const res = await authFetch('/users/me');
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
         return unwrap<Record<string, any>>(await res.json());
+    }
+
+    /**
+     * Ensures tenantId (and optionally organizationId) are in the auth store.
+     * Tries three strategies in order — stops as soon as tenantId is resolved:
+     *   1. Already in store → immediate return
+     *   2. JWT payload decode → zero-cost, no network
+     *   3. GET /api/users/me → Bearer-only request (no X-Tenant-Id required)
+     *
+     * Returns true if tenantId is available after the call, false if session is broken.
+     */
+    static async bootstrapSession(): Promise<boolean> {
+        // 1. Already complete
+        if (useAuthStore.getState().tenantId) return true;
+
+        // 2. Try JWT claims — no network
+        const tenantFromJwt = AuthService._tenantFromJwt();
+        if (tenantFromJwt) {
+            useAuthStore.getState().setTenantId(tenantFromJwt);
+            return true;
+        }
+
+        // 3. GET /api/users/me with Bearer only
+        try {
+            const res = await authFetch('/users/me');
+            if (res.ok) {
+                const body = unwrap<Record<string, any>>(await res.json());
+                const tenantId: string | null = body?.tenantId ?? null;
+                const orgId: string | null = body?.organizations?.[0]?.organizationId ?? null;
+                if (tenantId) useAuthStore.getState().setTenantId(tenantId);
+                const currentOrg = useAuthStore.getState().organizationId;
+                if (orgId && !currentOrg) useAuthStore.getState().setOrganizationId(orgId);
+                if (tenantId) return true;
+            }
+        } catch {
+            // fall through
+        }
+
+        // 4. GET /api/actors/me — accessible without tenantId, response contains tenantId
+        try {
+            const res = await authFetch('/actors/me');
+            if (res.ok) {
+                const body = unwrap<Record<string, any>>(await res.json());
+                const tenantId: string | null = body?.tenantId ?? null;
+                if (tenantId) {
+                    useAuthStore.getState().setTenantId(tenantId);
+                    return true;
+                }
+            }
+        } catch {
+            // fall through
+        }
+
+        return false; // session is broken — caller should show reconnect UI
+    }
+
+    /** Decodes tenantId from the JWT payload without any side effects. */
+    private static _tenantFromJwt(): string | null {
+        try {
+            const raw = localStorage.getItem('comops-auth');
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            const token: string | null = parsed?.state?.token ?? null;
+            if (!token) return null;
+            const b64 = token.split('.')[1];
+            if (!b64) return null;
+            const payload = JSON.parse(atob(b64.replace(/-/g, '+').replace(/_/g, '/')));
+            return (
+                payload?.tenantId ??
+                payload?.tenant_id ??
+                payload?.tid ??
+                payload?.ctx ??
+                payload?.context ??
+                payload?.contextId ??
+                null
+            );
+        } catch {
+            return null;
+        }
     }
 }
