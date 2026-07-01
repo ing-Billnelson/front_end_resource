@@ -1,5 +1,6 @@
-import { getStoredToken } from '@/lib/stores/auth.store';
-import { API_BASE_URL, clientAuthHeaders } from '@/lib/api';
+import { API_PREFIX, clientAuthHeaders, proxyAssetUrl } from '@/lib/api-config';
+import { unwrap } from '@/lib/api-envelope';
+import { discoverLoginContexts } from '@/lib/api';
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
@@ -16,10 +17,9 @@ export interface PortalUser {
 
 export interface PortalAuthResponse {
     token: string;
-    // New format (API v2)
+    tenantId?: string;
     user?: PortalUser;
     tierProfile?: PortalProfile;
-    // Legacy format (kept for backward compat)
     tierId?: string;
     tierType?: string;
     name?: string;
@@ -53,6 +53,7 @@ export interface PortalProfile {
     contact?: string;
     preferredChannel?: string;
     logoUrl?: string;
+    logoUri?: string;
     notes?: string;
     formeJuridique?: string;
     address?: string;
@@ -109,7 +110,6 @@ export interface InvoiceSummary {
     overdueCount?: number;
     totalOutstandingAmount?: number;
     currency?: string;
-    // legacy
     totalAmount?: number;
     paidAmount?: number;
     outstandingAmount?: number;
@@ -122,8 +122,6 @@ export interface StockSummary {
     currency?: string;
 }
 
-// ─── Dashboard (TierPortalStatistics) ────────────────────────────────────────
-
 export interface PortalDashboard {
     tierId?: string;
     tierName?: string;
@@ -131,10 +129,8 @@ export interface PortalDashboard {
     active?: boolean;
     memberSince?: string;
     lastUpdated?: string;
-    // Organisation (si inclus dans la réponse backend)
     organizationName?: string;
     organizationLogoUrl?: string;
-    // Profile completeness
     profileCompletenessPercent?: number;
     hasEmail?: boolean;
     hasPhoneNumber?: boolean;
@@ -142,19 +138,15 @@ export interface PortalDashboard {
     hasBankAccount?: boolean;
     hasAccountingAccount?: boolean;
     hasLogoUrl?: boolean;
-    // Counts
     bankAccountCount?: number;
     documentCount?: number;
     pendingCrmActionsCount?: number;
-    // Type-specific stats
     customerStats?: CustomerStats;
     supplierStats?: SupplierStats;
     prospectStats?: ProspectStats;
     agentStats?: AgentStats;
-    // Module summaries
     invoiceSummary?: InvoiceSummary;
     stockSummary?: StockSummary;
-    // Legacy
     profile?: PortalProfile;
     totalInvoices?: number;
     totalPayments?: number;
@@ -162,8 +154,6 @@ export interface PortalDashboard {
     pendingActions?: number;
     totalDocuments?: number;
 }
-
-// ─── Bank Account ─────────────────────────────────────────────────────────────
 
 export interface PortalBankAccount {
     id: string;
@@ -176,12 +166,9 @@ export interface PortalBankAccount {
     primary?: boolean;
     createdAt?: string;
     updatedAt?: string;
-    // legacy
     accountNumber?: string;
     bic?: string;
 }
-
-// ─── Document ─────────────────────────────────────────────────────────────────
 
 export type PortalDocumentType =
     | 'REGISTRE_COMMERCE' | 'STATUTS' | 'CARTE_CONTRIBUABLE'
@@ -204,15 +191,12 @@ export interface PortalDocument {
     };
     uploadedBy?: string;
     uploadedAt: string;
-    // legacy
     fileName?: string;
     fileType?: string;
     fileSize?: number;
     category?: string;
     publicUrl?: string;
 }
-
-// ─── Activity (CrmAction) ─────────────────────────────────────────────────────
 
 export interface PortalActivity {
     id: string;
@@ -229,8 +213,58 @@ export interface PortalActivity {
     assignedUserId?: string;
     createdAt?: string;
     completedAt?: string;
-    // legacy
     date?: string;
+}
+
+const TIER_ROLE_TO_ENTITY: Record<string, string> = {
+    customer: 'CUSTOMER',
+    supplier: 'SUPPLIER',
+    agent: 'SALES_AGENT',
+    sales_agent: 'SALES_AGENT',
+    prospect: 'PROSPECT',
+};
+
+function mapThirdPartyToProfile(raw: Record<string, any>): PortalProfile {
+    const logoUri = raw.logoUri ?? raw.logoUrl;
+    return {
+        id: raw.id ?? '',
+        tenantId: raw.tenantId,
+        agencyId: raw.agencyId,
+        code: raw.code ?? raw.referenceCode,
+        name: raw.name ?? raw.displayName ?? '',
+        shortName: raw.shortName ?? raw.acronym,
+        description: raw.description ?? raw.longName,
+        email: raw.email,
+        phoneNumber: raw.phoneNumber ?? raw.phone,
+        website: raw.website,
+        fax: raw.fax,
+        contact: raw.contact,
+        preferredChannel: raw.preferredChannel,
+        logoUrl: logoUri,
+        logoUri,
+        notes: raw.notes,
+        formeJuridique: raw.legalForm ?? raw.formeJuridique,
+        address: raw.address,
+        addressComplement: raw.addressComplement ?? raw.complement,
+        postalCode: raw.postalCode,
+        city: raw.city,
+        country: raw.country,
+        taxNumber: raw.taxNumber,
+        tradeRegistryNumber: raw.tradeRegistrationNumber ?? raw.tradeRegistryNumber,
+        vatNumber: raw.vatNumber,
+        nui: raw.uniqueIdentificationNumber ?? raw.nui,
+        businessSector: raw.businessSector,
+        companySize: raw.companySize,
+        active: raw.active ?? raw.enabled,
+        createdAt: raw.createdAt,
+        updatedAt: raw.updatedAt,
+    };
+}
+
+function tierTypeFromRoles(roles: string[] = []): string {
+    const tierRole = roles.find((r) => r.startsWith('ROLE_TIER_'));
+    if (!tierRole) return '';
+    return tierRole.replace('ROLE_TIER_', '').toLowerCase();
 }
 
 // ─── HTTP helper ──────────────────────────────────────────────────────────────
@@ -240,67 +274,190 @@ const portalRequest = async <T>(
     method: string = 'GET',
     body?: any,
     portalToken?: string,
+    extraHeaders?: Record<string, string>,
 ): Promise<T> => {
-    const token = portalToken || getStoredToken();
+    const token = portalToken ?? (typeof window !== 'undefined' ? localStorage.getItem('portalToken') : null);
+    const tenantId = typeof window !== 'undefined' ? localStorage.getItem('portalTenantId') : null;
+
     const config: RequestInit = {
         method,
         headers: {
             'Content-Type': 'application/json',
             ...clientAuthHeaders(),
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+            ...extraHeaders,
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
     };
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+    const response = await fetch(proxyAssetUrl(endpoint), config);
     if (!response.ok) {
         let msg = `Erreur ${response.status}`;
         try {
             const err = await response.json();
-            msg = err.message || msg;
+            msg = err.message || err.errorCode || msg;
         } catch { /* ignore */ }
         throw new Error(msg);
     }
     if (response.status === 204) return {} as T;
-    return response.json();
+    const json = await response.json();
+    return unwrap<T>(json);
 };
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 export class PortalService {
+    /**
+     * Connexion portail tiers via le flux auth standard (discover → select-context).
+     */
     static async login(email: string, password: string): Promise<PortalAuthResponse> {
-        return portalRequest<PortalAuthResponse>('/api/v1/auth/portal-login', 'POST', { email, password });
+        const { selectionToken, options } = await discoverLoginContexts({ email, password });
+        if (options.length === 0) {
+            throw new Error('Aucun accès portail disponible pour ce compte.');
+        }
+
+        const option = options.length === 1 ? options[0] : options[0];
+        const selectRes = await fetch(`${API_PREFIX}/auth/select-context`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
+            body: JSON.stringify({
+                selectionToken,
+                contextId: option.contextId,
+                organizationId: option.organizationId,
+            }),
+        });
+
+        if (!selectRes.ok) {
+            let msg = 'Erreur lors de la connexion portail.';
+            try { const e = await selectRes.json(); msg = e.message || e.errorCode || msg; } catch { /* ignore */ }
+            throw new Error(msg);
+        }
+
+        const contextual = unwrap<{ selectedOrganizationId?: string; session?: any }>(await selectRes.json());
+        const session = contextual?.session ?? contextual;
+        const token: string = session?.accessToken ?? session?.sessionToken ?? '';
+        if (!token) throw new Error('Session portail invalide (token absent).');
+
+        const tenantId: string | undefined = session?.tenantId ?? option.tenantId;
+        const roles: string[] = session?.authorities ?? [];
+        const tierTypeCode = tierTypeFromRoles(roles);
+
+        const tierRoles = roles.filter((r) => r.startsWith('ROLE_TIER_'));
+        if (tierRoles.length === 0) {
+            throw new Error('Ce compte n\'est pas un accès portail tiers.');
+        }
+
+        if (tenantId && typeof window !== 'undefined') {
+            localStorage.setItem('portalTenantId', tenantId);
+        }
+
+        let tierProfile: PortalProfile | undefined;
+        try {
+            tierProfile = await PortalService.getProfile(token);
+        } catch {
+            tierProfile = undefined;
+        }
+
+        const name =
+            tierProfile?.name ||
+            [session?.firstName, session?.lastName].filter(Boolean).join(' ') ||
+            '';
+
+        return {
+            token,
+            tenantId,
+            user: {
+                id: session?.id,
+                email: session?.email ?? email,
+                firstName: session?.firstName,
+                lastName: session?.lastName,
+                roles,
+            },
+            tierProfile,
+            tierId: tierProfile?.id,
+            tierType: tierTypeCode,
+            name,
+            email: session?.email ?? email,
+            organizationId: contextual?.selectedOrganizationId ?? option.organizationId,
+        };
     }
 
     static async getProfile(token: string): Promise<PortalProfile> {
-        return portalRequest<PortalProfile>('/api/v1/portail/moi', 'GET', undefined, token);
+        const raw = await portalRequest<Record<string, any>>('/api/v1/portal/me', 'GET', undefined, token);
+        return mapThirdPartyToProfile(raw);
     }
 
     static async updateProfile(token: string, data: Partial<PortalProfile>): Promise<PortalProfile> {
-        return portalRequest<PortalProfile>('/api/v1/portail/moi', 'PATCH', data, token);
+        const raw = await portalRequest<Record<string, any>>('/api/v1/portal/me', 'PATCH', data, token);
+        return mapThirdPartyToProfile(raw);
     }
 
     static async getDashboard(token: string): Promise<PortalDashboard> {
-        return portalRequest<PortalDashboard>('/api/v1/portail/tableau-de-bord', 'GET', undefined, token);
+        return portalRequest<PortalDashboard>('/api/v1/portal/dashboard', 'GET', undefined, token);
     }
 
     static async getBankAccounts(token: string): Promise<PortalBankAccount[]> {
-        return portalRequest<PortalBankAccount[]>('/api/v1/portail/comptes-bancaires', 'GET', undefined, token);
+        const result = await portalRequest<PortalBankAccount[] | { content?: PortalBankAccount[] }>(
+            '/api/v1/portal/bank-accounts',
+            'GET',
+            undefined,
+            token,
+        );
+        return Array.isArray(result) ? result : (result?.content ?? []);
     }
 
-    static async getDocuments(token: string): Promise<PortalDocument[]> {
-        return portalRequest<PortalDocument[]>('/api/v1/portail/documents', 'GET', undefined, token);
+    static async getDocuments(token: string, tierId?: string): Promise<PortalDocument[]> {
+        const id = tierId ?? (typeof window !== 'undefined' ? localStorage.getItem('portalTierId') : null);
+        if (!id) return [];
+        try {
+            const docs = await portalRequest<PortalDocument[]>(
+                `/api/v1/tiers/${id}/documents`,
+                'GET',
+                undefined,
+                token,
+            );
+            return Array.isArray(docs) ? docs : [];
+        } catch {
+            return [];
+        }
     }
 
-    static async getActivities(token: string): Promise<PortalActivity[]> {
-        return portalRequest<PortalActivity[]>('/api/v1/portail/activites', 'GET', undefined, token);
+    static async getActivities(token: string, tierId?: string, tierType?: string): Promise<PortalActivity[]> {
+        const id = tierId ?? (typeof window !== 'undefined' ? localStorage.getItem('portalTierId') : null);
+        const typeCode = tierType ?? (typeof window !== 'undefined' ? localStorage.getItem('portalTierType') : null);
+        if (!id || !typeCode) return [];
+
+        const entityType = TIER_ROLE_TO_ENTITY[typeCode.toLowerCase()];
+        if (!entityType) return [];
+
+        try {
+            const acts = await portalRequest<PortalActivity[]>(
+                `/api/v1/actions?entityId=${encodeURIComponent(id)}&entityType=${encodeURIComponent(entityType)}`,
+                'GET',
+                undefined,
+                token,
+            );
+            return Array.isArray(acts) ? acts : [];
+        } catch {
+            return [];
+        }
     }
 
     static async changePassword(token: string, currentPassword: string, newPassword: string): Promise<void> {
-        return portalRequest<void>('/api/v1/portail/changer-mot-de-passe', 'POST', { currentPassword, newPassword }, token);
+        await portalRequest<void>(
+            '/api/v1/portal/change-password',
+            'POST',
+            { currentPassword, newPassword },
+            token,
+        );
     }
 
     static async getOrgInfo(token: string): Promise<{ name?: string; logoUrl?: string }> {
-        return portalRequest<{ name?: string; logoUrl?: string }>('/api/v1/portail/organisation', 'GET', undefined, token);
+        const dash = await PortalService.getDashboard(token).catch(() => null);
+        if (dash?.organizationName || dash?.organizationLogoUrl) {
+            return { name: dash.organizationName, logoUrl: dash.organizationLogoUrl };
+        }
+        return {};
     }
 }

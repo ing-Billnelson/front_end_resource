@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -16,12 +16,14 @@ import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
+import { ResendCredentialsButton } from "@/components/tiers/resend-credentials-button"
 import { InvoicesTab } from "@/components/tiers/tabs/InvoicesTab"
 import { PaymentsTab } from "@/components/tiers/tabs/PaymentsTab"
 import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
 import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
+import { useTierDetail } from "@/hooks/use-tier-detail"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -33,20 +35,16 @@ const statusConfig = {
 export default function FournisseurDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, isLoading, fetchTiers, openScheduler, activateTier, deactivateTier, resendCredentials, deleteTier } = useTiersStore()
+    const id = params.id as string
+    const { tier: fournisseurRaw, loading } = useTierDetail(id, "fournisseur")
+    const fournisseur = fournisseurRaw as TiersFournisseur | undefined
+    const { openScheduler, activateTier, deactivateTier, deleteTier } = useTiersStore()
     const [activeTab, setActiveTab] = useState<'actions' | 'factures' | 'produits' | 'bons_achat' | 'paiements' | 'documents' | 'bank_accounts'>('actions')
-    const [isResending, setIsResending] = useState(false)
     const [isToggling, setIsToggling] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const { ConfirmDialog, confirm } = useConfirm()
 
-    useEffect(() => {
-        if (tiers.length === 0 && !isLoading) fetchTiers()
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-    const fournisseur = tiers.find(t => t.id === params.id && t.type === 'fournisseur') as TiersFournisseur | undefined
-
-    if (isLoading) {
+    if (loading) {
         return (
             <div className="flex items-center justify-center py-20">
                 <p className="text-muted-foreground text-sm">Chargement…</p>
@@ -105,24 +103,7 @@ export default function FournisseurDetailPage() {
                     <Button variant="outline" size="sm" onClick={() => openScheduler(fournisseur.id)}>
                         <Calendar className="mr-2 h-4 w-4" /> Planifier Action
                     </Button>
-                    {fournisseur.email && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isResending}
-                            onClick={async () => {
-                                setIsResending(true)
-                                try {
-                                    await resendCredentials(fournisseur.id, 'fournisseur')
-                                    toast.success('Identifiants envoyés avec succès !')
-                                } catch (e: any) { toast.error(e?.message || 'Erreur lors de l\'envoi des identifiants') }
-                                finally { setIsResending(false) }
-                            }}
-                        >
-                            {isResending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
-                            Renvoyer Identifiants
-                        </Button>
-                    )}
+                    <ResendCredentialsButton tier={fournisseur} />
                     <Button
                         variant="outline"
                         size="sm"

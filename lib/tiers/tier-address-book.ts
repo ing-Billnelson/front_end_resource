@@ -1,26 +1,24 @@
-import { API_PREFIX, clientAuthHeaders, unwrap } from "@/lib/api"
-import { getStoredOrganizationId, getStoredTenantId, getStoredToken } from "@/lib/stores/auth.store"
+import { API_PREFIX, clientAuthHeaders } from "@/lib/api-config"
+import { unwrap } from "@/lib/api-envelope"
+import { buildApiSessionHeaders } from "@/lib/auth/ensure-session"
 import { NestedAddressRequest } from "@/lib/generated/models/NestedAddressRequest"
+import { upsertTierPrimaryContact } from "@/lib/tiers/tier-contact"
 
-function tierRequestHeaders(): Record<string, string> {
-    const token = getStoredToken()
-    const tenantId = getStoredTenantId()
-    const organizationId = getStoredOrganizationId()
+async function tierRequestHeaders(): Promise<Record<string, string>> {
+    const sessionHeaders = await buildApiSessionHeaders()
     return {
         "Content-Type": "application/json",
         ...clientAuthHeaders(),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(tenantId ? { "X-Tenant-Id": tenantId } : {}),
-        ...(organizationId ? { "X-Organization-Id": organizationId } : {}),
+        ...sessionHeaders,
     }
 }
 
-/** Persist contact & address via the third-party address book after core tier creation. */
+/** Persist contact & address via the third-party address book after create/update. */
 export async function syncTierAddressBook(
     thirdPartyId: string,
     tierData: Record<string, any>,
 ): Promise<void> {
-    const headers = tierRequestHeaders()
+    const headers = await tierRequestHeaders()
     const hasContact = Boolean(tierData.email || tierData.phoneNumber || tierData.fax)
     const hasAddress = Boolean(tierData.address || tierData.city || tierData.postalCode)
 
@@ -28,22 +26,9 @@ export async function syncTierAddressBook(
 
     if (hasContact) {
         tasks.push(
-            fetch(`${API_PREFIX}/third-parties/${thirdPartyId}/contacts`, {
-                method: "POST",
-                headers,
-                body: JSON.stringify({
-                    email: tierData.email || undefined,
-                    phoneNumber: tierData.phoneNumber || undefined,
-                    faxNumber: tierData.fax || undefined,
-                    isFavorite: true,
-                    isEmailVerified: false,
-                    isPhoneNumberVerified: false,
-                }),
-            }).then(async (res) => {
-                if (!res.ok) {
-                    console.warn("syncTierAddressBook contact:", await res.text())
-                } else {
-                    unwrap(await res.json())
+            upsertTierPrimaryContact(thirdPartyId, tierData).then((ok) => {
+                if (!ok) {
+                    console.warn("syncTierAddressBook: contact non synchronisé (endpoint indisponible)")
                 }
             }),
         )
@@ -65,7 +50,7 @@ export async function syncTierAddressBook(
                 }),
             }).then(async (res) => {
                 if (!res.ok) {
-                    console.warn("syncTierAddressBook address:", await res.text())
+                    console.warn("syncTierAddressBook address:", res.status, await res.text().catch(() => ""))
                 } else {
                     unwrap(await res.json())
                 }

@@ -1,8 +1,10 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import type { Role } from "@/lib/models/Role"
 import type { Permission } from "@/lib/models/Permission"
+import { rolePermissionCodes } from "@/lib/personnel/permissions"
+import { formatPersonnelApiError } from "@/lib/personnel/api-error"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -34,10 +36,13 @@ export function RoleForm({ role, allPermissions, onSave, onDelete }: RoleFormPro
     const [successMsg, setSuccessMsg] = useState<string | null>(null)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-    // Build initial checked set from the role's current permissions
     const [checkedIds, setCheckedIds] = useState<Set<string>>(
-        () => new Set((role.permissions ?? []).map(p => p.id!).filter(Boolean))
+        () => new Set(rolePermissionCodes(role.permissions as unknown[])),
     )
+
+    useEffect(() => {
+        setCheckedIds(new Set(rolePermissionCodes(role.permissions as unknown[])))
+    }, [role.id, role.permissions])
 
     const flash = (msg: string, type: 'ok' | 'err') => {
         if (type === 'ok') { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(null), 3000) }
@@ -92,8 +97,8 @@ export function RoleForm({ role, allPermissions, onSave, onDelete }: RoleFormPro
         try {
             await onSave(Array.from(checkedIds))
             flash("Permissions mises à jour.", 'ok')
-        } catch (e: any) {
-            flash(e?.message ?? "Erreur lors de la sauvegarde", 'err')
+        } catch (e: unknown) {
+            flash(formatPersonnelApiError(e), 'err')
         } finally {
             setSaving(false)
         }
@@ -103,8 +108,8 @@ export function RoleForm({ role, allPermissions, onSave, onDelete }: RoleFormPro
         setDeleting(true)
         try {
             await onDelete()
-        } catch (e: any) {
-            flash(e?.message ?? "Erreur lors de la suppression", 'err')
+        } catch (e: unknown) {
+            flash(formatPersonnelApiError(e), 'err')
             setDeleting(false)
         }
     }
@@ -127,7 +132,7 @@ export function RoleForm({ role, allPermissions, onSave, onDelete }: RoleFormPro
                             </div>
                         </div>
                         <div className="flex gap-2">
-                            <Badge variant="outline">{checkedIds.size} / {allPermissions.length} droits</Badge>
+                                        <Badge variant="outline">{checkedIds.size} / {allPermissions.length} permission{allPermissions.length !== 1 ? 's' : ''}</Badge>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button size="sm" variant="destructive" disabled={deleting}>
@@ -206,7 +211,7 @@ export function RoleForm({ role, allPermissions, onSave, onDelete }: RoleFormPro
                                             {resource}
                                         </label>
                                         <Badge variant="secondary" className="text-[10px] ml-auto">
-                                            {ids.filter(id => checkedIds.has(id)).length}/{ids.length}
+                                            {ids.filter(id => checkedIds.has(id)).length} / {ids.length}
                                         </Badge>
                                     </div>
                                     {/* Actions */}

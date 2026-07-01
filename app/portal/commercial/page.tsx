@@ -1,6 +1,7 @@
 "use client"
 
 import { PortalShell, PortalContext } from "@/components/portal/portal-shell"
+import { PortalRouteGuard } from "@/components/portal/portal-route-guard"
 import { Briefcase, MapPin, Star, TrendingUp, CalendarRange } from "lucide-react"
 
 const AGENT_TYPE_LABELS: Record<string, string> = {
@@ -21,7 +22,15 @@ function fmtDate(d?: string) {
 
 function CommercialDashboard({ dashboard }: PortalContext) {
     const ag = dashboard?.agentStats
-    if (!ag) return null
+
+    if (!ag) {
+        return (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center">
+                <Briefcase className="h-10 w-10 text-emerald-200 mx-auto mb-3" />
+                <p className="text-sm text-gray-500">Suivez vos activités CRM et mettez à jour votre profil depuis le menu.</p>
+            </div>
+        )
+    }
 
     return (
         <div className="space-y-5">
@@ -94,9 +103,11 @@ function CommercialDashboard({ dashboard }: PortalContext) {
 
 export default function CommercialPortal() {
     return (
-        <PortalShell
-            tierType="commercial"
-            renderDashboardExtras={(ctx) => <CommercialDashboard {...ctx} />}
-        />
+        <PortalRouteGuard tierType="commercial">
+            <PortalShell
+                tierType="commercial"
+                renderDashboardExtras={(ctx) => <CommercialDashboard {...ctx} />}
+            />
+        </PortalRouteGuard>
     )
 }

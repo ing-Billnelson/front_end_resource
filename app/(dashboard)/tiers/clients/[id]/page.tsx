@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -10,19 +10,21 @@ import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, CreditCard, Package, FileText,
     ShoppingCart, AlertCircle, Banknote, Tag, Truck, FileSpreadsheet,
-    KeyRound, Loader2, Trash2
+    Loader2, Trash2
 } from "lucide-react"
 import { TiersClient, LABEL_MODE_PAIEMENT, LABEL_CATEGORIE_TRANSACTION, BonLivraison, Devis, PaiementTiers } from "@/types/tiers"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
+import { ResendCredentialsButton } from "@/components/tiers/resend-credentials-button"
 import { InvoicesTab } from "@/components/tiers/tabs/InvoicesTab"
 import { PaymentsTab } from "@/components/tiers/tabs/PaymentsTab"
 import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
 import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
+import { useTierDetail } from "@/hooks/use-tier-detail"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -55,20 +57,16 @@ function SectionCard({ title, icon, children, actions }: { title: string; icon: 
 export default function ClientDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, isLoading, fetchTiers, openScheduler, activateTier, deactivateTier, resendCredentials, deleteTier } = useTiersStore()
+    const id = params.id as string
+    const { tier: clientRaw, loading } = useTierDetail(id, "client")
+    const client = clientRaw as TiersClient | undefined
+    const { openScheduler, activateTier, deactivateTier, deleteTier } = useTiersStore()
     const [activeActionsTab, setActiveActionsTab] = useState<'actions' | 'factures' | 'produits' | 'bons_livraison' | 'devis' | 'paiements' | 'documents' | 'bank_accounts'>('actions')
-    const [isResending, setIsResending] = useState(false)
     const [isToggling, setIsToggling] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const { ConfirmDialog, confirm } = useConfirm()
 
-    useEffect(() => {
-        if (tiers.length === 0 && !isLoading) fetchTiers()
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-    const client = tiers.find(t => t.id === params.id && t.type === 'client') as TiersClient | undefined
-
-    if (isLoading) {
+    if (loading) {
         return (
             <div className="flex items-center justify-center py-20">
                 <p className="text-muted-foreground text-sm">Chargement…</p>
@@ -129,24 +127,7 @@ export default function ClientDetailPage() {
                     <Button variant="outline" size="sm" onClick={() => openScheduler(client.id)}>
                         <Calendar className="mr-2 h-4 w-4" /> Planifier Action
                     </Button>
-                    {client.email && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isResending}
-                            onClick={async () => {
-                                setIsResending(true)
-                                try {
-                                    await resendCredentials(client.id, 'client')
-                                    toast.success('Identifiants envoyés avec succès !')
-                                } catch (e: any) { toast.error(e?.message || 'Erreur lors de l\'envoi des identifiants') }
-                                finally { setIsResending(false) }
-                            }}
-                        >
-                            {isResending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
-                            Renvoyer Identifiants
-                        </Button>
-                    )}
+                    <ResendCredentialsButton tier={client} />
                     <Button
                         variant="outline"
                         size="sm"

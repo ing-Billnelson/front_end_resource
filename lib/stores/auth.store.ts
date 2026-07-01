@@ -67,32 +67,95 @@ export const useAuthStore = create<AuthState>()(
   )
 );
 
-/**
- * Tries to extract tenantId from the JWT payload (sub-claim or custom claim).
- * Writes it to the store if found. No-op if already set.
- */
-export function resolveTenantFromJwt(): string | null {
+/** Decode the current auth JWT payload (in-memory token or localStorage). */
+export function decodeAuthJwtPayload(): Record<string, unknown> | null {
+  const token = getAuthToken();
+  if (!token) return null;
   try {
-    const raw = localStorage.getItem("comops-auth");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const token: string | null = parsed?.state?.token ?? null;
-    if (!token) return null;
-    const existing: string | null = parsed?.state?.tenantId ?? null;
-    if (existing) return existing;
-    // Decode JWT payload
     const b64 = token.split(".")[1];
     if (!b64) return null;
-    const payload = JSON.parse(atob(b64.replace(/-/g, "+").replace(/_/g, "/")));
-    const tenantId: string | null =
-      payload?.tenantId ?? payload?.tenant_id ?? payload?.tid ?? null;
-    if (tenantId) {
-      useAuthStore.getState().setTenantId(tenantId);
-    }
-    return tenantId;
+    return JSON.parse(atob(b64.replace(/-/g, "+").replace(/_/g, "/")));
   } catch {
     return null;
   }
+}
+
+/** Returns true when the JWT `exp` claim is in the past. */
+export function isAuthTokenExpired(token: string, skewSeconds = 30): boolean {
+  try {
+    const b64 = token.split(".")[1];
+    if (!b64) return false;
+    const payload = JSON.parse(atob(b64.replace(/-/g, "+").replace(/_/g, "/")));
+    const exp = payload?.exp;
+    if (typeof exp !== "number") return false;
+    return Date.now() >= (exp - skewSeconds) * 1000;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Tries to extract tenantId from the JWT payload.
+ * Writes it to the store if found. No-op if already set.
+ */
+export function resolveTenantFromJwt(): string | null {
+  const existing = useAuthStore.getState().tenantId ?? getStoredTenantId();
+  if (existing) return existing;
+
+  const payload = decodeAuthJwtPayload();
+  if (!payload) return null;
+
+  const tenantId =
+    (payload.tenantId as string | undefined) ??
+    (payload.tenant_id as string | undefined) ??
+    (payload.tid as string | undefined) ??
+    (payload.ctx as string | undefined) ??
+    (payload.contextId as string | undefined) ??
+    null;
+
+  if (tenantId) {
+    useAuthStore.getState().setTenantId(tenantId);
+  }
+  return tenantId;
+}
+
+/** Extract organizationId from JWT claims when not yet in the store. */
+export function resolveOrganizationFromJwt(): string | null {
+  const existing = useAuthStore.getState().organizationId ?? getStoredOrganizationId();
+  if (existing) return existing;
+
+  const payload = decodeAuthJwtPayload();
+  if (!payload) return null;
+
+  const organizationId =
+    (payload.organizationId as string | undefined) ??
+    (payload.org_id as string | undefined) ??
+    null;
+
+  if (organizationId) {
+    useAuthStore.getState().setOrganizationId(organizationId);
+  }
+  return organizationId;
+}
+
+/** Waits until the persisted auth store has rehydrated from localStorage. */
+export function waitForAuthHydration(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (useAuthStore.persist.hasHydrated()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const unsub = useAuthStore.persist.onFinishHydration(() => {
+      unsub();
+      resolve();
+    });
+  });
+}
+
+/** Token from in-memory store (fresh login) or localStorage (page reload). */
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const fromStore = useAuthStore.getState().token;
+  if (fromStore) return fromStore;
+  return getStoredToken();
 }
 
 /** Reads token synchronously from localStorage — safe to call outside React. */

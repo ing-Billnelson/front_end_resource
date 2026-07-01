@@ -5,11 +5,37 @@ vi.mock('@/lib/auth/resolve-org', () => ({
     resolveOrganizationId: vi.fn().mockResolvedValue('org-test-123'),
 }))
 
+vi.mock('@/lib/auth/ensure-session', () => ({
+    ensureApiSession: vi.fn().mockResolvedValue({
+        token: 'tok',
+        tenantId: 'tenant-1',
+        organizationId: 'org-test-123',
+    }),
+    prepareOpenApiAuth: vi.fn().mockResolvedValue(undefined),
+    buildApiSessionHeaders: vi.fn().mockResolvedValue({
+        Authorization: 'Bearer tok',
+        'X-Tenant-Id': 'tenant-1',
+        'X-Organization-Id': 'org-test-123',
+    }),
+}))
+
+vi.mock('@/lib/tiers/accounting-account', () => ({
+    autoAssignAccountingAccount: vi.fn(),
+}))
+
+vi.mock('@/lib/tiers/tier-contact', () => ({
+    enrichTiersWithContacts: vi.fn((tiers: unknown[]) => Promise.resolve(tiers)),
+    hydrateTierWithContact: vi.fn((tier) => Promise.resolve(tier)),
+    upsertTierPrimaryContact: vi.fn().mockResolvedValue(true),
+    loadTierContactFields: vi.fn().mockResolvedValue({}),
+}))
+
 vi.mock('@/lib/services/CustomerManagementService', () => ({
     CustomerManagementService: {
         getAllCustomers: vi.fn().mockResolvedValue([
-            { id: 'c1', displayName: 'Client Alpha', createdAt: '2024-01-01', updatedAt: '2024-01-01' },
+            { id: 'c1', displayName: 'Client Alpha', code: 'CLI-001', roles: ['CUSTOMER'], createdAt: '2024-01-01', updatedAt: '2024-01-01' },
         ]),
+        getCustomer: vi.fn().mockResolvedValue({ id: 'c1', partyId: 'party-1', roles: ['CUSTOMER'] }),
         createCustomer: vi.fn().mockResolvedValue(
             { id: 'c1', displayName: 'Client Alpha', createdAt: '2024-01-01', updatedAt: '2024-01-01' }
         ),
@@ -164,6 +190,15 @@ describe('updateTier – mise à jour générale', () => {
     it('met à jour le nom du client', async () => {
         await useTiersStore.getState().updateTier('c1', { name: 'Client Alpha Updated' })
         expect(useTiersStore.getState().tiers.find(t => t.id === 'c1')?.name).toBe('Client Alpha Updated')
+        const { CustomerManagementService } = await import('@/lib/services/CustomerManagementService')
+        expect(CustomerManagementService.updateCustomer).toHaveBeenCalledWith(
+            'c1',
+            expect.objectContaining({
+                code: expect.any(String),
+                name: 'Client Alpha Updated',
+                roles: expect.arrayContaining(['CUSTOMER']),
+            }),
+        )
     })
 
     it("lève une erreur si le tiers est introuvable", async () => {
@@ -179,9 +214,16 @@ describe('updateTier – accountingAccount', () => {
         await useTiersStore.getState().fetchTiers()
     })
 
-    it('met à jour le compte comptable du client', async () => {
-        await useTiersStore.getState().updateTier('c1', { accountingAccount: '411099' })
-        expect(useTiersStore.getState().tiers.find(t => t.id === 'c1')?.accountingAccount).toBe('411099')
+    it('délègue au backend pour générer le compte comptable', async () => {
+        const { autoAssignAccountingAccount } = await import('@/lib/tiers/accounting-account')
+        vi.mocked(autoAssignAccountingAccount).mockResolvedValue({
+            accountingAccount: '411100',
+            raw: { id: 'c1', accountingAccount: '411100', displayName: 'Client Alpha' },
+        })
+
+        await useTiersStore.getState().assignAccountingAccount('c1')
+        expect(autoAssignAccountingAccount).toHaveBeenCalled()
+        expect(useTiersStore.getState().tiers.find(t => t.id === 'c1')?.accountingAccount).toBe('411100')
     })
 })
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { BANKING_API_URL } from "@/lib/api"
 import { getStoredToken } from "@/lib/stores/auth.store"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
+import { buildPortalHeaders, getPortalSession } from "@/lib/portal/session"
 import { Banknote, AlertCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 
@@ -26,6 +27,7 @@ interface Payment {
 interface PaymentsTabProps {
     tierId: string
     tierType: 'client' | 'fournisseur' | 'commercial' | 'prospect'
+    authMode?: 'admin' | 'portal'
 }
 
 const MODE_LABELS: Record<string, string> = {
@@ -44,7 +46,7 @@ function fmtAmount(v?: number, credit = true) {
     return `${sign}${v.toLocaleString('fr-FR')} XAF`
 }
 
-export function PaymentsTab({ tierId, tierType }: PaymentsTabProps) {
+export function PaymentsTab({ tierId, tierType, authMode = 'admin' }: PaymentsTabProps) {
     const [payments, setPayments] = useState<Payment[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -54,16 +56,24 @@ export function PaymentsTab({ tierId, tierType }: PaymentsTabProps) {
             setLoading(true)
             setError(null)
             try {
-                const token = getStoredToken()
-                const orgId = await resolveOrganizationId()
                 const param = tierType === 'fournisseur' ? 'supplierId' : 'customerId'
                 const url = `${BANKING_API_URL}/payments?${param}=${tierId}`
-                const res = await fetch(url, {
-                    headers: {
-                        'Authorization': `Bearer ${token ?? ''}`,
-                        'X-Organization-ID': orgId ?? '',
-                    },
-                })
+
+                let headers: Record<string, string>
+                if (authMode === 'portal') {
+                    const session = getPortalSession()
+                    if (!session) throw new Error('Session portail expirée')
+                    headers = buildPortalHeaders(session)
+                } else {
+                    const token = getStoredToken()
+                    const orgId = await resolveOrganizationId()
+                    headers = {
+                        Authorization: `Bearer ${token ?? ''}`,
+                        'X-Organization-Id': orgId ?? '',
+                    }
+                }
+
+                const res = await fetch(url, { headers })
                 if (!res.ok) throw new Error(`HTTP ${res.status}`)
                 const data = await res.json()
                 setPayments(Array.isArray(data) ? data : (data.content ?? data.items ?? []))
@@ -74,7 +84,7 @@ export function PaymentsTab({ tierId, tierType }: PaymentsTabProps) {
             }
         }
         load()
-    }, [tierId, tierType]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [tierId, tierType, authMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
     if (loading) {
         return (

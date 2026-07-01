@@ -10,8 +10,9 @@ import { OrganizationsService } from "@/lib/services/OrganizationsService"
 import { UsersService } from "@/lib/services/UsersService"
 import { OrganizationControllerService } from "@/lib/generated"
 import { subscribeDefaultOrganizationServices } from "@/lib/services/OrganizationServicesSetup"
-import { useAuthStore } from "@/lib/stores/auth.store"
+import { useAuthStore, waitForAuthHydration, getAuthToken, resolveTenantFromJwt } from "@/lib/stores/auth.store"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
+import { AuthService } from "@/lib/services/AuthService"
 import type { OrganizationResponse } from "@/lib/generated/models/OrganizationResponse"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -50,15 +51,24 @@ type Step = 'checking' | 'select' | 'actor' | 'org' | 'done'
 // ── Page ────────────────────────────────────────────────────────────────────
 export default function OnboardingPage() {
     const router = useRouter()
-    const { isAuthenticated, user } = useAuthStore()
+    const { user } = useAuthStore()
     const [step, setStep] = useState<Step>('checking')
     const [error, setError] = useState<string | null>(null)
     const [existingOrgs, setExistingOrgs] = useState<OrganizationResponse[]>([])
+    const [ready, setReady] = useState(false)
 
     useEffect(() => {
-        if (!isAuthenticated) { router.replace('/'); return }
-
         ;(async () => {
+            await waitForAuthHydration()
+            const token = getAuthToken()
+            if (!token) {
+                router.replace('/')
+                return
+            }
+
+            await AuthService.bootstrapSession()
+            resolveTenantFromJwt()
+
             // 1. Does the user have existing organizations?
             try {
                 const res = await OrganizationControllerService.listMyOrganizations()
@@ -66,6 +76,7 @@ export default function OnboardingPage() {
                 if (orgs.length > 0) {
                     setExistingOrgs(orgs)
                     setStep('select')
+                    setReady(true)
                     return
                 }
             } catch {
@@ -73,11 +84,15 @@ export default function OnboardingPage() {
             }
 
             // 2. No orgs — check if business actor profile exists
-            BusinessActorsService.getMyProfile1()
-                .then(() => setStep('org'))
-                .catch(() => setStep('actor'))
+            try {
+                await BusinessActorsService.getMyProfile1()
+                setStep('org')
+            } catch {
+                setStep('actor')
+            }
+            setReady(true)
         })()
-    }, [isAuthenticated, router])
+    }, [router])
 
     const handleSelectOrg = (org: OrganizationResponse) => {
         if (!org.id) return
@@ -92,7 +107,7 @@ export default function OnboardingPage() {
             .catch(() => setStep('actor'))
     }
 
-    if (step === 'checking') {
+    if (!ready || step === 'checking') {
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#f6f8fc]">
                 <div className="flex flex-col items-center gap-3">
@@ -266,8 +281,19 @@ function StepIndicator({ n, label, active, done, icon }: {
     )
 }
 
+// ── Actor creation helpers ───────────────────────────────────────────────────
+function buildActorCode(name: string): string {
+    const slug = name
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '').slice(0, 20) || 'ACTOR'
+    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase()
+    return `${slug}-${suffix}`
+}
+
 // ── Actor Step ───────────────────────────────────────────────────────────────
 function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (msg: string) => void }) {
+    const router = useRouter()
     const [saving, setSaving] = useState(false)
     const form = useForm<ActorForm>({
         resolver: zodResolver(actorSchema),
@@ -277,12 +303,22 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
     const handleSubmit = async (values: ActorForm) => {
         setSaving(true)
         try {
+            if (!getAuthToken()) {
+                onError('Session expirée. Reconnectez-vous pour continuer.')
+                router.replace('/')
+                return
+            }
+            await AuthService.bootstrapSession()
+            resolveTenantFromJwt()
+
             const created = await BusinessActorsService.onboard({
                 name: values.name,
+                code: buildActorCode(values.name),
                 contactPhone: values.contactPhone || undefined,
                 niu: values.niu || undefined,
                 tradeRegistryNumber: values.tradeRegistryNumber || undefined,
                 businessProfile: values.businessProfile || undefined,
+                isActive: true,
             })
             // BA creation response contains tenantId — store it immediately
             const tenantId: string | undefined = (created as any)?.tenantId ?? undefined
@@ -293,6 +329,9 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
         } catch (e: any) {
             if (e?.status === 409) {
                 onSuccess()
+            } else if (e?.status === 401 || e?.status === 403) {
+                onError('Session expirée ou accès refusé. Reconnectez-vous.')
+                router.replace('/')
             } else {
                 onError(e?.message ?? "Erreur lors de la création du profil")
             }

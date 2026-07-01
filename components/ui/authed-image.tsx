@@ -1,8 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { clientAuthHeaders } from "@/lib/api"
-import { getStoredToken, getStoredTenantId, getStoredOrganizationId } from "@/lib/stores/auth.store"
+import { fetchAuthedBlob } from "@/lib/display/authed-blob"
 import { isProtectedImageUrl, resolveImageSrc } from "@/lib/display/image-url"
 import { cn } from "@/lib/utils"
 
@@ -39,24 +38,13 @@ export function AuthedImage({ src, alt = "", className, fallback = null }: Authe
         let cancelled = false
 
         const load = async () => {
-            try {
-                const token = getStoredToken()
-                const tenantId = getStoredTenantId()
-                const organizationId = getStoredOrganizationId()
-                const res = await fetch(resolved, {
-                    headers: {
-                        ...clientAuthHeaders(),
-                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        ...(tenantId ? { "X-Tenant-Id": tenantId } : {}),
-                        ...(organizationId ? { "X-Organization-Id": organizationId } : {}),
-                    },
-                })
-                if (!res.ok || cancelled) return
-                objectUrl = URL.createObjectURL(await res.blob())
-                if (!cancelled) setDisplayUrl(objectUrl)
-            } catch {
+            const blob = await fetchAuthedBlob(resolved)
+            if (!blob || cancelled) {
                 if (!cancelled) setFailed(true)
+                return
             }
+            objectUrl = URL.createObjectURL(blob)
+            if (!cancelled) setDisplayUrl(objectUrl)
         }
 
         load()

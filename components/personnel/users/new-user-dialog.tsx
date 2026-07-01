@@ -6,11 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import type { Role } from "@/lib/models/Role"
 import type { Agency } from "@/lib/models/Agency"
-import {
-    EmployeesRolesService,
-    type InviteEmployeeRequest,
-    type CreateEmployeeRequest,
-} from "@/lib/services/EmployeesRolesService"
+import { EmployeesRolesService, type InviteEmployeeRequest, type CreateEmployeeRequest, formatPersonnelApiError } from "@/lib/services/EmployeesRolesService"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
@@ -198,8 +194,8 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
             await EmployeesRolesService.inviteEmployee(body)
             inviteForm.reset()
             onSuccess()
-        } catch (e: any) {
-            setError(e?.message ?? "Erreur lors de l'invitation")
+        } catch (e: unknown) {
+            setError(formatPersonnelApiError(e))
         } finally {
             setSubmitting(false)
         }
@@ -214,7 +210,7 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
                 lastName: values.lastName,
                 email: values.email,
                 password: values.password,
-                ...(values.roleId && { roleId: values.roleId }),
+                roleId: values.roleId,
                 ...(values.agencyId && { agencyId: values.agencyId }),
                 ...(values.jobTitle && { jobTitle: values.jobTitle }),
                 ...(values.department && { department: values.department }),
@@ -225,8 +221,8 @@ export function NewUserDialog({ isOpen, onClose, roles, agencies, onSuccess }: P
             await EmployeesRolesService.createEmployee(body)
             directForm.reset()
             onSuccess()
-        } catch (e: any) {
-            setError(e?.message ?? "Erreur lors de la création")
+        } catch (e: unknown) {
+            setError(formatPersonnelApiError(e))
         } finally {
             setSubmitting(false)
         }

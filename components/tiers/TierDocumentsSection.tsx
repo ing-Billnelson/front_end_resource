@@ -15,7 +15,7 @@ import {
     TierDocumentType,
     TIER_DOCUMENT_TYPE_LABELS,
 } from "@/lib/services/TierDocumentService"
-import { API_BASE_URL } from "@/lib/api"
+import { proxyAssetUrl } from "@/lib/api"
 import { getStoredToken } from "@/lib/stores/auth.store"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
@@ -110,7 +110,7 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
 
     const handleDownload = async (doc: TierDocument) => {
         const token = getStoredToken()
-        const url = `${API_BASE_URL}/files/${doc.storedFileId}`
+        const url = proxyAssetUrl(`/api/files/${doc.storedFileId}`)
         const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
         if (!res.ok) return
         const blob = await res.blob()

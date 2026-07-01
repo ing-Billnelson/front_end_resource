@@ -1,6 +1,7 @@
 "use client"
 
 import { PortalShell, PortalContext } from "@/components/portal/portal-shell"
+import { PortalRouteGuard } from "@/components/portal/portal-route-guard"
 import { Target, Zap, TrendingUp, CheckCircle2 } from "lucide-react"
 
 const POTENTIAL_CONFIG: Record<string, { label: string; cls: string }> = {
@@ -19,7 +20,15 @@ const SOURCE_LABELS: Record<string, string> = {
 
 function ProspectDashboard({ dashboard }: PortalContext) {
     const ps = dashboard?.prospectStats
-    if (!ps) return null
+
+    if (!ps) {
+        return (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center">
+                <Target className="h-10 w-10 text-amber-200 mx-auto mb-3" />
+                <p className="text-sm text-gray-500">Consultez vos devis et échanges commerciaux dans le menu.</p>
+            </div>
+        )
+    }
 
     const potential = ps.potential ? POTENTIAL_CONFIG[ps.potential] : null
 
@@ -91,9 +100,11 @@ function ProspectDashboard({ dashboard }: PortalContext) {
 
 export default function ProspectPortal() {
     return (
-        <PortalShell
-            tierType="prospect"
-            renderDashboardExtras={(ctx) => <ProspectDashboard {...ctx} />}
-        />
+        <PortalRouteGuard tierType="prospect">
+            <PortalShell
+                tierType="prospect"
+                renderDashboardExtras={(ctx) => <ProspectDashboard {...ctx} />}
+            />
+        </PortalRouteGuard>
     )
 }

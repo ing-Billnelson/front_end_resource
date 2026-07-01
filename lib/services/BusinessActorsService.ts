@@ -3,7 +3,7 @@
  * Keeps the legacy method names used by the business-actor settings page.
  */
 import { ActorControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 
 const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
 

@@ -12,7 +12,7 @@
 import { AgencyControllerService } from "@/lib/generated";
 import { request as __request } from "@/lib/generated/core/request";
 import { OpenAPI } from "@/lib/generated/core/OpenAPI";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 import { resolveOrganizationId } from "@/lib/auth/resolve-org";
 
 async function orgId(): Promise<string> {

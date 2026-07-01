@@ -15,10 +15,11 @@ import Link from 'next/link';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { completeLoginWithContext, discoverLoginContexts, registerUser, type LoginOrgOption } from '@/lib/api';
+import { completeLoginWithContext, discoverLoginContexts, registerUser, type LoginOrgOption, isEmailVerificationRequired } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/auth.store';
 import { toast } from 'sonner';
 import { RegisterSuccessSummary } from '@/components/landing/register-success-summary';
+import { EmailVerificationStep } from '@/components/landing/email-verification-step';
 
 // ── Règles mot de passe alignées sur le backend ──────────────────────────────
 const PWD_RULES = {
@@ -163,8 +164,9 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const [selectionToken, setSelectionToken] = useState<string | null>(null);
   const [orgOptions, setOrgOptions] = useState<LoginOrgOption[]>([]);
   const [pendingEmail, setPendingEmail] = useState('');
-  const [registerStep, setRegisterStep] = useState<'form' | 'success'>('form');
+  const [registerStep, setRegisterStep] = useState<'form' | 'verify-email' | 'success'>('form');
   const [registerResult, setRegisterResult] = useState<Record<string, any> | null>(null);
+  const [pendingRegisterCredentials, setPendingRegisterCredentials] = useState<{ email: string; password: string } | null>(null);
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -241,6 +243,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const resetRegisterFlow = () => {
     setRegisterStep('form');
     setRegisterResult(null);
+    setPendingRegisterCredentials(null);
     registerForm.reset({
       acceptTerms: undefined,
       acceptPrivacy: undefined,
@@ -264,6 +267,15 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
         acceptMarketing: acceptMarketing === 'yes',
         onboardingData: { tradeName: company },
       });
+
+      if (isEmailVerificationRequired(session)) {
+        setPendingRegisterCredentials({ email: data.email, password: data.password });
+        setRegisterResult(session);
+        setRegisterStep('verify-email');
+        toast.success('Compte créé — vérifiez votre email pour continuer.');
+        return;
+      }
+
       setRegisterResult(session);
       setRegisterStep('success');
 
@@ -277,6 +289,29 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleEmailVerified = (organizationId?: string | null) => {
+    toast.success('Email vérifié — bienvenue !');
+    resetRegisterFlow();
+    resetLoginFlow();
+    onClose();
+    router.push(organizationId ? '/dashboard' : '/onboarding');
+  };
+
+  const handleEmailVerifiedOrgSelection = (
+    selectionToken: string,
+    options: LoginOrgOption[],
+    email: string,
+  ) => {
+    setSelectionToken(selectionToken);
+    setOrgOptions(options);
+    setPendingEmail(email);
+    setRegisterStep('form');
+    setPendingRegisterCredentials(null);
+    setRegisterResult(null);
+    setActiveTab('login');
+    setLoginStep('organization');
   };
 
   const handleContinueAfterRegister = () => {
@@ -416,7 +451,15 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
           {/* ── Inscription ── */}
           <TabsContent value="register" className="mt-4">
-            {registerStep === 'success' && registerResult ? (
+            {registerStep === 'verify-email' && pendingRegisterCredentials ? (
+              <EmailVerificationStep
+                email={pendingRegisterCredentials.email}
+                password={pendingRegisterCredentials.password}
+                onVerified={handleEmailVerified}
+                onBack={resetRegisterFlow}
+                onOrgSelectionRequired={handleEmailVerifiedOrgSelection}
+              />
+            ) : registerStep === 'success' && registerResult ? (
               <div className="space-y-4">
                 <RegisterSuccessSummary data={registerResult} />
                 <Button

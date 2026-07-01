@@ -3,7 +3,7 @@
  * Keeps the legacy method names used by the company settings page.
  */
 import { OrganizationControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 import { getStoredOrganizationId } from "@/lib/stores/auth.store";
 
 const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));

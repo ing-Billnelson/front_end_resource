@@ -10,11 +10,14 @@ import { TiersProspect, TiersClient } from "@/types/tiers"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { Progress } from "@/components/ui/progress"
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
+import { ResendCredentialsButton } from "@/components/tiers/resend-credentials-button"
+import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
+import { useTierDetail } from "@/hooks/use-tier-detail"
 
 const potentielColors: Record<string, string> = {
     LOW: 'bg-gray-100 text-gray-800',
@@ -98,17 +101,14 @@ function ConvertToClientDialog({ prospect, onConvert }: { prospect: TiersProspec
 export default function ProspectDetailPage() {
     const params = useParams()
     const router = useRouter()
-    const { tiers, isLoading, fetchTiers, openScheduler, deleteTier } = useTiersStore()
+    const id = params.id as string
+    const { tier: prospectRaw, loading } = useTierDetail(id, "prospect")
+    const prospect = prospectRaw as TiersProspect | undefined
+    const { openScheduler, deleteTier } = useTiersStore()
     const [isDeleting, setIsDeleting] = useState(false)
     const { ConfirmDialog, confirm } = useConfirm()
 
-    useEffect(() => {
-        if (tiers.length === 0 && !isLoading) fetchTiers()
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-    const prospect = tiers.find(t => t.id === params.id && t.type === 'prospect') as TiersProspect | undefined
-
-    if (isLoading) {
+    if (loading) {
         return (
             <div className="flex items-center justify-center py-20">
                 <p className="text-muted-foreground text-sm">Chargement…</p>
@@ -166,6 +166,8 @@ export default function ProspectDetailPage() {
                     </div>
                 </div>
                 <div className="flex gap-2 flex-wrap">
+                    <EditTierDialog tier={prospect} />
+                    <ResendCredentialsButton tier={prospect} />
                     <Button variant="outline" size="sm" onClick={() => openScheduler(prospect.id)}>
                         <Calendar className="mr-2 h-4 w-4" /> Planifier Action
                     </Button>

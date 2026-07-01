@@ -11,7 +11,7 @@ import {
     User, CreditCard, FolderOpen, Activity, Lock,
     LayoutDashboard, Edit2, Save, Download, FileText,
     Clock, Building2, Package, Briefcase, Target,
-    RefreshCw, Menu, ChevronRight,
+    RefreshCw, Menu, ChevronRight, Banknote, FileSpreadsheet, Truck, Receipt,
 } from "lucide-react"
 import {
     PortalService,
@@ -19,11 +19,21 @@ import {
     PortalDocument, PortalActivity,
 } from "@/lib/services/PortalService"
 import { AuthService } from "@/lib/services/AuthService"
-import { API_BASE_URL } from "@/lib/api"
+import { proxyAssetUrl } from "@/lib/api"
+import {
+    PORTAL_TABS_BY_TIER,
+    PORTAL_TAB_LABELS,
+    type PortalTab,
+    type PortalTierType,
+} from "@/lib/portal/config"
+import { clearPortalSession, getPortalSession } from "@/lib/portal/session"
+import { InvoicesTab } from "@/components/tiers/tabs/InvoicesTab"
+import { PaymentsTab } from "@/components/tiers/tabs/PaymentsTab"
+import { PortalCommercialDocumentsTab } from "@/components/portal/portal-commercial-documents-tab"
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
-export type PortalTierType = 'client' | 'fournisseur' | 'commercial' | 'prospect'
+export type { PortalTierType }
 
 export interface PortalContext {
     dashboard: PortalDashboard | null
@@ -41,7 +51,20 @@ interface PortalShellProps {
     renderDashboardExtras?: (ctx: PortalContext) => React.ReactNode
 }
 
-type Tab = 'dashboard' | 'profile' | 'banks' | 'documents' | 'activities' | 'security'
+type Tab = PortalTab
+
+const TAB_ICONS: Record<PortalTab, React.ElementType> = {
+    dashboard: LayoutDashboard,
+    factures: Receipt,
+    paiements: Banknote,
+    devis: FileSpreadsheet,
+    bons_livraison: Truck,
+    profile: User,
+    banks: CreditCard,
+    documents: FolderOpen,
+    activities: Activity,
+    security: Lock,
+}
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -84,15 +107,6 @@ const TIER_CFG = {
     },
 } as const
 
-const TABS: { key: Tab; label: string; Icon: React.ElementType }[] = [
-    { key: 'dashboard',  label: 'Tableau de bord',  Icon: LayoutDashboard },
-    { key: 'profile',    label: 'Mon profil',        Icon: User },
-    { key: 'banks',      label: 'Comptes bancaires', Icon: CreditCard },
-    { key: 'documents',  label: 'Documents',         Icon: FolderOpen },
-    { key: 'activities', label: 'Activités CRM',     Icon: Activity },
-    { key: 'security',   label: 'Sécurité',          Icon: Lock },
-]
-
 const DOC_TYPE_LABELS: Record<string, string> = {
     REGISTRE_COMMERCE: 'Registre de commerce',
     STATUTS: 'Statuts',
@@ -134,7 +148,7 @@ function PortalAvatar({
     useEffect(() => {
         if (!src) { setBlobUrl(null); return }
         let objectUrl = ''
-        const fullUrl = src.startsWith('http') ? src : `${API_BASE_URL}${src}`
+        const fullUrl = src.startsWith('http') ? src : proxyAssetUrl(src)
         fetch(fullUrl, { headers: { Authorization: `Bearer ${portalToken}` } })
             .then(r => r.ok ? r.blob() : null)
             .then(b => { if (b) { objectUrl = URL.createObjectURL(b); setBlobUrl(objectUrl) } })
@@ -171,7 +185,7 @@ function OrgLogo({ src, name, portalToken }: { src?: string | null; name: string
     useEffect(() => {
         if (!src) return
         let objectUrl = ''
-        const fullUrl = src.startsWith('http') ? src : `${API_BASE_URL}${src}`
+        const fullUrl = src.startsWith('http') ? src : proxyAssetUrl(src)
         fetch(fullUrl, { headers: { Authorization: `Bearer ${portalToken}` } })
             .then(r => r.ok ? r.blob() : null)
             .then(b => { if (b) { objectUrl = URL.createObjectURL(b); setBlobUrl(objectUrl) } })
@@ -217,9 +231,11 @@ function StatCard({ label, value, icon }: { label: string; value: React.ReactNod
 export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProps) {
     const router = useRouter()
     const cfg = TIER_CFG[tierType]
+    const navTabs = PORTAL_TABS_BY_TIER[tierType]
 
     // ── Auth & data ────────────────────────────────────────────────────────
     const [token,        setToken]        = useState<string | null>(null)
+    const [tierId,       setTierId]       = useState('')
     const [tierName,     setTierName]     = useState('')
     const [isLoading,    setIsLoading]    = useState(true)
     const [error,        setError]        = useState<string | null>(null)
@@ -252,10 +268,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
     const handleLogout = useCallback(async () => {
         const tok = localStorage.getItem('portalToken')
         await AuthService.logout(tok ?? undefined)
-        localStorage.removeItem('portalToken')
-        localStorage.removeItem('portalTierId')
-        localStorage.removeItem('portalTierType')
-        localStorage.removeItem('portalName')
+        clearPortalSession()
         router.replace('/portal/login')
     }, [router])
 
@@ -274,6 +287,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
             if (dash) setDashboard(dash)
             setProfile(prof)
             setEditForm(prof)
+            setTierId(prof.id || localStorage.getItem('portalTierId') || '')
             setBankAccounts(Array.isArray(banks) ? banks : (banks as any)?.content ?? [])
             setDocuments(Array.isArray(docs) ? docs : (docs as any)?.content ?? [])
             setActivities(Array.isArray(acts) ? acts : (acts as any)?.content ?? [])
@@ -297,12 +311,12 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
     }, [handleLogout])
 
     useEffect(() => {
-        const tok  = localStorage.getItem('portalToken')
-        const name = localStorage.getItem('portalName') || ''
-        if (!tok) { router.replace('/portal/login'); return }
-        setToken(tok)
-        setTierName(name)
-        loadData(tok)
+        const session = getPortalSession()
+        if (!session) { router.replace('/portal/login'); return }
+        setToken(session.token)
+        setTierId(session.tierId)
+        setTierName(session.name || localStorage.getItem('portalName') || '')
+        loadData(session.token)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Save profile ───────────────────────────────────────────────────────
@@ -349,6 +363,8 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
     // ── Context ────────────────────────────────────────────────────────────
     const ctx: PortalContext = { dashboard, profile, bankAccounts, documents, activities, token: token ?? '' }
+    const portalSession = token && tierId ? getPortalSession() : null
+    const operationsTierType = tierType === 'fournisseur' ? 'fournisseur' as const : tierType === 'prospect' ? 'prospect' as const : 'client' as const
     const pct = dashboard?.profileCompletenessPercent ?? 0
     const displayName = profile?.name || tierName || 'Mon espace'
 
@@ -438,7 +454,9 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
             {/* ── Navigation ─────────────────────────────────────────── */}
             <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-                {TABS.map(({ key, label, Icon }) => {
+                {navTabs.map((key) => {
+                    const Icon = TAB_ICONS[key]
+                    const label = PORTAL_TAB_LABELS[key]
                     const active = activeTab === key
                     return (
                         <button
@@ -506,7 +524,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     <div className="flex-1 min-w-0">
                         <h1 className="text-base font-semibold text-gray-800 truncate">
-                            {TABS.find(t => t.key === activeTab)?.label}
+                            {PORTAL_TAB_LABELS[activeTab]}
                         </h1>
                         {dashboard?.memberSince && (
                             <p className="text-[11px] text-gray-400 leading-none mt-0.5 hidden sm:block">
@@ -536,7 +554,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                 </header>
 
                 {/* Content */}
-                <main className="flex-1 px-4 md:px-8 py-6 space-y-6 max-w-5xl w-full mx-auto">
+                <main className="flex-1 px-4 md:px-8 py-6 space-y-6 max-w-6xl w-full mx-auto">
 
                     {/* Error banner */}
                     {error && (
@@ -653,6 +671,70 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                                     })}
                                 </div>
                             )}
+                        </div>
+                    )}
+
+                    {/* ── FACTURES ──────────────────────────────────────────── */}
+                    {activeTab === 'factures' && tierId && portalSession && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100">
+                                <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
+                                    <Receipt className={`h-4 w-4 ${cfg.iconText}`} /> Mes factures
+                                </h2>
+                            </div>
+                            <div className="p-2">
+                                <InvoicesTab tierId={tierId} tierType={operationsTierType} authMode="portal" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ── PAIEMENTS ─────────────────────────────────────────── */}
+                    {activeTab === 'paiements' && tierId && portalSession && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100">
+                                <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
+                                    <Banknote className={`h-4 w-4 ${cfg.iconText}`} /> Mes paiements
+                                </h2>
+                            </div>
+                            <div className="p-2">
+                                <PaymentsTab tierId={tierId} tierType={operationsTierType} authMode="portal" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ── DEVIS ─────────────────────────────────────────────── */}
+                    {activeTab === 'devis' && portalSession && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100">
+                                <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
+                                    <FileSpreadsheet className={`h-4 w-4 ${cfg.iconText}`} /> Mes devis
+                                </h2>
+                            </div>
+                            <div className="p-2">
+                                <PortalCommercialDocumentsTab
+                                    session={portalSession}
+                                    kind="devis"
+                                    tierType={operationsTierType}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ── BONS DE LIVRAISON ─────────────────────────────────── */}
+                    {activeTab === 'bons_livraison' && portalSession && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100">
+                                <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
+                                    <Truck className={`h-4 w-4 ${cfg.iconText}`} /> Mes bons de livraison
+                                </h2>
+                            </div>
+                            <div className="p-2">
+                                <PortalCommercialDocumentsTab
+                                    session={portalSession}
+                                    kind="bons_livraison"
+                                    tierType={operationsTierType}
+                                />
+                            </div>
                         </div>
                     )}
 

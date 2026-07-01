@@ -7,14 +7,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2, LogIn, Building2, AlertCircle } from "lucide-react"
 import { PortalService } from "@/lib/services/PortalService"
+import { PORTAL_ROUTE_BY_BACKEND_TYPE } from "@/lib/portal/config"
+import { persistPortalSession } from "@/lib/portal/session"
 import Link from "next/link"
-
-const ROUTE_MAP: Record<string, string> = {
-    customer:  '/portal/client',
-    supplier:  '/portal/fournisseur',
-    agent:     '/portal/commercial',
-    prospect:  '/portal/prospect',
-}
 
 export default function PortalLoginPage() {
     const router = useRouter()
@@ -44,12 +39,16 @@ export default function PortalLoginPage() {
                 ? tierRole.replace('ROLE_TIER_', '').toLowerCase()
                 : (auth.tierType?.toLowerCase() ?? '')
 
-            localStorage.setItem('portalToken', auth.token)
-            localStorage.setItem('portalTierId', tierId)
-            localStorage.setItem('portalTierType', tierTypeCode)
-            localStorage.setItem('portalName', name)
+            persistPortalSession({
+                token: auth.token,
+                tierId,
+                tierType: tierTypeCode,
+                tenantId: auth.tenantId ?? null,
+                organizationId: auth.organizationId ?? null,
+                name,
+            })
 
-            router.push(ROUTE_MAP[tierTypeCode] || '/portal')
+            router.push(PORTAL_ROUTE_BY_BACKEND_TYPE[tierTypeCode] || '/portal')
         } catch (err: any) {
             setError(err?.message || 'Email ou mot de passe invalide.')
         } finally {

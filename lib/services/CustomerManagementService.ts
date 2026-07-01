@@ -11,7 +11,7 @@
  * creation form should be updated to provide those fields for full correctness.
  */
 import { CustomerControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 
 const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
 const voidify = (p: PromiseLike<any>): Promise<void> => Promise.resolve(p).then(() => undefined);
@@ -56,8 +56,8 @@ export class CustomerManagementService {
     static setPrimaryBankAccount2(id: string, bankAccountId: string): Promise<void> {
         return voidify(CustomerControllerService.setPrimaryBankAccount3({ thirdPartyId: id, bankAccountId }));
     }
-    static resendCredentials(_id: string): Promise<void> {
-        return Promise.reject(new Error("Renvoi des identifiants portail non disponible sur ce backend."));
+    static resendCredentials(id: string): Promise<void> {
+        return voidify(CustomerControllerService.resendCredentials3({ thirdPartyId: id }));
     }
     static linkEmployee(customerId: string, memberId: string, organizationId: string): Promise<any> {
         return pick(

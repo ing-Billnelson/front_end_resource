@@ -5,6 +5,7 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Users, Truck, Briefcase, UserPlus, CheckCircle2, ArrowRight, Calendar } from "lucide-react"
+import { TiersOdooComparison } from "@/components/landing/tiers-odoo-comparison"
 import { Tier, TiersAction } from "@/types/tiers"
 
 export default function TiersDashboardPage() {
@@ -41,6 +42,8 @@ export default function TiersDashboardPage() {
 
             {/* Stats */}
             <TiersStats />
+
+            <TiersOdooComparison variant="compact" id="comparatif-odoo" />
 
             {/* Quick Access Modules */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

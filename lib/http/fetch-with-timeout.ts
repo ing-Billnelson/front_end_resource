@@ -50,7 +50,7 @@ export async function fetchWithTimeout(
         if (isNetworkFailure(error)) {
             const url = typeof input === "string" ? input : input.toString()
             throw new Error(
-                `Impossible de joindre le backend (${url}). Vérifiez qu'il est démarré et que NEXT_PUBLIC_API_BASE_URL pointe vers la bonne URL.`,
+                `Impossible de joindre le backend (${url}). Vérifiez que le serveur KSM est démarré et que le proxy BFF (/api/proxy) est accessible.`,
             )
         }
         throw error

@@ -16,6 +16,7 @@ import {
 const PRODUCT_LINKS = [
     { href: "/fonctionnalites", label: "Toutes les fonctionnalités", icon: TrendingUp, desc: "Vue complète de tous les modules" },
     { href: "/fonctionnalites#crm", label: "Clients & Fournisseurs", icon: Users2, desc: "CRM et gestion des tiers" },
+    { href: "/fonctionnalites#crm-comparatif", label: "Yowyo vs Odoo (Tiers)", icon: Users2, desc: "Comparatif gestion des tiers" },
     { href: "/fonctionnalites#ventes", label: "Ventes & Commandes", icon: ShoppingCart, desc: "Devis, bons, facturation" },
     { href: "/fonctionnalites#stock", label: "Stock & Inventaire", icon: Warehouse, desc: "Entrepôts et mouvements" },
     { href: "/fonctionnalites#comptabilite", label: "Comptabilité OHADA", icon: Calculator, desc: "Plan comptable et états financiers" },

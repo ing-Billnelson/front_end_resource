@@ -1,4 +1,4 @@
-import { API_PREFIX, clientAuthHeaders } from "@/lib/api"
+import { API_PREFIX, clientAuthHeaders } from "@/lib/api-config"
 import { FetchAbortedError, FetchTimeoutError, fetchWithTimeout } from "@/lib/http/fetch-with-timeout"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
 import { getStoredOrganizationId, getStoredTenantId, getStoredToken } from "@/lib/stores/auth.store"

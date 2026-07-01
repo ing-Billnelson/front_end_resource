@@ -12,6 +12,7 @@ import {
 import { MarketingNavbar } from './marketing-navbar';
 import { MarketingFooter } from './marketing-footer';
 import { LoginModal } from './login-modal';
+import { TiersOdooComparison } from './tiers-odoo-comparison';
 
 // ─── Problèmes résolus ────────────────────────────────────────────────────────
 
@@ -494,6 +495,9 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ── Comparatif Yowyo vs Odoo — Tiers ── */}
+      <TiersOdooComparison />
 
       {/* ── Comment ça marche ── */}
       <section id="comment" className="py-24 px-6 lg:px-8 bg-gray-50">

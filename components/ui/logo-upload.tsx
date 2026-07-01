@@ -3,10 +3,10 @@
 import { useState, useRef, useCallback, useEffect } from "react"
 import { Camera, X, Loader2, Upload } from "lucide-react"
 import { toast } from "sonner"
-import { API_BASE_URL } from "@/lib/api"
 import { FilesService } from "@/lib/services/FilesService"
-import { getStoredToken, getStoredTenantId, getStoredOrganizationId } from "@/lib/stores/auth.store"
-import { clientAuthHeaders } from "@/lib/api"
+import { fetchAuthedBlob } from "@/lib/display/authed-blob"
+import { toBackendFileUri } from "@/lib/display/file-id"
+import { isProtectedImageUrl, resolveImageSrc } from "@/lib/display/image-url"
 
 interface LogoUploadProps {
     currentUrl?: string
@@ -28,28 +28,31 @@ export function LogoUpload({ currentUrl, onUpload, onRemove, size = "md", label 
     const [dragOver, setDragOver] = useState(false)
     const inputRef = useRef<HTMLInputElement>(null)
 
-    // Load existing logo via authenticated fetch to avoid browser Basic-Auth dialog
+    // Load existing logo — public URLs directly; protected /api/files via authenticated fetch
     useEffect(() => {
-        if (!currentUrl) return
+        if (!currentUrl) {
+            setPreview(null)
+            return
+        }
+
+        const resolved = resolveImageSrc(currentUrl)
+        if (!resolved) {
+            setPreview(null)
+            return
+        }
+
+        if (!isProtectedImageUrl(resolved)) {
+            setPreview(resolved)
+            return
+        }
+
         let objectUrl: string | null = null
         let cancelled = false
         const load = async () => {
-            try {
-                const token = getStoredToken()
-                const tenantId = getStoredTenantId()
-                const organizationId = getStoredOrganizationId()
-                const res = await fetch(currentUrl, {
-                    headers: {
-                        ...clientAuthHeaders(),
-                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        ...(tenantId ? { "X-Tenant-Id": tenantId } : {}),
-                        ...(organizationId ? { "X-Organization-Id": organizationId } : {}),
-                    },
-                })
-                if (!res.ok || cancelled) return
-                objectUrl = URL.createObjectURL(await res.blob())
-                if (!cancelled) setPreview(objectUrl)
-            } catch { /* silently ignore */ }
+            const blob = await fetchAuthedBlob(resolved)
+            if (!blob || cancelled) return
+            objectUrl = URL.createObjectURL(blob)
+            if (!cancelled) setPreview(objectUrl)
         }
         load()
         return () => {
@@ -78,10 +81,10 @@ export function LogoUpload({ currentUrl, onUpload, onRemove, size = "md", label 
             const storedFile = await FilesService.uploadFile({ file })
             const fileId = storedFile.id
             const logoUri = fileId
-                ? `${API_BASE_URL}/api/files/${fileId}`
+                ? toBackendFileUri(fileId) ?? `/api/files/${fileId}`
                 : storedFile.publicUrl?.startsWith("http")
                   ? storedFile.publicUrl
-                  : `${API_BASE_URL}${storedFile.publicUrl || ""}`
+                  : toBackendFileUri(storedFile.publicUrl) ?? storedFile.publicUrl ?? ""
 
             onUpload(logoUri)
         } catch (err) {

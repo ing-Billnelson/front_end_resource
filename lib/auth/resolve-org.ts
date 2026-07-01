@@ -1,6 +1,6 @@
 import { AuthService } from "@/lib/services/AuthService"
 import { OrganizationControllerService } from "@/lib/generated"
-import { useAuthStore, getStoredOrganizationId, getStoredToken } from "@/lib/stores/auth.store"
+import { useAuthStore, getStoredOrganizationId, getStoredToken, waitForAuthHydration } from "@/lib/stores/auth.store"
 
 /**
  * Decodes the JWT payload and returns organizationId if the backend embeds it
@@ -33,6 +33,8 @@ let _inflight: Promise<string | null> | null = null
  * subsequent calls within the same session.
  */
 export async function resolveOrganizationId(): Promise<string | null> {
+    await waitForAuthHydration()
+
     // ── 1. Fast path ────────────────────────────────────────────────────────
     const cached = getStoredOrganizationId()
     if (cached) return cached

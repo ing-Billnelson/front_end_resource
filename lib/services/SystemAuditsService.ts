@@ -7,7 +7,7 @@
  * organization feed best-effort.
  */
 import { AdministrationControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 
 export type AuditFilters = {
     action?: string;

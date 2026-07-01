@@ -4,7 +4,7 @@
  * the `ApiResponse` envelope on upload.
  */
 import { FileControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 
 export class FilesService {
     static uploadFile(formData?: Record<string, any>): Promise<any> {

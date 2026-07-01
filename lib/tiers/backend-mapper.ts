@@ -1,4 +1,5 @@
 import type { Tier, TierType } from "@/types/tiers"
+import { extractStoredFileId, toBackendFileUri } from "@/lib/display/file-id"
 
 const CODE_PREFIX: Record<TierType, string> = {
     client: "CLI",
@@ -7,11 +8,18 @@ const CODE_PREFIX: Record<TierType, string> = {
     prospect: "PRO",
 }
 
-const LOGO_ID_PATTERN = /\/api\/files\/([0-9a-f-]{36})/i
+/** Backend role attached to each tier kind (UpdateThirdPartyRequest.roles is @NotEmpty). */
+const ROLE_BY_TIER_TYPE: Record<TierType, string> = {
+    client: "CUSTOMER",
+    fournisseur: "SUPPLIER",
+    commercial: "SALES_AGENT",
+    prospect: "PROSPECT",
+}
+
+const LOGO_ID_PATTERN = /\/(?:api(?:\/proxy)?\/)?files\/([0-9a-f-]{36})/i
 
 function extractLogoId(logoUri?: string): string | undefined {
-    if (!logoUri) return undefined
-    return logoUri.match(LOGO_ID_PATTERN)?.[1]
+    return extractStoredFileId(logoUri) ?? logoUri?.match(LOGO_ID_PATTERN)?.[1]
 }
 
 const OHADA_PREFIX: Record<TierType, string> = {
@@ -65,15 +73,25 @@ export function mapBackendTierToFrontend(raw: Record<string, any>, type: TierTyp
         id: raw.id,
         name: displayName,
         code: raw.referenceCode ?? raw.code,
+        partyId: raw.partyId,
+        partyType: raw.partyType,
+        roles: Array.isArray(raw.roles) ? raw.roles : undefined,
+        prospect: raw.prospect ?? type === "prospect",
         logoUrl: logoUri,
         logoUri,
         email: raw.email ?? "",
         phoneNumber: raw.phoneNumber ?? raw.phone ?? "",
+        vatSubject: raw.vatSubject,
+        website: raw.website ?? "",
         address: raw.address ?? "",
         postalCode: raw.postalCode ?? "",
         city: raw.city ?? "",
         active: raw.active ?? raw.enabled ?? true,
         accountingAccount: raw.accountingAccount,
+        description: raw.longName ?? raw.description,
+        shortName: raw.acronym ?? raw.shortName,
+        formeJuridique: raw.legalForm ?? raw.formeJuridique,
+        nui: raw.uniqueIdentificationNumber ?? raw.nui,
         isInternal: raw.isInternal ?? false,
         linkedMemberId: raw.linkedMemberId,
         createdAt: raw.createdAt ? new Date(raw.createdAt) : new Date(),
@@ -107,7 +125,8 @@ export function buildCreateTierPayload(
     }
 
     const resolvedLogoUri = tierData.logoUri ?? tierData.logoUrl
-    if (resolvedLogoUri) body.logoUri = resolvedLogoUri
+    const backendLogoUri = toBackendFileUri(resolvedLogoUri)
+    if (backendLogoUri) body.logoUri = backendLogoUri
     const logoId = tierData.logoId ?? extractLogoId(resolvedLogoUri)
     if (logoId) body.logoId = logoId
 
@@ -116,67 +135,85 @@ export function buildCreateTierPayload(
     )
 }
 
-/** Maps frontend update fields to backend PATCH payload. */
-export function buildUpdateTierPayload(updates: Record<string, any>): Record<string, any> {
-    const {
-        type: _t,
-        comptesBancaires: _cb,
-        logoUrl,
-        name,
-        isInternal: _ii,
-        linkedMemberId: _lm,
-        ...rest
-    } = updates
+/** Maps frontend update fields to backend PATCH payload (UpdateThirdPartyRequest). */
+export function buildUpdateTierPayload(
+    existingTier: Record<string, any>,
+    type: TierType,
+    updates: Record<string, any>,
+): Record<string, any> {
+    const canonical = mapCanonicalTierFields(updates)
+    const displayName = (updates.name ?? existingTier.name ?? existingTier.displayName ?? "").trim()
+    const referenceCode = (
+        updates.code ??
+        existingTier.code ??
+        existingTier.referenceCode ??
+        ""
+    ).trim() || `${CODE_PREFIX[type]}-${String(existingTier.id ?? "UNK").replace(/-/g, "").slice(0, 8).toUpperCase()}`
+
+    const roles: string[] = Array.isArray(updates.roles)
+        ? updates.roles
+        : Array.isArray(existingTier.roles) && existingTier.roles.length > 0
+          ? existingTier.roles
+          : [ROLE_BY_TIER_TYPE[type]]
+
+    const resolvedLogoUri = updates.logoUri ?? updates.logoUrl ?? existingTier.logoUri ?? existingTier.logoUrl
+    const logoId = updates.logoId ?? extractLogoId(resolvedLogoUri) ?? existingTier.logoId
 
     const body: Record<string, any> = {
-        ...mapCanonicalTierFields(updates),
-        ...rest,
+        // Required by backend (@NotBlank / @NotEmpty)
+        code: referenceCode,
+        name: displayName,
+        roles,
+        prospect: updates.prospect ?? existingTier.prospect ?? type === "prospect",
+        enabled: updates.active ?? existingTier.active ?? existingTier.enabled ?? true,
+        // Optional canonical fields
+        ...canonical,
+        accountingAccount: updates.accountingAccount ?? existingTier.accountingAccount,
+        segment: canonical.segment ?? updates.segment ?? existingTier.segment,
+        qualificationScore:
+            canonical.qualificationScore ??
+            updates.qualificationScore ??
+            existingTier.qualificationScore,
+        legalForm: canonical.legalForm ?? updates.formeJuridique ?? existingTier.legalForm,
+        uniqueIdentificationNumber:
+            canonical.uniqueIdentificationNumber ?? updates.nui ?? existingTier.uniqueIdentificationNumber,
+        tradeRegistrationNumber:
+            canonical.tradeRegistrationNumber ??
+            updates.tradeRegistryNumber ??
+            existingTier.tradeRegistrationNumber,
+        acronym: canonical.acronym ?? updates.shortName ?? existingTier.acronym,
+        longName: canonical.longName ?? updates.description ?? existingTier.longName,
+        taxNumber: canonical.taxNumber ?? updates.taxNumber ?? updates.vatNumber ?? existingTier.taxNumber,
+        thirdPartyFamily:
+            canonical.thirdPartyFamily ?? updates.familleProspect ?? existingTier.thirdPartyFamily,
+        classification:
+            canonical.classification ??
+            updates.acquisitionChannel ??
+            updates.ohadaType ??
+            existingTier.classification,
+        authorizedCreditLimit:
+            canonical.authorizedCreditLimit ?? updates.creditLimit ?? existingTier.authorizedCreditLimit,
+        authorizedPaymentMethods:
+            canonical.authorizedPaymentMethods ??
+            (updates.paymentMode ? [updates.paymentMode] : undefined) ??
+            existingTier.authorizedPaymentMethods,
     }
 
-    if (name) {
-        body.displayName = name
-        body.name = name
+    if (updates.vatSubject !== undefined) {
+        body.vatSubject = updates.vatSubject
+    } else if (existingTier.vatSubject !== undefined) {
+        body.vatSubject = existingTier.vatSubject
     }
-    if (logoUrl !== undefined) body.logoUri = logoUrl
-    if (updates.logoUri !== undefined) body.logoUri = updates.logoUri
 
-    const allowed = new Set([
-        "referenceCode",
-        "code",
-        "displayName",
-        "name",
-        "roles",
-        "accountingAccount",
-        "segment",
-        "qualificationScore",
-        "active",
-        "enabled",
-        "prospect",
-        "type",
-        "legalForm",
-        "uniqueIdentificationNumber",
-        "tradeRegistrationNumber",
-        "acronym",
-        "longName",
-        "logoUri",
-        "logoId",
-        "accountingAccountNumbers",
-        "authorizedPaymentMethods",
-        "authorizedCreditLimit",
-        "maxDiscountRate",
-        "vatSubject",
-        "operationsBalance",
-        "openingBalance",
-        "payTermNumber",
-        "payTermType",
-        "thirdPartyFamily",
-        "classification",
-        "taxNumber",
-    ])
+    if (resolvedLogoUri !== undefined) {
+        const backendLogoUri = toBackendFileUri(resolvedLogoUri)
+        if (backendLogoUri) body.logoUri = backendLogoUri
+    }
+    if (logoId) body.logoId = logoId
 
     return Object.fromEntries(
         Object.entries(body).filter(
-            ([key, v]) => allowed.has(key) && v !== "" && v !== null && v !== undefined,
+            ([, v]) => v !== "" && v !== null && v !== undefined,
         ),
     )
 }
@@ -188,14 +225,63 @@ export function suggestAccountingAccount(type: TierType, tierId?: string): strin
     return `${prefix}${suffix}`
 }
 
+/** Merge backend PATCH response with form fields kept only in the UI / address book. */
+export function mergeTierAfterUpdate(
+    existing: Record<string, any>,
+    updates: Record<string, any>,
+    backend: Record<string, any>,
+    type: TierType,
+): Tier {
+    const mapped = mapBackendTierToFrontend(backend, type) as Record<string, any>
+    return {
+        ...existing,
+        ...mapped,
+        ...updates,
+        type,
+        id: existing.id ?? mapped.id,
+        name: mapped.name || updates.name || existing.name,
+        code: mapped.code || updates.code || existing.code,
+        logoUrl: updates.logoUrl ?? updates.logoUri ?? mapped.logoUrl,
+        updatedAt: new Date(),
+    } as Tier
+}
+
 /** Turns API errors into clear French messages for the user. */
 export function formatTierApiError(error: unknown): string {
+    if (error && typeof error === "object" && "status" in error) {
+        const status = (error as { status?: number }).status
+        if (status === 401) {
+            return "Session expirée ou invalide. Reconnectez-vous."
+        }
+        if (status === 403) {
+            return "Vous n'avez pas les droits pour modifier ce tiers."
+        }
+        if (status === 500 || status === 502 || status === 503) {
+            return "Le service backend est indisponible ou en erreur. Réessayez plus tard."
+        }
+    }
+    if (error && typeof error === "object" && "body" in error) {
+        const body = (error as { body?: { message?: string; errorCode?: string } }).body
+        const detail = body?.message || body?.errorCode
+        if (detail && detail !== "Bad Request") {
+            const fromDetail = formatTierApiError(new Error(detail))
+            if (fromDetail !== detail) return fromDetail
+            return detail
+        }
+    }
     const raw = error instanceof Error ? error.message : String(error ?? "")
     if (raw.includes("THIRD_PARTY_REFERENCE_DUPLICATE") || raw.includes("référence")) {
         return "Un tiers existe déjà avec ce code de référence. Choisissez un autre code."
     }
-    if (raw.includes("THIRD_PARTY_INVALID_REQUEST") || raw.includes("partyType") || raw.includes("partyId")) {
-        return "Données invalides : vérifiez le code de référence et les champs obligatoires."
+    if (
+        raw.includes("THIRD_PARTY_INVALID_REQUEST") ||
+        raw.includes("partyType") ||
+        raw.includes("partyId") ||
+        raw.includes("Bad Request") ||
+        raw.includes("must not be blank") ||
+        raw.includes("must not be empty")
+    ) {
+        return "Données invalides : le code, le nom et le rôle du tiers sont obligatoires."
     }
     if (raw.includes("logoId") || raw.includes("POST /api/files")) {
         return "Le logo sélectionné est introuvable. Téléversez-le à nouveau via le formulaire."

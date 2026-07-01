@@ -3,50 +3,38 @@ import { LoginData, RegisterData } from "@/types/personnel";
 import { Invoice, Order, OrderJournalEntry } from "@/types/sales";
 import { GeneralOptions, FiscalYear } from "@/types/settings";
 import { Warehouse, StockMovement, Inventory, WarehouseTransfer, ProductTransformation } from "@/types/stock";
-import { useAuthStore, getStoredToken, getStoredTenantId, getStoredOrganizationId, AuthUser } from "@/lib/stores/auth.store";
-import { resolveOrganizationId } from "@/lib/auth/resolve-org";
-import { GeneralOptionsControllerService, AccountingLegacyOperationsControllerService } from "@/lib/generated";
-
-// The KSM Kernel Layer is a single modular monolith. Everything is served from
-// one origin (default :8080) under the `/api` prefix. The former per-service
-// hosts (8081/8082/8083) no longer exist.
-export const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "http://localhost:8080";
-// All REST resources live under /api on the same origin.
-export const API_PREFIX = `${API_BASE_URL}/api`;
-
-// The backend protects every /api/** route with a two-level auth: the calling client
-// application (X-Client-Id/X-Api-Key) PLUS the user JWT. These credentials identify the
-// front-end as a registered client application and must accompany EVERY request, including
-// the public auth endpoints (sign-up, discover-contexts, select-context, forgot-password…).
-export const AUTH_CLIENT_ID = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID || "test-client";
-export const AUTH_CLIENT_KEY = process.env.NEXT_PUBLIC_AUTH_CLIENT_KEY || "test-key";
-
-/** Client-application credentials sent on every request to satisfy the API-key filter. */
-export const clientAuthHeaders = (): Record<string, string> => ({
-    "X-Client-Id": AUTH_CLIENT_ID,
-    "X-Api-Key": AUTH_CLIENT_KEY,
-});
-// Kept as aliases so legacy imports keep compiling; they all point to the monolith now.
-export const ACCOUNTING_API_URL = API_PREFIX;
-export const FACTURATION_API_URL = API_PREFIX;
-export const BANKING_API_URL = API_PREFIX;
-
-/** Backend responses are wrapped in `{ success, data, message, errorCode }`. */
-type ApiEnvelope<T> = { success?: boolean; data?: T; message?: string; errorCode?: string };
-
-/** Unwraps an `ApiResponse` envelope, returning `.data` (or the raw body if not enveloped). */
-export const unwrap = <T>(body: any): T => {
-    if (body && typeof body === "object" && "data" in body && ("success" in body || "message" in body)) {
-        return (body as ApiEnvelope<T>).data as T;
-    }
-    return body as T;
-};
+import { useAuthStore, getAuthToken, getStoredTenantId, getStoredOrganizationId, AuthUser } from "@/lib/stores/auth.store";
+import {
+    API_BASE_URL,
+    API_PREFIX,
+    ACCOUNTING_API_URL,
+    FACTURATION_API_URL,
+    BANKING_API_URL,
+    AUTH_CLIENT_ID,
+    AUTH_CLIENT_KEY,
+    clientAuthHeaders,
+    proxyAssetUrl,
+    BFF_PROXY_BASE,
+} from "@/lib/api-config";
+export {
+    API_BASE_URL,
+    API_PREFIX,
+    ACCOUNTING_API_URL,
+    FACTURATION_API_URL,
+    BANKING_API_URL,
+    AUTH_CLIENT_ID,
+    AUTH_CLIENT_KEY,
+    clientAuthHeaders,
+    proxyAssetUrl,
+    BFF_PROXY_BASE,
+} from "@/lib/api-config";
+export { unwrap } from "@/lib/api-envelope";
+import { unwrap } from "@/lib/api-envelope";
 
 const buildHeaders = (extra?: Record<string, string>): Record<string, string> => {
-    const token = getStoredToken();
-    const tenantId = getStoredTenantId();
-    const organizationId = getStoredOrganizationId();
+    const token = getAuthToken();
+    const tenantId = useAuthStore.getState().tenantId ?? getStoredTenantId();
+    const organizationId = useAuthStore.getState().organizationId ?? getStoredOrganizationId();
     return {
         'Content-Type': 'application/json',
         ...clientAuthHeaders(),
@@ -198,6 +186,17 @@ export const registerUser = async (data: RegisterData & {
     }
 
     const session = rawSession;
+
+    if (isEmailVerificationRequired(session)) {
+        return {
+            status: 'EMAIL_VERIFICATION_REQUIRED',
+            email: session?.email ?? data.email,
+            emailVerified: false,
+            _requiresEmailVerification: true,
+            _apiMessage: apiMessage,
+        };
+    }
+
     // Store session immediately so the user doesn't have to re-login after sign-up.
     const accessToken: string = session?.accessToken ?? session?.sessionToken ?? '';
     // tenantId can come from: session directly, or from contexts[0].tenantId (sign-up flow)
@@ -222,6 +221,95 @@ export const registerUser = async (data: RegisterData & {
     }
 
     return { ...session, _apiMessage: apiMessage };
+};
+
+export type EmailVerificationIssue = {
+    deliveryMode?: string;
+    challengeTokenPreview?: string;
+    expiresInSeconds?: number;
+};
+
+/** True when the backend created the account but requires email confirmation before a session. */
+export const isEmailVerificationRequired = (session: Record<string, any>): boolean =>
+    session?.status === 'EMAIL_VERIFICATION_REQUIRED' ||
+    session?._requiresEmailVerification === true ||
+    (session?.emailVerified === false &&
+        !session?.accessToken &&
+        !session?.sessionToken &&
+        session?.status !== undefined);
+
+/**
+ * Resolves tenantId via discover-contexts without opening a session.
+ * Needed for email-verification/resend which requires X-Tenant-Id.
+ */
+export const resolveTenantForPrincipal = async (
+    email: string,
+    password: string,
+): Promise<string | undefined> => {
+    try {
+        const { options } = await discoverLoginContexts({ email, password });
+        return options[0]?.tenantId;
+    } catch {
+        return undefined;
+    }
+};
+
+/** Sends (or re-sends) the email verification message for an unauthenticated user. */
+export const resendEmailVerification = async (
+    principal: string,
+    tenantId?: string,
+): Promise<EmailVerificationIssue> => {
+    const response = await fetch(`${API_PREFIX}/auth/email-verification/resend`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            ...clientAuthHeaders(),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+        },
+        body: JSON.stringify({ principal }),
+    });
+
+    if (!response.ok) {
+        let msg = "Impossible d'envoyer l'email de vérification.";
+        try { const e = await response.json(); msg = e.message || e.errorCode || msg; } catch { /* ignore */ }
+        throw new Error(msg);
+    }
+
+    return unwrap<EmailVerificationIssue>(await response.json());
+};
+
+/** Confirms the email address using the token from the verification email. */
+export const confirmEmailVerification = async (
+    verificationToken: string,
+): Promise<Record<string, any>> => {
+    const response = await fetch(`${API_PREFIX}/auth/email-verification/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
+        body: JSON.stringify({ verificationToken: verificationToken.trim() }),
+    });
+
+    if (!response.ok) {
+        let msg = 'Lien ou code de vérification invalide ou expiré.';
+        try { const e = await response.json(); msg = e.message || e.errorCode || msg; } catch { /* ignore */ }
+        throw new Error(msg);
+    }
+
+    return unwrap<Record<string, any>>(await response.json());
+};
+
+/**
+ * Opens a session after email confirmation (discover-contexts → select-context).
+ * Throws `ORG_SELECTION_REQUIRED` when the user must pick an organization.
+ */
+export const loginAfterEmailVerification = async (
+    email: string,
+    password: string,
+): Promise<AuthUser> => {
+    const { selectionToken, options } = await discoverLoginContexts({ email, password });
+    if (options.length > 1) {
+        throw new Error('ORG_SELECTION_REQUIRED');
+    }
+    return completeLoginWithContext(selectionToken, options[0], email);
 };
 
 type DiscoveredContext = {
@@ -369,6 +457,7 @@ export const completeLoginWithContext = async (
     if (resolvedOrg) {
         useAuthStore.getState().setOrganizationId(resolvedOrg);
     } else {
+        const { resolveOrganizationId } = await import("@/lib/auth/resolve-org");
         await resolveOrganizationId();
     }
 
@@ -1278,9 +1367,13 @@ export const syncElasticsearch = (): Promise<any> =>
 // General options -> general-options-controller (global app/business settings).
 export const getGeneralOptions = async (): Promise<GeneralOptions> => {
     try {
-        const res = await GeneralOptionsControllerService.getGlobalOptions();
-        const data = unwrap<GeneralOptions>(res);
-        if (data) return data;
+        const res = await fetch(`${API_PREFIX}/general-options/api/settings/global`, {
+            headers: buildHeaders(),
+        });
+        if (res.ok) {
+            const data = unwrap<GeneralOptions>(await res.json());
+            if (data) return data;
+        }
     } catch {
         // fall through to defaults
     }
@@ -1294,16 +1387,12 @@ export const getGeneralOptions = async (): Promise<GeneralOptions> => {
     } as unknown as GeneralOptions;
 };
 export const updateGeneralOptions = (data: GeneralOptions): Promise<GeneralOptions> =>
-    Promise.resolve(GeneralOptionsControllerService.updateGlobalOptions({ requestBody: data as any }))
-        .then((r) => unwrap<GeneralOptions>(r));
+    apiRequest<GeneralOptions>('/general-options/api/settings/global', 'PUT', data);
 
-// Fiscal years -> accounting "exercices" (legacy accounting operations controller).
+// Fiscal years -> accounting "exercices".
 export const getFiscalYears = (): Promise<FiscalYear[]> =>
-    Promise.resolve(AccountingLegacyOperationsControllerService.listExercices1())
-        .then((r) => unwrap<FiscalYear[]>(r) ?? []);
+    apiRequest<FiscalYear[]>('/accounting/exercices');
 export const createFiscalYear = (data: Omit<FiscalYear, 'id'>): Promise<FiscalYear> =>
-    Promise.resolve(AccountingLegacyOperationsControllerService.createExercice1({ requestBody: data as any }))
-        .then((r) => unwrap<FiscalYear>(r));
+    apiRequest<FiscalYear>('/accounting/exercices', 'POST', data);
 export const updateFiscalYear = (id: string, data: Partial<FiscalYear>): Promise<FiscalYear> =>
-    Promise.resolve(AccountingLegacyOperationsControllerService.updateExercice1({ fiscalYearId: id, requestBody: data as any }))
-        .then((r) => unwrap<FiscalYear>(r));
+    apiRequest<FiscalYear>(`/accounting/exercices/${id}`, 'PUT', data);

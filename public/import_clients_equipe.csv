@@ -1,13 +1,4 @@
-name,shortName,email,phoneNumber,address,city,country,typeEntreprise,segment,vatSubject,acquisitionChannel,preferredChannel,notes
-AZANGUE LEONEL Delmat,Delmat,azangueleonel9@gmail.com,,,Douala,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-Bala Andegue Francois Lionnel,Bala Andegue,balaandeguefrancoislionnel@gmail.com,,,Douala,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-Nankeng Tsamo Pierre Marcelle,Nankeng Marcelle,nankengtsamopierremarcelle@gmail.com,,,Yaoundé,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-NANA NDOUNDAM Gabrielle Chékianel,Gabrielle Nana,gabriellenana36@gmail.com,,,Yaoundé,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-NTIH TCHIO TAMOGOU DARYL,Daryl Ntih,darylntihtchio@gmail.com,,,Douala,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-NKOLO ATANGANA STACY JULIE,Stacy Nkolo,nkolostacy@gmail.com,,,Yaoundé,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-OSSOMBE PIERRE RENE RAOUL,Raoul Ossombe,raoulossombe7@gmail.com,,,Douala,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-SOUNTSA DJIELE PIO VIANNEY,Pio Djiele,piodjiele@gmail.com,,,Douala,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-Nchang Roy Fry,Roy Nchang,royfru44@gmail.com,,,Buea,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-TAGATSING FOTSING Samuel Sean,Samuel Tagatsing,samuelftagat@gmail.com,,,Yaoundé,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-NGUETCHUISSI TCHUGOUA BRUNEL LANDRY,Brunel Landry,landrybrunel5@gmail.com,,,Douala,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
-NKAMLA CHEDJOU JOHAN,Johan Chedjou,chedjoujohan12@gmail.com,,,Bafoussam,Cameroun,INDIVIDUAL,INDIVIDUAL,false,RECOMMENDATION,EMAIL,
+name,shortName,email,phoneNumber,address,city,country,taxNumber,tradeRegistryNumber,nui,formeJuridique,businessSector,companySize,website,notes,contact,fax,segment,creditLimit,acquisitionChannel
+Société Douala Premium,SDP,client.douala.premium@example.com,+237699001001,12 Avenue de la Liberté,Douala,CM,M123456789,RC/DLA/2024/B/12345,M123456789,SARL,COMMERCE,SME,https://douala-premium.example.com,Client régulier zone portuaire,Jean Mbarga,+237233001001,COMPANY,5000000,REFERRAL
+Boutique Akwa Express,BAE,client.akwa.express@example.com,+237699001002,45 Rue de la Joie,Douala,CM,,RC/DLA/2023/A/98765,,SARL,COMMERCE,MICRO,,Point de vente Akwa,Marie Ngo,+237233001002,INDIVIDUAL,500000,WALK_IN
+Industries du Littoral,IDL,client.industries.littoral@example.com,+237699001003,Zone industrielle Bonaberi,Douala,CM,M987654321,RC/DLA/2022/B/54321,M987654321,SA,INDUSTRY,LARGE,https://idl-cm.example.com,Gros compte industriel,Paul Essomba,+237233001003,RESELLER,25000000,TRADE_SHOW

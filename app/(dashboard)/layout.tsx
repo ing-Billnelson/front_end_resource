@@ -5,8 +5,9 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { useSidebar } from "@/hooks/useSidebar";
 import React, { useEffect, useState } from "react";
 import { ComposeWindow } from "@/components/ui/compose-window";
-import { useAuthStore } from "@/lib/stores/auth.store";
+import { useAuthStore, waitForAuthHydration, getAuthToken } from "@/lib/stores/auth.store";
 import { resolveOrganizationId } from "@/lib/auth/resolve-org";
+import { ensureApiSession } from "@/lib/auth/ensure-session";
 import { useRouter } from "next/navigation";
 
 export default function DashboardLayout({
@@ -15,32 +16,43 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isCollapsed } = useSidebar();
-  const { isAuthenticated, organizationId } = useAuthStore();
   const router = useRouter();
-  // Démarrer en mode "vérification" — les enfants ne rendent pas avant
-  // que organizationId soit confirmé dans le store, pour éviter des appels
-  // API sans X-Organization-Id.
+  // Children are not rendered until both tenantId and organizationId are
+  // confirmed — prevents API calls going out without X-Tenant-Id / X-Organization-Id.
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.replace("/");
-      return;
-    }
+    let cancelled = false;
 
-    if (organizationId) {
-      setReady(true);
-      return;
-    }
+    (async () => {
+      await waitForAuthHydration();
+      if (cancelled) return;
 
-    resolveOrganizationId().then((id) => {
+      if (!useAuthStore.getState().isAuthenticated || !getAuthToken()) {
+        router.replace("/");
+        return;
+      }
+
+      const session = await ensureApiSession();
+      if (cancelled) return;
+      if (!session) {
+        router.replace("/");
+        return;
+      }
+
+      const id = session.organizationId || (await resolveOrganizationId());
+      if (cancelled) return;
       if (!id) {
         router.replace("/onboarding");
       } else {
         setReady(true);
       }
-    });
-  }, [isAuthenticated, organizationId, router]);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   if (!ready) {
     return (

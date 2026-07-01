@@ -48,6 +48,10 @@ export default function HrmEmployeesPage() {
             setFormError("Veuillez saisir un email valide.");
             return;
         }
+        if (!form.roleId?.trim()) {
+            setFormError("Veuillez sélectionner un rôle — sans rôle, l'employé n'aura aucun droit applicatif.");
+            return;
+        }
         setSaving(true);
         try {
             const permissionIds = form.permissions
@@ -55,7 +59,7 @@ export default function HrmEmployeesPage() {
                 : undefined;
             await inviteEmployee({
                 email: form.email,
-                roleId: form.roleId || undefined,
+                roleId: form.roleId,
                 agencyId: form.agencyId || undefined,
                 permissions: permissionIds,
             });
@@ -170,10 +174,10 @@ export default function HrmEmployeesPage() {
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="inv-role">Rôle</Label>
+                            <Label htmlFor="inv-role">Rôle <span className="text-red-500">*</span></Label>
                             {roles.length > 0 ? (
                                 <Select value={form.roleId} onValueChange={v => setForm(f => ({ ...f, roleId: v }))}>
-                                    <SelectTrigger id="inv-role">
+                                    <SelectTrigger id="inv-role" className={formError && !form.roleId ? 'border-red-400' : ''}>
                                         <SelectValue placeholder="Sélectionner un rôle…" />
                                     </SelectTrigger>
                                     <SelectContent>

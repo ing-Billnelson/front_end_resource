@@ -4,7 +4,7 @@
  * client-application credentials (X-Client-Id/X-Api-Key) required by the backend.
  */
 import { UserControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 
 const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
 

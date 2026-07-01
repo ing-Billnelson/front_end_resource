@@ -4,6 +4,7 @@ import {
     CreditCard, UserCheck, Cpu, FolderOpen, CheckCircle, ArrowRight,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { TiersOdooComparison } from "@/components/landing/tiers-odoo-comparison";
 
 export const metadata: Metadata = {
     title: "Fonctionnalités — KSM Opérations Commerciales",
@@ -265,6 +266,9 @@ export default function FonctionnalitesPage() {
                             </div>
                         );
                     })}
+
+                    {/* Comparatif Yowyo vs Odoo — focus CRM / tiers */}
+                    <TiersOdooComparison id="crm-comparatif" className="!py-16 !px-0 !bg-transparent scroll-mt-20" />
                 </div>
             </section>
 

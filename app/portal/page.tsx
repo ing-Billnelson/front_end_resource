@@ -3,22 +3,16 @@
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
-
-const ROUTE_MAP: Record<string, string> = {
-    customer:  '/portal/client',
-    supplier:  '/portal/fournisseur',
-    agent:     '/portal/commercial',
-    prospect:  '/portal/prospect',
-}
+import { PORTAL_ROUTE_BY_BACKEND_TYPE } from "@/lib/portal/config"
+import { getPortalSession } from "@/lib/portal/session"
 
 export default function PortalRedirect() {
     const router = useRouter()
 
     useEffect(() => {
-        const token = localStorage.getItem('portalToken')
-        if (!token) { router.replace('/portal/login'); return }
-        const type = localStorage.getItem('portalTierType') || ''
-        router.replace(ROUTE_MAP[type] || '/portal/login')
+        const session = getPortalSession()
+        if (!session) { router.replace('/portal/login'); return }
+        router.replace(PORTAL_ROUTE_BY_BACKEND_TYPE[session.tierType] || '/portal/login')
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     return (

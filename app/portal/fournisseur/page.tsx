@@ -1,6 +1,7 @@
 "use client"
 
 import { PortalShell, PortalContext } from "@/components/portal/portal-shell"
+import { PortalRouteGuard } from "@/components/portal/portal-route-guard"
 import { Truck, Package, CreditCard, Award } from "lucide-react"
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -12,16 +13,22 @@ const PAYMENT_LABELS: Record<string, string> = {
 
 function FournisseurDashboard({ dashboard }: PortalContext) {
     const ss = dashboard?.supplierStats
-    if (!ss) return null
 
     const items = [
-        { icon: <CreditCard className="h-5 w-5 text-violet-500" />, label: 'Mode de paiement',  value: ss.paymentMode ? (PAYMENT_LABELS[ss.paymentMode] || ss.paymentMode) : undefined },
-        { icon: <Package className="h-5 w-5 text-violet-500" />,    label: 'Produit principal', value: ss.mainProductType },
-        { icon: <Truck className="h-5 w-5 text-violet-500" />,      label: 'Délai de livraison',value: ss.deliveryLeadTime },
-        { icon: <Award className="h-5 w-5 text-violet-500" />,      label: 'Certification',     value: ss.certification },
+        { icon: <CreditCard className="h-5 w-5 text-violet-500" />, label: 'Mode de paiement',  value: ss?.paymentMode ? (PAYMENT_LABELS[ss.paymentMode] || ss.paymentMode) : undefined },
+        { icon: <Package className="h-5 w-5 text-violet-500" />,    label: 'Produit principal', value: ss?.mainProductType },
+        { icon: <Truck className="h-5 w-5 text-violet-500" />,      label: 'Délai de livraison',value: ss?.deliveryLeadTime },
+        { icon: <Award className="h-5 w-5 text-violet-500" />,      label: 'Certification',     value: ss?.certification },
     ].filter(i => i.value)
 
-    if (items.length === 0) return null
+    if (items.length === 0) {
+        return (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center">
+                <Package className="h-10 w-10 text-violet-200 mx-auto mb-3" />
+                <p className="text-sm text-gray-500">Consultez vos factures, paiements et documents dans le menu.</p>
+            </div>
+        )
+    }
 
     return (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
@@ -47,9 +54,11 @@ function FournisseurDashboard({ dashboard }: PortalContext) {
 
 export default function FournisseurPortal() {
     return (
-        <PortalShell
-            tierType="fournisseur"
-            renderDashboardExtras={(ctx) => <FournisseurDashboard {...ctx} />}
-        />
+        <PortalRouteGuard tierType="fournisseur">
+            <PortalShell
+                tierType="fournisseur"
+                renderDashboardExtras={(ctx) => <FournisseurDashboard {...ctx} />}
+            />
+        </PortalRouteGuard>
     )
 }

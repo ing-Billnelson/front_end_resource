@@ -4,7 +4,7 @@
  * See CustomerManagementService for notes on the create contract change.
  */
 import { SupplierControllerService } from "@/lib/generated";
-import { unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api-envelope";
 
 const pick = <T>(p: PromiseLike<any>): Promise<T> => Promise.resolve(p).then((r) => unwrap<T>(r));
 const voidify = (p: PromiseLike<any>): Promise<void> => Promise.resolve(p).then(() => undefined);
@@ -49,7 +49,7 @@ export class SupplierManagementService {
     static setPrimaryBankAccount(id: string, bankAccountId: string): Promise<void> {
         return voidify(SupplierControllerService.setPrimaryBankAccount({ thirdPartyId: id, bankAccountId }));
     }
-    static resendCredentials(_id: string): Promise<void> {
-        return Promise.reject(new Error("Renvoi des identifiants portail non disponible sur ce backend."));
+    static resendCredentials(id: string): Promise<void> {
+        return voidify(SupplierControllerService.resendCredentials({ thirdPartyId: id }));
     }
 }

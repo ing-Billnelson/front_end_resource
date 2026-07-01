@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { FACTURATION_API_URL } from "@/lib/api"
 import { getStoredToken } from "@/lib/stores/auth.store"
 import { resolveOrganizationId } from "@/lib/auth/resolve-org"
+import { buildPortalHeaders, getPortalSession } from "@/lib/portal/session"
 import { FileText, Calendar, ExternalLink, AlertCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,8 @@ interface Invoice {
 interface InvoicesTabProps {
     tierId: string
     tierType: 'client' | 'fournisseur' | 'commercial' | 'prospect'
+    /** Utilise le token portail tiers au lieu de la session back-office */
+    authMode?: 'admin' | 'portal'
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -58,7 +61,7 @@ function fmtAmount(v?: number) {
     return v.toLocaleString('fr-FR') + ' XAF'
 }
 
-export function InvoicesTab({ tierId, tierType }: InvoicesTabProps) {
+export function InvoicesTab({ tierId, tierType, authMode = 'admin' }: InvoicesTabProps) {
     const [invoices, setInvoices] = useState<Invoice[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -68,16 +71,24 @@ export function InvoicesTab({ tierId, tierType }: InvoicesTabProps) {
             setLoading(true)
             setError(null)
             try {
-                const token = getStoredToken()
-                const orgId = await resolveOrganizationId()
                 const param = tierType === 'fournisseur' ? 'supplierId' : 'customerId'
                 const url = `${FACTURATION_API_URL}/invoices?${param}=${tierId}`
-                const res = await fetch(url, {
-                    headers: {
-                        'Authorization': `Bearer ${token ?? ''}`,
-                        'X-Organization-ID': orgId ?? '',
-                    },
-                })
+
+                let headers: Record<string, string>
+                if (authMode === 'portal') {
+                    const session = getPortalSession()
+                    if (!session) throw new Error('Session portail expirée')
+                    headers = buildPortalHeaders(session)
+                } else {
+                    const token = getStoredToken()
+                    const orgId = await resolveOrganizationId()
+                    headers = {
+                        Authorization: `Bearer ${token ?? ''}`,
+                        'X-Organization-Id': orgId ?? '',
+                    }
+                }
+
+                const res = await fetch(url, { headers })
                 if (!res.ok) throw new Error(`HTTP ${res.status}`)
                 const data = await res.json()
                 setInvoices(Array.isArray(data) ? data : (data.content ?? data.items ?? []))
@@ -88,7 +99,7 @@ export function InvoicesTab({ tierId, tierType }: InvoicesTabProps) {
             }
         }
         load()
-    }, [tierId, tierType]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [tierId, tierType, authMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
     if (loading) {
         return (

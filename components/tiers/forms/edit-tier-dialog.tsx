@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Edit2 } from "lucide-react"
 import { TiersDraggableDialog } from "@/components/tiers/ui/draggable-dialog"
@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LogoUpload } from "@/components/ui/logo-upload"
 import { getTierLogoUrl } from "@/lib/tiers/display"
-import { LogoUploader } from "../ui/logo-uploader"
+import { toast } from "sonner"
 
 interface EditTierDialogProps {
     tier: Tier
@@ -115,80 +115,87 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
     return <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{children}</h3>
 }
 
+function tierToEditFormValues(tier: Tier): EditFormValues {
+    const clientData = tier.type === "client" ? tier : null
+    const fournisseurData = tier.type === "fournisseur" ? tier : null
+    const commercialData = tier.type === "commercial" ? tier : null
+    const prospectData = tier.type === "prospect" ? tier : null
+
+    return {
+        logoUrl: getTierLogoUrl(tier),
+        name: tier.name || "",
+        shortName: tier.shortName || "",
+        code: tier.code || "",
+        typeEntreprise: (tier as any).typeEntreprise || "",
+        formeJuridique: (tier as any).formeJuridique || (tier as any).legalForm || "",
+        businessSector: (tier.businessSector as any) || "",
+        companySize: (tier.companySize as any) || "",
+        description: tier.description || tier.longName || "",
+        email: tier.email || "",
+        phoneNumber: tier.phoneNumber || "",
+        fax: (tier as any).fax || "",
+        website: tier.website || "",
+        address: tier.address || "",
+        addressComplement: (tier as any).complement || (tier as any).addressComplement || "",
+        postalCode: tier.postalCode || "",
+        city: tier.city || "",
+        country: (tier as any).pays || (tier as any).country || "",
+        preferredChannel: (tier.preferredChannel as any) || "",
+        tradeRegistryNumber: tier.tradeRegistryNumber || "",
+        taxNumber: tier.taxNumber || "",
+        nui: tier.nui || (tier as any).uniqueIdentificationNumber || "",
+        siret: (tier as any).siret || "",
+        vatNumber: (tier as any).vatNumber || "",
+        notes: (tier as any).notes || "",
+        segment: clientData ? (clientData.segment || "") : "",
+        ohadaType: clientData ? ((clientData as any).ohadaType || "") : "",
+        acquisitionChannel: clientData ? (clientData.acquisitionChannel || "") : "",
+        creditLimit: clientData?.creditLimit,
+        vatSubject: clientData?.vatSubject || false,
+        categoriesVente: clientData?.categoriesVente || [],
+        paymentMode: fournisseurData ? (fournisseurData.paymentMode || "") : "",
+        mainProductType: fournisseurData ? (fournisseurData.mainProductType || "") : "",
+        deliveryLeadTime: fournisseurData ? (fournisseurData.deliveryLeadTime || "") : "",
+        conditionsPaiement: fournisseurData ? ((fournisseurData as any).conditionsPaiement || "") : "",
+        certification: fournisseurData ? (fournisseurData.certification || "") : "",
+        agentType: commercialData ? (commercialData.agentType || "") : "",
+        matricule: commercialData ? (commercialData.matricule || "") : "",
+        commission: commercialData?.commission,
+        coveredZones: commercialData ? (commercialData.coveredZones || "") : "",
+        specializations: commercialData ? (commercialData.specializations || "") : "",
+        contractStartDate: commercialData?.contractStartDate
+            ? new Date(commercialData.contractStartDate as any).toISOString().split("T")[0]
+            : "",
+        contractEndDate: commercialData?.contractEndDate
+            ? new Date(commercialData.contractEndDate as any).toISOString().split("T")[0]
+            : "",
+        source: prospectData ? (prospectData.source || "") : "",
+        potential: prospectData ? (prospectData.potential || "") : "",
+        probability: prospectData?.probability,
+        conversionDate: prospectData?.conversionDate
+            ? new Date(prospectData.conversionDate as any).toISOString().split("T")[0]
+            : "",
+        contact: prospectData ? (prospectData.contact || "") : "",
+        familleProspect: prospectData ? (prospectData.familleProspect || "") : "",
+    }
+}
+
 export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
     const [open, setOpen] = useState(false)
+    const [isSubmitting, setIsSubmitting] = useState(false)
     const [logoUrl, setLogoUrl] = useState<string | undefined>(getTierLogoUrl(tier))
-    const { updateTier, fetchTiers } = useTiersStore()
-
-    const clientData = tier.type === 'client' ? tier : null
-    const fournisseurData = tier.type === 'fournisseur' ? tier : null
-    const commercialData = tier.type === 'commercial' ? tier : null
-    const prospectData = tier.type === 'prospect' ? tier : null
+    const { updateTier } = useTiersStore()
 
     const form = useForm<EditFormValues>({
         resolver: zodResolver(editSchema),
-        defaultValues: {
-            logoUrl: getTierLogoUrl(tier),
-            name: tier.name || "",
-            shortName: tier.shortName || "",
-            code: tier.code || "",
-            typeEntreprise: (tier as any).typeEntreprise || "",
-            formeJuridique: (tier as any).formeJuridique || "",
-            businessSector: (tier.businessSector as any) || "",
-            companySize: (tier.companySize as any) || "",
-            description: tier.description || "",
-            email: tier.email || "",
-            phoneNumber: tier.phoneNumber || "",
-            fax: (tier as any).fax || "",
-            website: tier.website || "",
-            address: tier.address || "",
-            addressComplement: (tier as any).complement || (tier as any).addressComplement || "",
-            postalCode: tier.postalCode || "",
-            city: tier.city || "",
-            country: (tier as any).pays || (tier as any).country || "",
-            preferredChannel: (tier.preferredChannel as any) || "",
-            tradeRegistryNumber: tier.tradeRegistryNumber || "",
-            taxNumber: tier.taxNumber || "",
-            nui: tier.nui || "",
-            siret: (tier as any).siret || "",
-            vatNumber: (tier as any).vatNumber || "",
-            notes: (tier as any).notes || "",
-            // Client-specific
-            segment: clientData ? (clientData.segment || "") : "",
-            ohadaType: clientData ? ((clientData as any).ohadaType || "") : "",
-            acquisitionChannel: clientData ? (clientData.acquisitionChannel || "") : "",
-            creditLimit: clientData?.creditLimit,
-            vatSubject: clientData?.vatSubject || false,
-            categoriesVente: clientData?.categoriesVente || [],
-            // Fournisseur-specific
-            paymentMode: fournisseurData ? (fournisseurData.paymentMode || "") : "",
-            mainProductType: fournisseurData ? (fournisseurData.mainProductType || "") : "",
-            deliveryLeadTime: fournisseurData ? (fournisseurData.deliveryLeadTime || "") : "",
-            conditionsPaiement: fournisseurData ? ((fournisseurData as any).conditionsPaiement || "") : "",
-            certification: fournisseurData ? (fournisseurData.certification || "") : "",
-            // Commercial-specific
-            agentType: commercialData ? (commercialData.agentType || "") : "",
-            matricule: commercialData ? (commercialData.matricule || "") : "",
-            commission: commercialData?.commission,
-            coveredZones: commercialData ? (commercialData.coveredZones || "") : "",
-            specializations: commercialData ? (commercialData.specializations || "") : "",
-            contractStartDate: commercialData?.contractStartDate
-                ? new Date(commercialData.contractStartDate as any).toISOString().split('T')[0]
-                : "",
-            contractEndDate: commercialData?.contractEndDate
-                ? new Date(commercialData.contractEndDate as any).toISOString().split('T')[0]
-                : "",
-            // Prospect-specific
-            source: prospectData ? (prospectData.source || "") : "",
-            potential: prospectData ? (prospectData.potential || "") : "",
-            probability: prospectData?.probability,
-            conversionDate: prospectData?.conversionDate
-                ? new Date(prospectData.conversionDate as any).toISOString().split('T')[0]
-                : "",
-            contact: prospectData ? (prospectData.contact || "") : "",
-            familleProspect: prospectData ? (prospectData.familleProspect || "") : "",
-        },
+        defaultValues: tierToEditFormValues(tier),
     })
+
+    useEffect(() => {
+        if (!open) return
+        setLogoUrl(getTierLogoUrl(tier))
+        form.reset(tierToEditFormValues(tier))
+    }, [open, tier, form])
 
     const watchedCatVente = form.watch("categoriesVente") || []
 
@@ -199,13 +206,21 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
     }
 
     const onSubmit = async (values: EditFormValues) => {
+        setIsSubmitting(true)
         try {
             await updateTier(tier.id, { ...values, logoUrl: logoUrl || values.logoUrl } as Partial<Tier>)
-            fetchTiers()
             setOpen(false)
-        } catch (error) {
+            toast.success("Tiers mis à jour")
+        } catch (error: any) {
             console.error("Error updating tier", error)
+            toast.error(error?.message ?? "Impossible de mettre à jour le tiers")
+        } finally {
+            setIsSubmitting(false)
         }
+    }
+
+    const onInvalid = () => {
+        toast.error("Corrigez les champs invalides (onglet Identité ou Contact) avant d'enregistrer.")
     }
 
     return (
@@ -227,7 +242,7 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                 width="w-[680px]"
             >
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
                         <Tabs defaultValue="identite" className="w-full">
                             <TabsList className="grid w-full grid-cols-4">
                                 <TabsTrigger value="identite">Identité</TabsTrigger>
@@ -238,7 +253,6 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
 
                             {/* TAB 1 – IDENTITÉ */}
                             <TabsContent value="identite" className="space-y-4 pt-4">
-                                {/* Logo Upload */}
                                 <div className="flex justify-center pb-2">
                                     <LogoUpload
                                         currentUrl={logoUrl}
@@ -255,23 +269,6 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                     />
                                 </div>
                                 <SectionTitle>Identification</SectionTitle>
-                                <FormField control={form.control} name="logoUrl" render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <LogoUploader
-                                                name={form.watch("name") || tier.name}
-                                                value={field.value}
-                                                onChange={field.onChange}
-                                                colorClass={
-                                                    tier.type === 'client' ? "bg-blue-100 text-blue-800"
-                                                    : tier.type === 'fournisseur' ? "bg-purple-100 text-purple-800"
-                                                    : tier.type === 'commercial' ? "bg-green-100 text-green-800"
-                                                    : "bg-orange-100 text-orange-800"
-                                                }
-                                            />
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
                                 <FormField control={form.control} name="name" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Nom / Raison Sociale <span className="text-red-500">*</span></FormLabel>
@@ -794,8 +791,8 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
 
                         <div className="flex justify-end gap-3 pt-2 border-t border-gray-100 mt-2">
                             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
-                            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
-                                Enregistrer les modifications
+                            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white" disabled={isSubmitting}>
+                                {isSubmitting ? "Enregistrement…" : "Enregistrer les modifications"}
                             </Button>
                         </div>
                     </form>

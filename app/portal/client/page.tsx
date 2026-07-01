@@ -1,6 +1,7 @@
 "use client"
 
 import { PortalShell, PortalContext } from "@/components/portal/portal-shell"
+import { PortalRouteGuard } from "@/components/portal/portal-route-guard"
 import { FileText, AlertTriangle, TrendingDown, Banknote, Tag, Receipt, BadgeCheck } from "lucide-react"
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -155,9 +156,11 @@ function ClientDashboard({ dashboard }: PortalContext) {
 
 export default function ClientPortal() {
     return (
-        <PortalShell
-            tierType="client"
-            renderDashboardExtras={(ctx) => <ClientDashboard {...ctx} />}
-        />
+        <PortalRouteGuard tierType="client">
+            <PortalShell
+                tierType="client"
+                renderDashboardExtras={(ctx) => <ClientDashboard {...ctx} />}
+            />
+        </PortalRouteGuard>
     )
 }

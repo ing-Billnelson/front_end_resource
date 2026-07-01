@@ -3,7 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { ApiRequestOptions } from './ApiRequestOptions';
-import { getStoredToken, getStoredTenantId, getStoredOrganizationId } from '@/lib/stores/auth.store';
+import { prepareOpenApiAuth } from '@/lib/auth/ensure-session';
+import { getAuthToken, getStoredTenantId, getStoredOrganizationId, useAuthStore } from '@/lib/stores/auth.store';
+import { BFF_PROXY_BASE } from '@/lib/bff/proxy-path';
 
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 type Headers = Record<string, string>;
@@ -21,31 +23,26 @@ export type OpenAPIConfig = {
 };
 
 /**
- * Base URL of the KSM Kernel Layer backend (single modular monolith on :8080).
- * Override with NEXT_PUBLIC_API_BASE_URL.
+ * All generated service calls go through the Next.js BFF proxy (same origin).
+ * The proxy forwards to KSM and injects X-Client-Id / X-Api-Key server-side.
  */
-export const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, '') || 'http://localhost:8080';
-
 export const OpenAPI: OpenAPIConfig = {
-    BASE: API_BASE_URL,
+    BASE: (process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || BFF_PROXY_BASE),
     VERSION: '1',
     WITH_CREDENTIALS: false,
     CREDENTIALS: 'include',
-    TOKEN: async (_options: ApiRequestOptions) => getStoredToken() ?? '',
+    TOKEN: async (_options: ApiRequestOptions) => {
+        await prepareOpenApiAuth();
+        return getAuthToken() ?? '';
+    },
     USERNAME: undefined,
     PASSWORD: undefined,
-    // Inject the client-application credentials (required by the API-key filter on every
-    // /api/** route) plus the tenant header, so no generated service has to pass them manually.
-    // The backend reads "X-Client-Id"/"X-Api-Key" and "X-Tenant-Id" (case-insensitive).
     HEADERS: async (_options: ApiRequestOptions): Promise<Headers> => {
-        const headers: Headers = {
-            'X-Client-Id': process.env.NEXT_PUBLIC_AUTH_CLIENT_ID || 'test-client',
-            'X-Api-Key': process.env.NEXT_PUBLIC_AUTH_CLIENT_KEY || 'test-key',
-        };
-        const tenantId = getStoredTenantId();
+        await prepareOpenApiAuth();
+        const headers: Headers = {};
+        const tenantId = useAuthStore.getState().tenantId ?? getStoredTenantId();
         if (tenantId) headers['X-Tenant-Id'] = tenantId;
-        const organizationId = getStoredOrganizationId();
+        const organizationId = useAuthStore.getState().organizationId ?? getStoredOrganizationId();
         if (organizationId) headers['X-Organization-Id'] = organizationId;
         return headers;
     },
