@@ -68,5 +68,8 @@ export type OrganizationMember = {
     active?: boolean;
     isActive?: boolean;
     matricule?: string;
+    photoUri?: string;
+    photoId?: string;
+    actorId?: string;
     permissions?: string[];
 };

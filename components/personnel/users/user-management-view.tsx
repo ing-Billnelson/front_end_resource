@@ -128,8 +128,11 @@ export function UserManagementView() {
                                         </div>
                                         <p className="text-xs text-muted-foreground truncate">{emp.userEmail}</p>
                                         <p className="text-xs text-muted-foreground">
-                                            {emp.roleName ?? (emp.roleId ? 'Rôle assigné' : '⚠ Sans rôle')}
-                                            {emp.agencyName ? ` · ${emp.agencyName}` : ''}
+                                            {emp.matricule && (
+                                                <span className="font-mono mr-1">{emp.matricule}</span>
+                                            )}
+                                            {emp.roleName ?? (emp.roleId ? "Rôle assigné" : "⚠ Sans rôle")}
+                                            {emp.agencyName ? ` · ${emp.agencyName}` : ""}
                                         </p>
                                     </div>
                                 ))}
@@ -176,7 +179,6 @@ export function UserManagementView() {
                 agencies={agencies}
                 onSuccess={async () => {
                     setIsDialogOpen(false)
-                    toast.success("Membre ajouté avec succès.")
                     await fetchAll(true)
                 }}
             />

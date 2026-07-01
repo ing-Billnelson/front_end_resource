@@ -22,22 +22,14 @@ const voidify = (p: PromiseLike<any>): Promise<void> =>
 const toCode = (name: string): string =>
     (name ?? "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "ROLE";
 
-function normalizeMember(m: any, roleNameById: Map<string, string>) {
-    return {
-        ...m,
-        userEmail: m.userEmail ?? m.email,
-        userFirstName: m.userFirstName ?? m.firstName,
-        userLastName: m.userLastName ?? m.lastName,
-        active: m.status ? m.status === "ACTIVE" : m.active !== false,
-        roleName: m.roleName ?? (m.roleId ? roleNameById.get(m.roleId) : undefined),
-    };
-}
+export type MemberPhotoPayload = { photoUri?: string; photoId?: string };
 
 export type InviteEmployeeRequest = {
     firstName?: string; lastName?: string; email: string; roleId?: string;
     agencyId?: string; jobTitle?: string; department?: string; phoneNumber?: string;
-    employmentType?: string; matricule?: string; permissionIds?: string[];
-};
+    employmentType?: string; permissionIds?: string[];
+} & MemberPhotoPayload;
+
 export type CreateEmployeeRequest = InviteEmployeeRequest & { password?: string; username?: string };
 export type UpdateEmployeeRequest = Partial<InviteEmployeeRequest>;
 export type CreateRoleRequest = {
@@ -54,6 +46,43 @@ function authHeaders(): Record<string, string> {
     const orgId = getStoredOrganizationId();
     if (orgId) h["X-Organization-Id"] = orgId;
     return h;
+}
+
+function buildInviteBody(requestBody: InviteEmployeeRequest) {
+    return {
+        firstName: requestBody.firstName,
+        lastName: requestBody.lastName,
+        email: requestBody.email,
+        roleId: requestBody.roleId,
+        agencyId: requestBody.agencyId || undefined,
+        permissions: requestBody.permissionIds,
+        jobTitle: requestBody.jobTitle || undefined,
+        department: requestBody.department || undefined,
+        phoneNumber: requestBody.phoneNumber || undefined,
+        employmentType: requestBody.employmentType || undefined,
+        photoUri: requestBody.photoUri || undefined,
+        photoId: requestBody.photoId || undefined,
+    };
+}
+
+function normalizeMember(m: any, roleNameById: Map<string, string>) {
+    return {
+        ...m,
+        actorId: m.actorId,
+        userEmail: m.userEmail ?? m.email,
+        userFirstName: m.userFirstName ?? m.firstName,
+        userLastName: m.userLastName ?? m.lastName,
+        photoUri: m.photoUri,
+        photoId: m.photoId,
+        jobTitle: m.jobTitle,
+        department: m.department,
+        phoneNumber: m.phoneNumber ?? m.phoneNumber,
+        employmentType: m.employmentType,
+        matricule: m.matricule,
+        active: m.status ? m.status === "ACTIVE" : m.active !== false,
+        roleName: m.roleName ?? (m.roleId ? roleNameById.get(m.roleId) : undefined),
+        joinedAt: m.joinedAt ?? m.createdAt,
+    };
 }
 
 export class EmployeesRolesService {
@@ -80,6 +109,8 @@ export class EmployeesRolesService {
                 email: requestBody.email,
                 phoneNumber: requestBody.phoneNumber,
                 organizationId,
+                photoUri: requestBody.photoUri,
+                photoId: requestBody.photoId,
             } as any,
         }));
         const actorId = actorRes?.id ?? actorRes?.actorId;
@@ -98,11 +129,7 @@ export class EmployeesRolesService {
 
         return pick(EmployeeControllerService.inviteEmployee({
             organizationId,
-            requestBody: {
-                firstName: requestBody.firstName, lastName: requestBody.lastName,
-                email: requestBody.email, roleId: requestBody.roleId,
-                agencyId: requestBody.agencyId, permissions: requestBody.permissionIds,
-            } as any,
+            requestBody: buildInviteBody(requestBody) as any,
         }));
     }
 
@@ -112,12 +139,29 @@ export class EmployeesRolesService {
         if (!requestBody.roleId) throw new Error("Le rôle est obligatoire pour attribuer des droits.");
         return pick(EmployeeControllerService.inviteEmployee({
             organizationId,
-            requestBody: {
-                firstName: requestBody.firstName, lastName: requestBody.lastName,
-                email: requestBody.email, roleId: requestBody.roleId,
-                agencyId: requestBody.agencyId, permissions: requestBody.permissionIds,
-            } as any,
+            requestBody: buildInviteBody(requestBody) as any,
         }));
+    }
+
+    static async updateEmployee(id: string, requestBody: UpdateEmployeeRequest): Promise<any> {
+        const res = await fetch(`${API_PREFIX}/employees/${id}`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({
+                roleId: requestBody.roleId || undefined,
+                agencyId: requestBody.agencyId || undefined,
+                firstName: requestBody.firstName || undefined,
+                lastName: requestBody.lastName || undefined,
+                jobTitle: requestBody.jobTitle || undefined,
+                department: requestBody.department || undefined,
+                phoneNumber: requestBody.phoneNumber || undefined,
+                employmentType: requestBody.employmentType || undefined,
+                photoUri: requestBody.photoUri || undefined,
+                photoId: requestBody.photoId || undefined,
+            }),
+        });
+        await throwIfNotOk(res, "Impossible de mettre à jour ce membre.");
+        return unwrap(await res.json());
     }
 
     static removeEmployee(id: string): Promise<void> {
@@ -160,12 +204,6 @@ export class EmployeesRolesService {
         });
         await throwIfNotOk(res, "Impossible de mettre à jour les permissions.");
         return unwrap(await res.json());
-    }
-
-    static updateEmployee(_id: string, _body: UpdateEmployeeRequest): Promise<any> {
-        return Promise.reject(new Error(
-            "La modification d'un membre n'est pas encore disponible. Retirez-le et réinvitez-le avec le bon rôle.",
-        ));
     }
 
     static getCustomerPrefill(_id: string): Promise<any> {

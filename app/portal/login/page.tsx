@@ -1,38 +1,62 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Loader2, LogIn, Building2, AlertCircle } from "lucide-react"
+import { Loader2, LogIn, AlertCircle } from "lucide-react"
 import { PortalService } from "@/lib/services/PortalService"
 import { PORTAL_ROUTE_BY_BACKEND_TYPE } from "@/lib/portal/config"
 import { persistPortalSession } from "@/lib/portal/session"
 import Link from "next/link"
+import { AuthedImage } from "@/components/ui/authed-image"
+import { proxyAssetUrl } from "@/lib/api-config"
 
-export default function PortalLoginPage() {
+function PortalLoginForm() {
     const router = useRouter()
+    const searchParams = useSearchParams()
+    const orgId = searchParams.get("org") ?? searchParams.get("organizationId") ?? ""
+    const tenantId = searchParams.get("tenant") ?? searchParams.get("tenantId") ?? ""
+
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [orgBranding, setOrgBranding] = useState<{ name?: string; logoUrl?: string } | null>(null)
+    const [brandingLoading, setBrandingLoading] = useState(!!orgId && !!tenantId)
+
+    useEffect(() => {
+        if (!orgId || !tenantId) {
+            setBrandingLoading(false)
+            return
+        }
+        PortalService.getPublicOrgBranding(tenantId, orgId)
+            .then(setOrgBranding)
+            .catch(() => setOrgBranding(null))
+            .finally(() => setBrandingLoading(false))
+    }, [orgId, tenantId])
+
+    const orgName = orgBranding?.name || 'Espace Tiers'
+    const orgLogo = orgBranding?.logoUrl ? proxyAssetUrl(orgBranding.logoUrl) : undefined
+    const orgInitials = orgName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'ET'
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         setIsLoading(true)
         setError(null)
         try {
-            const auth = await PortalService.login(email, password)
+            const auth = await PortalService.login(email, password, {
+                organizationId: orgId || undefined,
+                tenantId: tenantId || undefined,
+            })
 
-            // Derive tier info — handle both API formats
             const tierId = auth.tierProfile?.id || auth.tierId || ''
             const name = auth.tierProfile?.name
                 || auth.name
                 || [auth.user?.firstName, auth.user?.lastName].filter(Boolean).join(' ')
                 || ''
 
-            // Determine tier type from roles array, then fallback to legacy tierType field
             const roles: string[] = auth.user?.roles ?? []
             const tierRole = roles.find(r => r.startsWith('ROLE_TIER_'))
             const tierTypeCode = tierRole
@@ -43,12 +67,12 @@ export default function PortalLoginPage() {
                 token: auth.token,
                 tierId,
                 tierType: tierTypeCode,
-                tenantId: auth.tenantId ?? null,
-                organizationId: auth.organizationId ?? null,
+                tenantId: auth.tenantId ?? tenantId ?? null,
+                organizationId: auth.organizationId ?? orgId ?? null,
                 name,
             })
 
-            router.push(PORTAL_ROUTE_BY_BACKEND_TYPE[tierTypeCode] || '/portal')
+            router.push(PORTAL_ROUTE_BY_BACKEND_TYPE[tierTypeCode] || '/portal/client')
         } catch (err: any) {
             setError(err?.message || 'Email ou mot de passe invalide.')
         } finally {
@@ -57,22 +81,45 @@ export default function PortalLoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-[#f6f8fc] flex items-center justify-center p-4 sm:p-8" style={{ fontFamily: "'Roboto', sans-serif" }}>
             <div className="w-full max-w-md">
 
-                {/* Logo */}
+                {/* En-tête organisation */}
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 mb-4 shadow-lg shadow-blue-900/50">
-                        <Building2 className="h-8 w-8 text-white" />
+                    <div className="inline-flex items-center justify-center mb-5">
+                        {brandingLoading ? (
+                            <div className="w-28 h-28 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center">
+                                <Loader2 className="h-8 w-8 text-blue-400 animate-spin" />
+                            </div>
+                        ) : (
+                            <div className="w-28 h-28 rounded-2xl bg-white border border-gray-100 shadow-md overflow-hidden flex items-center justify-center p-3">
+                                {orgLogo ? (
+                                    <AuthedImage
+                                        src={orgLogo}
+                                        alt={orgName}
+                                        className="max-h-full max-w-full object-contain"
+                                        fallback={
+                                            <div className="flex h-full w-full items-center justify-center bg-[#1a73e8] rounded-xl">
+                                                <span className="text-white text-2xl font-bold">{orgInitials}</span>
+                                            </div>
+                                        }
+                                    />
+                                ) : (
+                                    <div className="flex h-full w-full items-center justify-center bg-[#1a73e8] rounded-xl">
+                                        <span className="text-white text-2xl font-bold">{orgInitials}</span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
-                    <h1 className="text-2xl font-bold text-white">Espace Tiers</h1>
-                    <p className="text-sm text-slate-400 mt-1">
-                        Accédez à votre espace personnel sécurisé
+                    <h1 className="text-2xl font-bold text-gray-900">{orgName}</h1>
+                    <p className="text-sm text-gray-500 mt-1.5">
+                        Connectez-vous à votre espace personnel
                     </p>
                 </div>
 
-                {/* Card */}
-                <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/20 p-8">
+                {/* Carte connexion */}
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
                     <form onSubmit={handleLogin} className="space-y-5">
                         <div>
                             <Label htmlFor="email" className="text-sm font-medium text-gray-700">
@@ -114,7 +161,7 @@ export default function PortalLoginPage() {
 
                         <Button
                             type="submit"
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white h-11 text-sm font-medium"
+                            className="w-full bg-[#1a73e8] hover:bg-[#1557b0] text-white h-11 text-sm font-medium"
                             disabled={isLoading}
                         >
                             {isLoading
@@ -125,15 +172,28 @@ export default function PortalLoginPage() {
                     </form>
 
                     <div className="mt-6 pt-5 border-t border-gray-100 space-y-3 text-center">
-                        <Link href="/forgot-password" className="block text-sm text-blue-600 hover:underline font-medium">
+                        <Link href="/forgot-password" className="block text-sm text-[#1a73e8] hover:underline font-medium">
                             Mot de passe oublié ?
                         </Link>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-gray-400 leading-relaxed">
                             Vos identifiants vous ont été transmis par votre partenaire commercial.
+                            Consultation de vos informations en lecture seule.
                         </p>
                     </div>
                 </div>
             </div>
         </div>
+    )
+}
+
+export default function PortalLoginPage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen bg-[#f6f8fc] flex items-center justify-center">
+                <Loader2 className="h-8 w-8 text-blue-400 animate-spin" />
+            </div>
+        }>
+            <PortalLoginForm />
+        </Suspense>
     )
 }

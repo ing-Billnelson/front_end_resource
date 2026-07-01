@@ -1,6 +1,5 @@
 import { API_PREFIX, clientAuthHeaders, proxyAssetUrl } from '@/lib/api-config';
 import { unwrap } from '@/lib/api-envelope';
-import { discoverLoginContexts } from '@/lib/api';
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
@@ -243,6 +242,7 @@ function mapThirdPartyToProfile(raw: Record<string, any>): PortalProfile {
         logoUrl: logoUri,
         logoUri,
         notes: raw.notes,
+        segment: raw.segment,
         formeJuridique: raw.legalForm ?? raw.formeJuridique,
         address: raw.address,
         addressComplement: raw.addressComplement ?? raw.complement,
@@ -262,9 +262,12 @@ function mapThirdPartyToProfile(raw: Record<string, any>): PortalProfile {
 }
 
 function tierTypeFromRoles(roles: string[] = []): string {
-    const tierRole = roles.find((r) => r.startsWith('ROLE_TIER_'));
+    const tierRole = roles.find((r) => /TIER_(CUSTOMER|SUPPLIER|PROSPECT|AGENT|SALES_AGENT)/i.test(r));
     if (!tierRole) return '';
-    return tierRole.replace('ROLE_TIER_', '').toLowerCase();
+    const match = tierRole.match(/TIER_(CUSTOMER|SUPPLIER|PROSPECT|AGENT|SALES_AGENT)/i);
+    if (!match) return '';
+    const raw = match[1].toLowerCase();
+    return raw === 'agent' ? 'sales_agent' : raw;
 }
 
 // ─── HTTP helper ──────────────────────────────────────────────────────────────
@@ -311,20 +314,49 @@ export class PortalService {
     /**
      * Connexion portail tiers via le flux auth standard (discover → select-context).
      */
-    static async login(email: string, password: string): Promise<PortalAuthResponse> {
-        const { selectionToken, options } = await discoverLoginContexts({ email, password });
-        if (options.length === 0) {
+    static async login(
+        email: string,
+        password: string,
+        options?: { organizationId?: string; tenantId?: string },
+    ): Promise<PortalAuthResponse> {
+        const extraHeaders: Record<string, string> = {};
+        if (options?.tenantId) {
+            extraHeaders['X-Tenant-Id'] = options.tenantId;
+        }
+
+        const discoverRes = await fetch(`${API_PREFIX}/auth/discover-contexts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...clientAuthHeaders(), ...extraHeaders },
+            body: JSON.stringify({ principal: email, password }),
+        });
+        if (discoverRes.status === 401) throw new Error('Email ou mot de passe invalide.');
+        if (!discoverRes.ok) {
+            let msg = 'Erreur de connexion portail.';
+            try { const e = await discoverRes.json(); msg = e.message || e.errorCode || msg; } catch { /* ignore */ }
+            throw new Error(msg);
+        }
+        const discovered = unwrap<{ selectionToken: string; contexts: any[] }>(await discoverRes.json());
+        const selectionToken = discovered.selectionToken;
+        const contexts = (discovered.contexts ?? []).map((ctx: any) => ({
+            contextId: ctx.contextId,
+            tenantId: ctx.tenantId,
+            organizationId: ctx.organizations?.[0]?.organizationId,
+        }));
+        if (contexts.length === 0) {
             throw new Error('Aucun accès portail disponible pour ce compte.');
         }
 
-        const option = options.length === 1 ? options[0] : options[0];
+        const preferredOrg = options?.organizationId;
+        const option = preferredOrg
+            ? contexts.find(c => c.organizationId === preferredOrg) ?? contexts[0]
+            : contexts.length === 1 ? contexts[0] : contexts[0];
         const selectRes = await fetch(`${API_PREFIX}/auth/select-context`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...clientAuthHeaders() },
+            headers: { 'Content-Type': 'application/json', ...clientAuthHeaders(), ...extraHeaders },
             body: JSON.stringify({
                 selectionToken,
                 contextId: option.contextId,
-                organizationId: option.organizationId,
+                organizationId: preferredOrg ?? option.organizationId,
             }),
         });
 
@@ -343,7 +375,7 @@ export class PortalService {
         const roles: string[] = session?.authorities ?? [];
         const tierTypeCode = tierTypeFromRoles(roles);
 
-        const tierRoles = roles.filter((r) => r.startsWith('ROLE_TIER_'));
+        const tierRoles = roles.filter((r) => /TIER_(CUSTOMER|SUPPLIER|PROSPECT|AGENT|SALES_AGENT)/i.test(r));
         if (tierRoles.length === 0) {
             throw new Error('Ce compte n\'est pas un accès portail tiers.');
         }
@@ -459,5 +491,29 @@ export class PortalService {
             return { name: dash.organizationName, logoUrl: dash.organizationLogoUrl };
         }
         return {};
+    }
+
+    /** Branding organisation pour la page de connexion portail (endpoint public). */
+    static async getPublicOrgBranding(
+        tenantId: string,
+        organizationId: string,
+    ): Promise<{ name?: string; logoUrl?: string }> {
+        const params = new URLSearchParams({ tenantId });
+        const res = await fetch(
+            proxyAssetUrl(`/api/public/organizations/${encodeURIComponent(organizationId)}/branding?${params}`),
+            {
+                headers: {
+                    ...clientAuthHeaders(),
+                    'X-Tenant-Id': tenantId,
+                },
+            },
+        );
+        if (!res.ok) return {};
+        const json = await res.json();
+        const data = json?.data ?? json;
+        return {
+            name: data?.name,
+            logoUrl: data?.logoUrl ?? data?.logoUri,
+        };
     }
 }

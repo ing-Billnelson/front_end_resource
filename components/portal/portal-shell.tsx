@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import {
-    LogOut, Loader2, AlertCircle, CheckCircle2, X,
+    LogOut, Loader2, AlertCircle, CheckCircle2,
     User, CreditCard, FolderOpen, Activity, Lock,
-    LayoutDashboard, Edit2, Save, Download, FileText,
+    LayoutDashboard, Download, FileText,
     Clock, Building2, Package, Briefcase, Target,
     RefreshCw, Menu, ChevronRight, Banknote, FileSpreadsheet, Truck, Receipt,
 } from "lucide-react"
@@ -250,11 +250,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
     const [activeTab,   setActiveTab]   = useState<Tab>('dashboard')
     const [sidebarOpen, setSidebarOpen] = useState(false)
 
-    // ── Profile edit ───────────────────────────────────────────────────────
-    const [isEditing,   setIsEditing]   = useState(false)
-    const [editForm,    setEditForm]    = useState<Partial<PortalProfile>>({})
-    const [isSaving,    setIsSaving]    = useState(false)
-    const [saveSuccess, setSaveSuccess] = useState(false)
+    // ── Profile (lecture seule) ──────────────────────────────────────────────
 
     // ── Password change ────────────────────────────────────────────────────
     const [currentPwd,    setCurrentPwd]    = useState('')
@@ -286,7 +282,6 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
             ])
             if (dash) setDashboard(dash)
             setProfile(prof)
-            setEditForm(prof)
             setTierId(prof.id || localStorage.getItem('portalTierId') || '')
             setBankAccounts(Array.isArray(banks) ? banks : (banks as any)?.content ?? [])
             setDocuments(Array.isArray(docs) ? docs : (docs as any)?.content ?? [])
@@ -318,25 +313,6 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
         setTierName(session.name || localStorage.getItem('portalName') || '')
         loadData(session.token)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Save profile ───────────────────────────────────────────────────────
-    const handleSaveProfile = async () => {
-        if (!token) return
-        setIsSaving(true)
-        setSaveSuccess(false)
-        try {
-            const updated = await PortalService.updateProfile(token, editForm)
-            setProfile(updated)
-            setEditForm(updated)
-            setIsEditing(false)
-            setSaveSuccess(true)
-            setTimeout(() => setSaveSuccess(false), 3000)
-        } catch (err: any) {
-            setError(err?.message || 'Erreur lors de la sauvegarde.')
-        } finally {
-            setIsSaving(false)
-        }
-    }
 
     // ── Change password ────────────────────────────────────────────────────
     const handleChangePassword = async (e: React.FormEvent) => {
@@ -741,13 +717,13 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                     {/* ── PROFILE ─────────────────────────────────────────── */}
                     {activeTab === 'profile' && profile && (
                         <div className="space-y-5">
-                            {/* Header card with photo */}
+                            <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-800">
+                                Vos informations sont affichées en lecture seule. Pour toute modification, contactez votre partenaire commercial.
+                            </div>
                             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                                {/* Banner strip */}
                                 <div className={`h-20 bg-gradient-to-r ${cfg.avatarFrom} ${cfg.avatarTo} relative`} />
-                                {/* Avatar + edit button */}
                                 <div className="px-6 pb-6">
-                                    <div className="flex items-end justify-between -mt-10 mb-4">
+                                    <div className="flex items-end -mt-10 mb-4">
                                         <PortalAvatar
                                             src={profile.logoUrl}
                                             name={displayName}
@@ -755,30 +731,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                                             portalToken={token ?? ''}
                                             className="ring-4 ring-white shadow-xl"
                                         />
-                                        <div className="flex items-center gap-2 pb-1">
-                                            {saveSuccess && (
-                                                <span className="flex items-center gap-1 text-green-600 text-xs font-medium">
-                                                    <CheckCircle2 className="h-3.5 w-3.5" /> Sauvegardé
-                                                </span>
-                                            )}
-                                            {!isEditing ? (
-                                                <Button size="sm" variant="outline" onClick={() => { setIsEditing(true); setEditForm(profile) }}>
-                                                    <Edit2 className="h-3.5 w-3.5 mr-1.5" /> Modifier
-                                                </Button>
-                                            ) : (
-                                                <div className="flex gap-2">
-                                                    <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}>
-                                                        <X className="h-3.5 w-3.5 mr-1" /> Annuler
-                                                    </Button>
-                                                    <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleSaveProfile} disabled={isSaving}>
-                                                        {isSaving ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
-                                                        Sauvegarder
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </div>
                                     </div>
-                                    {/* Editable fields */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {([
                                             { key: 'name',              label: 'Nom / Raison sociale' },
@@ -795,28 +748,12 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                                         ] as { key: keyof PortalProfile; label: string }[]).map(({ key, label }) => (
                                             <div key={String(key)}>
                                                 <Label className="text-xs text-gray-400 mb-1 block font-medium">{label}</Label>
-                                                {isEditing ? (
-                                                    <Input
-                                                        className="h-9 text-sm"
-                                                        value={(editForm as any)[key] || ''}
-                                                        onChange={e => setEditForm(prev => ({ ...prev, [key]: e.target.value }))}
-                                                    />
-                                                ) : (
-                                                    <p className="text-sm text-gray-800">{(profile as any)[key] || <span className="text-gray-300 text-xs">—</span>}</p>
-                                                )}
+                                                <p className="text-sm text-gray-800">{(profile as any)[key] || <span className="text-gray-300 text-xs">—</span>}</p>
                                             </div>
                                         ))}
                                         <div className="sm:col-span-2">
                                             <Label className="text-xs text-gray-400 mb-1 block font-medium">Notes</Label>
-                                            {isEditing ? (
-                                                <textarea
-                                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm min-h-[80px] resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                                    value={editForm.notes || ''}
-                                                    onChange={e => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
-                                                />
-                                            ) : (
-                                                <p className="text-sm text-gray-800 whitespace-pre-wrap">{profile.notes || <span className="text-gray-300 text-xs">—</span>}</p>
-                                            )}
+                                            <p className="text-sm text-gray-800 whitespace-pre-wrap">{profile.notes || <span className="text-gray-300 text-xs">—</span>}</p>
                                         </div>
                                     </div>
                                 </div>
