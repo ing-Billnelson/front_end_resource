@@ -51,7 +51,7 @@ export function ProfileCoverHeader({
         <div className={cn("bg-white border border-[#dadce0] rounded-xl overflow-hidden shadow-sm", className)}>
             <div
                 className={cn(
-                    "relative w-full h-40 sm:h-48 overflow-hidden bg-gradient-to-r from-[#1a73e8] to-[#174ea6]",
+                    "relative w-full h-40 sm:h-48 overflow-hidden bg-gradient-to-r from-[#0B1F3A] via-[#1a73e8] to-[#F27121]",
                     coverClassName,
                 )}
             >
@@ -68,9 +68,9 @@ export function ProfileCoverHeader({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
             </div>
 
-            <div className="px-5 sm:px-6 pb-5">
-                <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-5 -mt-14 mb-4">
-                    <div className="relative self-start">
+            <div className="px-5 sm:px-6 pb-6 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-x-6 sm:gap-y-3 -mt-12 sm:-mt-14 mb-2">
+                    <div className="relative self-start shrink-0">
                         <div
                             className="rounded-full overflow-hidden ring-4 ring-white shadow-xl bg-white flex items-center justify-center"
                             style={{ width: avatarSize, height: avatarSize }}
@@ -91,16 +91,16 @@ export function ProfileCoverHeader({
                         {avatarOverlay}
                     </div>
 
-                    <div className="flex-1 min-w-0 pb-1 sm:pt-12">
+                    <div className="flex-1 min-w-0 pt-1 sm:pt-[4.5rem] sm:pb-2">
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-xl font-medium text-[#202124] truncate">{displayName}</h1>
                             {badge}
                         </div>
-                        {subtitle && <p className="text-sm text-[#5f6368] mt-0.5 truncate">{subtitle}</p>}
-                        {email && <p className="text-xs text-[#5f6368] mt-0.5 truncate">{email}</p>}
+                        {subtitle && <p className="text-sm text-[#5f6368] mt-1.5 truncate">{subtitle}</p>}
+                        {email && <p className="text-xs text-[#5f6368] mt-1 truncate">{email}</p>}
                     </div>
 
-                    {actions && <div className="flex-shrink-0 pb-1">{actions}</div>}
+                    {actions && <div className="flex-shrink-0 pb-2 sm:pb-3 sm:self-end">{actions}</div>}
                 </div>
             </div>
         </div>

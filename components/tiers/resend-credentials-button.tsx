@@ -30,7 +30,9 @@ export function ResendCredentialsButton({ tier }: ResendCredentialsButtonProps) 
                 setIsResending(true)
                 try {
                     await resendCredentials(tier.id, tier.type)
-                    toast.success("Identifiants portail renvoyés avec succès.")
+                    toast.success(
+                        "Identifiants portail régénérés. Si le tiers ne reçoit rien, vérifiez que SMTP est configuré côté serveur (SPRING_MAIL_HOST).",
+                    )
                 } catch (e: unknown) {
                     const message = e instanceof Error ? e.message : "Erreur lors de l'envoi des identifiants"
                     toast.error(message)

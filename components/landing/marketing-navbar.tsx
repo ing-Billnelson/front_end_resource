@@ -61,8 +61,8 @@ function NavDropdown({ label, links }: { label: string; links: typeof PRODUCT_LI
                             href={l.href}
                             className="flex items-start gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors group"
                         >
-                            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:bg-blue-100 transition-colors">
-                                <l.icon className="h-4 w-4 text-blue-600" />
+                            <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:bg-[#FFE8D6] transition-colors">
+                                <l.icon className="h-4 w-4 text-[#1a73e8] group-hover:text-[#F27121]" />
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-gray-800 leading-none">{l.label}</p>
@@ -90,12 +90,14 @@ export function MarketingNavbar() {
                 <div className="max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between h-16">
                     {/* Logo */}
                     <Link href="/" className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                            <TrendingUp className="h-4 w-4 text-white" />
-                        </div>
-                        <div>
-                            <span className="text-base font-bold text-gray-900 leading-none">KSM</span>
-                            <span className="block text-[10px] text-gray-400 leading-none mt-0.5 hidden sm:block">
+                        <img
+                            src="/branding/ksm-logo.png"
+                            alt="KSM"
+                            className="h-9 w-auto object-contain"
+                        />
+                        <div className="hidden sm:block">
+                            <span className="text-base font-bold text-[#0B1F3A] leading-none">KSM</span>
+                            <span className="block text-[10px] text-[#5f6368] leading-none mt-0.5">
                                 Opérations Commerciales
                             </span>
                         </div>
@@ -139,7 +141,7 @@ export function MarketingNavbar() {
                         <Button
                             size="sm"
                             onClick={() => setIsLoginOpen(true)}
-                            className="bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg"
+                            className="bg-[#F27121] hover:bg-[#d95f14] text-white text-sm rounded-lg shadow-sm"
                         >
                             Essayer gratuitement
                         </Button>

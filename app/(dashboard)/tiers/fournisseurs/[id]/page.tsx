@@ -5,7 +5,7 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { TierAvatar } from "@/components/ui/tier-avatar"
+import { ProfileCoverHeader } from "@/components/ui/profile-cover-header"
 import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, Truck, FileText, Package, ShoppingCart,
@@ -24,6 +24,8 @@ import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
 import { useTierDetail } from "@/hooks/use-tier-detail"
+import { useOrganizationCover } from "@/hooks/use-organization-cover"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -43,6 +45,7 @@ export default function FournisseurDetailPage() {
     const [isToggling, setIsToggling] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const { ConfirmDialog, confirm } = useConfirm()
+    const { orgLogoUri, orgName } = useOrganizationCover()
 
     if (loading) {
         return (
@@ -80,55 +83,62 @@ export default function FournisseurDetailPage() {
     return (
         <div className="space-y-6">
             <ConfirmDialog />
-            {/* Header */}
-            <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/fournisseurs')}>
+            {/* Header Facebook-like : cover org + avatar rond */}
+            <div className="flex items-start gap-3">
+                <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/fournisseurs')} className="shrink-0 mt-2">
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
-                <div className="flex items-center gap-4 flex-1">
-                    <TierAvatar tier={fournisseur} size="lg" className="h-14 w-14" />
-                    <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-2xl font-bold text-gray-900">{fournisseur.name}</h1>
-                            <Badge className={fournisseur.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                                {fournisseur.active ? 'Actif' : 'Inactif'}
-                            </Badge>
-                            <Badge className="bg-purple-100 text-purple-800">Fournisseur</Badge>
-                        </div>
-                        <p className="text-sm text-gray-500">{fournisseur.codeFournisseur || fournisseur.code} · {fournisseur.familleFournisseur} · {fournisseur.city}</p>
-                    </div>
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                    <EditTierDialog tier={fournisseur} />
-                    <Button variant="outline" size="sm" onClick={() => openScheduler(fournisseur.id)}>
-                        <Calendar className="mr-2 h-4 w-4" /> Planifier Action
-                    </Button>
-                    <ResendCredentialsButton tier={fournisseur} />
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isToggling}
-                        onClick={async () => {
-                            setIsToggling(true)
-                            try {
-                                if (fournisseur.active) await deactivateTier(fournisseur.id, 'fournisseur')
-                                else await activateTier(fournisseur.id, 'fournisseur')
-                            } catch { /* handled by store */ }
-                            finally { setIsToggling(false) }
-                        }}
-                    >
-                        {isToggling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : fournisseur.active ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-                        {fournisseur.active ? 'Désactiver' : 'Activer'}
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={isDeleting}
-                        onClick={handleDelete}
-                    >
-                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                        Supprimer
-                    </Button>
+                <div className="flex-1 min-w-0">
+                    <ProfileCoverHeader
+                        coverSrc={orgLogoUri}
+                        coverName={orgName || "Organisation"}
+                        avatarSrc={getTierLogoUrl(fournisseur)}
+                        displayName={fournisseur.name}
+                        subtitle={[fournisseur.codeFournisseur || fournisseur.code, fournisseur.familleFournisseur, fournisseur.city].filter(Boolean).join(" · ")}
+                        email={fournisseur.email}
+                        badge={
+                            <>
+                                <Badge className={fournisseur.active ? 'bg-green-100 text-green-800 border-0' : 'bg-red-100 text-red-800 border-0'}>
+                                    {fournisseur.active ? 'Actif' : 'Inactif'}
+                                </Badge>
+                                <Badge className="bg-purple-100 text-purple-800 border-0">Fournisseur</Badge>
+                            </>
+                        }
+                        actions={
+                            <div className="flex gap-2 flex-wrap justify-end">
+                                <EditTierDialog tier={fournisseur} />
+                                <Button variant="outline" size="sm" onClick={() => openScheduler(fournisseur.id)}>
+                                    <Calendar className="mr-2 h-4 w-4" /> Planifier Action
+                                </Button>
+                                <ResendCredentialsButton tier={fournisseur} />
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isToggling}
+                                    onClick={async () => {
+                                        setIsToggling(true)
+                                        try {
+                                            if (fournisseur.active) await deactivateTier(fournisseur.id, 'fournisseur')
+                                            else await activateTier(fournisseur.id, 'fournisseur')
+                                        } catch { /* handled by store */ }
+                                        finally { setIsToggling(false) }
+                                    }}
+                                >
+                                    {isToggling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : fournisseur.active ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                                    {fournisseur.active ? 'Désactiver' : 'Activer'}
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={isDeleting}
+                                    onClick={handleDelete}
+                                >
+                                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                    Supprimer
+                                </Button>
+                            </div>
+                        }
+                    />
                 </div>
             </div>
 

@@ -48,13 +48,17 @@ export function BankAccountsTab({ tierId, tierType }: BankAccountsTabProps) {
         if (!service || !form.iban) return
         setSaving(true)
         try {
-            await service.add(tierId, form as BankAccount)
+            await service.add(tierId, {
+                ...form,
+                primary: accounts.length === 0 ? true : !!form.primary,
+            } as BankAccount)
             setForm({ label: '', iban: '', swiftBic: '', bankName: '', currency: 'XAF' })
             setShowForm(false)
+            toast.success("Compte bancaire ajouté")
             await fetchAccounts()
-        } catch (err) {
+        } catch (err: any) {
             console.error("Failed to add bank account:", err)
-            toast.error("Erreur lors de l'ajout du compte bancaire")
+            toast.error(err?.message ?? "Erreur lors de l'ajout du compte bancaire")
         } finally {
             setSaving(false)
         }

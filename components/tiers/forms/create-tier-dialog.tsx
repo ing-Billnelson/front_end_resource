@@ -231,7 +231,7 @@ export function CreateTierDialog({ type, label }: CreateTierDialogProps) {
             const email = (values.email || '').trim()
             toast.success(
                 email
-                    ? `${typeLabels[type]} créé. Un compte portail et les identifiants seront envoyés à ${email}.`
+                    ? `${typeLabels[type]} créé. Les identifiants portail seront envoyés à ${email} si SMTP est configuré sur le serveur.`
                     : `${typeLabels[type]} créé avec succès.`,
             )
         } catch (error: any) {

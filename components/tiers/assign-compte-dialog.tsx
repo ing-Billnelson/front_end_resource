@@ -63,6 +63,7 @@ export function AssignCompteDialog({ tier, type, compact = false }: AssignCompte
                 iban: values.iban.replace(/\s/g, ""),
                 swiftBic: values.bic.toUpperCase(),
                 currency: "XAF",
+                primary: true,
             })
             await syncTierBankAccounts(tier.id, tier.type)
             toast.success("Compte bancaire ajouté.")

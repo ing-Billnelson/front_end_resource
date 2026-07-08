@@ -41,10 +41,19 @@ export default function AccountingAuditPage() {
             <div className="flex gap-2">
                 <div className="relative flex-1 max-w-sm">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                        placeholder="Rechercher dans l'audit…" className="pl-9 h-9" />
+                    <Input
+                        value={search}
+                        onChange={e => {
+                            const v = e.target.value
+                            setSearch(v)
+                            if (!v.trim()) load()
+                        }}
+                        onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                        placeholder="Rechercher dans l'audit…"
+                        className="pl-9 h-9"
+                    />
                 </div>
-                <Button size="sm" variant="outline" onClick={handleSearch}>Rechercher</Button>
+                <Button size="sm" variant="outline" onClick={handleSearch} className="border-[#1a73e8]/30 text-[#1a73e8] hover:bg-[#e8f0fe]">Rechercher</Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

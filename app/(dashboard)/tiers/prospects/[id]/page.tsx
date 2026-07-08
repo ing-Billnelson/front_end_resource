@@ -4,20 +4,25 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { ProfileCoverHeader } from "@/components/ui/profile-cover-header"
 import { TierAvatar } from "@/components/ui/tier-avatar"
-import { ArrowLeft, Mail, Phone, MapPin, Calendar, Building2, CheckCircle2, Clock, ArrowRightLeft, Star, Loader2, Trash2} from "lucide-react"
+import { ArrowLeft, Mail, Phone, MapPin, Calendar, Building2, CheckCircle2, Clock, ArrowRightLeft, Star, Loader2, Trash2, CreditCard } from "lucide-react"
 import { TiersProspect, TiersClient } from "@/types/tiers"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { Progress } from "@/components/ui/progress"
 import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
+import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
 import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
 import { ResendCredentialsButton } from "@/components/tiers/resend-credentials-button"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
 import { useTierDetail } from "@/hooks/use-tier-detail"
+import { useOrganizationCover } from "@/hooks/use-organization-cover"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 
 const potentielColors: Record<string, string> = {
     LOW: 'bg-gray-100 text-gray-800',
@@ -106,7 +111,9 @@ export default function ProspectDetailPage() {
     const prospect = prospectRaw as TiersProspect | undefined
     const { openScheduler, deleteTier } = useTiersStore()
     const [isDeleting, setIsDeleting] = useState(false)
+    const [activeTab, setActiveTab] = useState<'actions' | 'documents' | 'bank_accounts'>('actions')
     const { ConfirmDialog, confirm } = useConfirm()
+    const { orgLogoUri, orgName } = useOrganizationCover()
 
     if (loading) {
         return (
@@ -149,42 +156,59 @@ export default function ProspectDetailPage() {
     return (
         <div className="space-y-6">
             <ConfirmDialog />
-            {/* Header */}
-            <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/prospects')}>
+            {/* Header Facebook-like : cover org + avatar rond */}
+            <div className="flex items-start gap-3">
+                <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/prospects')} className="shrink-0 mt-2">
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
-                <div className="flex items-center gap-4 flex-1">
-                    <TierAvatar tier={prospect} size="lg" className="h-14 w-14" />
-                    <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-2xl font-bold text-gray-900">{prospect.name}</h1>
-                            <Badge className="bg-orange-100 text-orange-800">Prospect</Badge>
-                            {prospect.potential && <Badge className={potentielColors[prospect.potential] || 'bg-gray-100 text-gray-800'}>{potentielLabels[prospect.potential] || prospect.potential}</Badge>}
-                        </div>
-                        <p className="text-sm text-gray-500">{prospect.code} · {prospect.contact} · {prospect.city}</p>
-                    </div>
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                    <EditTierDialog tier={prospect} />
-                    <ResendCredentialsButton tier={prospect} />
-                    <Button variant="outline" size="sm" onClick={() => openScheduler(prospect.id)}>
-                        <Calendar className="mr-2 h-4 w-4" /> Planifier Action
-                    </Button>
-                    <ConvertToClientDialog
-                        prospect={prospect}
-                        onConvert={() => router.push('/tiers/clients')}
+                <div className="flex-1 min-w-0">
+                    <ProfileCoverHeader
+                        coverSrc={orgLogoUri}
+                        coverName={orgName || "Organisation"}
+                        avatarSrc={getTierLogoUrl(prospect)}
+                        displayName={prospect.name}
+                        subtitle={[prospect.code, prospect.contact, prospect.city].filter(Boolean).join(" · ")}
+                        email={prospect.email}
+                        badge={
+                            <>
+                                <Badge className="bg-orange-100 text-orange-800 border-0">Prospect</Badge>
+                                {prospect.potential && <Badge className={`${potentielColors[prospect.potential] || 'bg-gray-100 text-gray-800'} border-0`}>{potentielLabels[prospect.potential] || prospect.potential}</Badge>}
+                            </>
+                        }
+                        actions={
+                            <div className="flex gap-2 flex-wrap justify-end">
+                                <EditTierDialog tier={prospect} />
+                                <ResendCredentialsButton tier={prospect} />
+                                <Button variant="outline" size="sm" onClick={() => openScheduler(prospect.id)}>
+                                    <Calendar className="mr-2 h-4 w-4" /> Planifier Action
+                                </Button>
+                                <ConvertToClientDialog
+                                    prospect={prospect}
+                                    onConvert={() => router.push('/tiers/clients')}
+                                />
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={isDeleting}
+                                    onClick={handleDelete}
+                                >
+                                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                    Supprimer
+                                </Button>
+                            </div>
+                        }
                     />
-                    <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={isDeleting}
-                        onClick={handleDelete}
-                    >
-                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                        Supprimer
-                    </Button>
                 </div>
+            </div>
+
+            {/* Alertes comptes */}
+            <div className="flex flex-wrap gap-2">
+                {(!prospect.comptesBancaires || prospect.comptesBancaires.length === 0) && (
+                    <div className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-700">
+                        <span className="font-medium">⚠ Aucun compte bancaire</span>
+                        <AssignCompteDialog tier={prospect} type="bancaire" />
+                    </div>
+                )}
             </div>
 
             {/* Probabilité de conversion */}
@@ -231,7 +255,28 @@ export default function ProspectDetailPage() {
 
                 {/* Right panel with actions + documents */}
                 <div className="col-span-2 space-y-4">
-                {/* Actions */}
+                <div className="flex gap-1 border-b border-gray-200">
+                    {([
+                        { key: 'actions' as const, label: `Actions (${(prospect.actions || []).length})`, icon: <Clock className="h-3.5 w-3.5" /> },
+                        { key: 'documents' as const, label: 'Documents', icon: <Building2 className="h-3.5 w-3.5" /> },
+                        { key: 'bank_accounts' as const, label: 'Comptes Bancaires', icon: <CreditCard className="h-3.5 w-3.5" /> },
+                    ]).map((tab) => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setActiveTab(tab.key)}
+                            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
+                                activeTab === tab.key
+                                    ? 'border-orange-600 text-orange-600'
+                                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                            }`}
+                        >
+                            {tab.icon}
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                {activeTab === 'actions' && (
                 <div className="rounded-xl border border-gray-200 bg-white p-5">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="font-semibold text-gray-800">Actions Planifiées ({(prospect.actions || []).length})</h2>
@@ -260,10 +305,19 @@ export default function ProspectDetailPage() {
                         )
                     })}
                 </div>
-                {/* Documents */}
+                )}
+
+                {activeTab === 'documents' && (
                 <div className="rounded-xl border border-gray-200 bg-white p-5">
                     <TierDocumentsSection tierId={prospect.id} />
                 </div>
+                )}
+
+                {activeTab === 'bank_accounts' && (
+                <div className="rounded-xl border border-gray-200 bg-white p-5">
+                    <BankAccountsTab tierId={prospect.id} tierType="prospect" />
+                </div>
+                )}
                 </div>
             </div>
         </div>

@@ -159,14 +159,25 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
         const mapped = mapBackendTierToFrontend(raw, type) as Tier
         set((state) => {
             const exists = state.tiers.some((t) => t.id === id)
+            // Preserve already-loaded bank accounts until sync completes
+            const previous = state.tiers.find((t) => t.id === id)
+            const merged = {
+                ...mapped,
+                ...(previous?.comptesBancaires?.length
+                    ? { comptesBancaires: previous.comptesBancaires }
+                    : {}),
+            } as Tier
             return {
                 tiers: exists
-                    ? state.tiers.map((t) => (t.id === id ? ({ ...t, ...mapped } as Tier) : t))
-                    : [...state.tiers, mapped],
+                    ? state.tiers.map((t) => (t.id === id ? merged : t))
+                    : [...state.tiers, merged],
             }
         })
 
-        await get().hydrateTierContact(id)
+        await Promise.all([
+            get().hydrateTierContact(id),
+            get().syncTierBankAccounts(id, type),
+        ])
     },
 
     hydrateTierContact: async (id) => {

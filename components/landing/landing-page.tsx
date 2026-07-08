@@ -307,20 +307,35 @@ export function LandingPage() {
       <MarketingNavbar />
 
       {/* ── Hero Tiers ── */}
-      <section className="relative overflow-hidden pt-20 pb-24 px-6 lg:px-8">
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-blue-50/40" />
-        <div className="relative max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <div className="text-left">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-semibold tracking-wide uppercase mb-8">
+      <section className="relative overflow-hidden pt-16 pb-28">
+        <div className="absolute inset-0 bg-gradient-to-br from-white via-[#EFF6FF] to-[#FFF4EC]" />
+        {/* Brand color blobs */}
+        <div className="pointer-events-none absolute -top-24 right-[18%] h-72 w-72 rounded-full bg-[#F27121]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 left-0 h-80 w-80 rounded-full bg-[#1a73e8]/20 blur-3xl" />
+        {/* Illustration collée au bord droit */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden lg:flex w-[min(34vw,420px)] items-center justify-end">
+          <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#F27121]/15 to-transparent" />
+          <img
+            src="/branding/ksm-hero-illustration.png"
+            alt=""
+            aria-hidden
+            className="relative z-[1] h-full max-h-[620px] w-auto object-contain object-right select-none drop-shadow-xl"
+          />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-6 lg:px-8 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          <div className="text-left lg:pr-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#F27121]/30 text-[#0B1F3A] text-xs font-semibold tracking-wide uppercase mb-8 shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-[#F27121]" />
               Clients · Fournisseurs · Prospects
             </div>
 
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 leading-[1.08] mb-6">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#0B1F3A] leading-[1.08] mb-6">
               Vos clients, fournisseurs et prospects —{' '}
-              <span className="text-blue-600">au même endroit.</span>
+              <span className="text-[#1a73e8]">au même endroit.</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-gray-500 max-w-xl leading-relaxed mb-10">
+            <p className="text-lg md:text-xl text-[#5f6368] max-w-xl leading-relaxed mb-10">
               Centralisez chaque relation commerciale, suivez vos relances et donnez à vos tiers
               un portail libre-service. Une plateforme unique, sécurisée et conforme, pensée pour
               les entreprises africaines.
@@ -330,7 +345,7 @@ export function LandingPage() {
               <Button
                 size="lg"
                 onClick={() => setIsLoginOpen(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-xl px-8 py-3 text-base font-semibold shadow-lg shadow-blue-100"
+                className="bg-[#F27121] hover:bg-[#d95f14] text-white gap-2 rounded-xl px-8 py-3 text-base font-semibold shadow-lg shadow-orange-200"
               >
                 Accéder à mes tiers <ArrowRight className="h-5 w-5" />
               </Button>
@@ -338,74 +353,57 @@ export function LandingPage() {
                 size="lg"
                 variant="outline"
                 onClick={() => setIsLoginOpen(true)}
-                className="gap-2 rounded-xl px-8 py-3 text-base border-gray-200 text-gray-600"
+                className="gap-2 rounded-xl px-8 py-3 text-base border-[#1a73e8]/30 text-[#1a73e8] hover:bg-[#e8f0fe]"
               >
                 Créer un compte
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-sm text-gray-500">
+            <div className="flex flex-wrap items-center gap-6 text-sm text-[#5f6368]">
               <span className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-blue-500" />
+                <Clock className="h-4 w-4 text-[#F27121]" />
                 Mise en route &lt; 1 jour
               </span>
               <span className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-blue-500" />
+                <Building2 className="h-4 w-4 text-[#1a73e8]" />
                 Multi-organisations &amp; portail tiers
               </span>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-            <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-xl shadow-blue-100/50">
-              <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="relative mx-auto w-full max-w-md lg:max-w-lg lg:mr-auto xl:mr-[8%]">
+            {/* Mobile / tablette : illustration en bandeau sous le texte */}
+            <img
+              src="/branding/ksm-hero-illustration.png"
+              alt=""
+              aria-hidden
+              className="lg:hidden mx-auto mb-6 w-64 max-w-full object-contain opacity-95"
+            />
+            <div className="rounded-3xl border border-[#dadce0] bg-white p-3 shadow-xl shadow-blue-100/60 overflow-hidden">
+              <img
+                src="/branding/ksm-ui-preview.png"
+                alt="Aperçu du module Clients KSM"
+                className="w-full rounded-2xl object-cover object-top max-h-[360px]"
+              />
+              <div className="p-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-lg font-bold text-gray-900">Répertoire — Clients &amp; Fournisseurs</p>
-                  <p className="text-sm text-gray-400 mt-1">Organisation · Douala</p>
+                  <p className="text-sm font-bold text-[#0B1F3A]">Répertoire clients</p>
+                  <p className="text-xs text-[#5f6368]">Recherche, filtres et actions en un clin d&apos;œil</p>
                 </div>
-                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 border border-green-100">
-                  Actif
+                <span className="rounded-full bg-[#FFF4EC] px-3 py-1 text-xs font-semibold text-[#F27121] border border-[#F27121]/25">
+                  Live
                 </span>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-3">
-                  <span className="flex items-center gap-2 text-sm text-gray-600">
-                    <Users2 className="h-4 w-4 text-blue-500" />
-                    Clients actifs
-                  </span>
-                  <span className="text-sm font-bold text-gray-900">128</span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-3">
-                  <span className="flex items-center gap-2 text-sm text-gray-600">
-                    <Truck className="h-4 w-4 text-blue-500" />
-                    Fournisseurs
-                  </span>
-                  <span className="text-sm font-bold text-gray-900">45</span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-3">
-                  <span className="flex items-center gap-2 text-sm text-gray-600">
-                    <Target className="h-4 w-4 text-blue-500" />
-                    Prospects en cours
-                  </span>
-                  <span className="text-sm font-bold text-green-600">+ 23</span>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between rounded-2xl bg-blue-600 px-4 py-4 text-white">
-                <span className="text-sm font-medium">Complétude moyenne</span>
-                <span className="text-lg font-bold">87 %</span>
               </div>
             </div>
 
-            <div className="absolute -bottom-5 left-6 rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-lg">
+            <div className="absolute -bottom-5 left-6 rounded-2xl border border-[#dadce0] bg-white px-4 py-3 shadow-lg">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-50">
-                  <CheckCircle className="h-5 w-5 text-green-500" />
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF4EC]">
+                  <CheckCircle className="h-5 w-5 text-[#F27121]" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">Portail tiers</p>
-                  <p className="text-xs text-gray-400">12 comptes actifs</p>
+                  <p className="text-sm font-semibold text-[#0B1F3A]">Portail tiers</p>
+                  <p className="text-xs text-[#5f6368]">Identifiants envoyés par e-mail</p>
                 </div>
               </div>
             </div>
@@ -461,13 +459,13 @@ export function LandingPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {BENEFITS.map((b) => (
-              <div key={b.title} className="bg-gray-50 rounded-2xl p-8 border border-gray-100">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-5">
-                  <b.icon className="h-6 w-6 text-blue-600" />
+            {BENEFITS.map((b, idx) => (
+              <div key={b.title} className="bg-white rounded-2xl p-8 border border-[#dadce0] shadow-sm">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 ${idx === 1 ? 'bg-[#FFF4EC]' : 'bg-[#e8f0fe]'}`}>
+                  <b.icon className={`h-6 w-6 ${idx === 1 ? 'text-[#F27121]' : 'text-[#1a73e8]'}`} />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">{b.title}</h3>
-                <p className="text-gray-500 leading-relaxed">{b.description}</p>
+                <h3 className="text-xl font-bold text-[#0B1F3A] mb-3">{b.title}</h3>
+                <p className="text-[#5f6368] leading-relaxed">{b.description}</p>
               </div>
             ))}
           </div>
@@ -475,7 +473,7 @@ export function LandingPage() {
       </section>
 
       {/* ── Stats ── */}
-      <section ref={statsRef} className="py-16 bg-blue-600 px-6 lg:px-8">
+      <section ref={statsRef} className="py-16 bg-gradient-to-r from-[#0B1F3A] via-[#1a73e8] to-[#F27121] px-6 lg:px-8">
         <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 divide-x divide-blue-500">
           {[
             { value: 500, label: 'Entreprises utilisatrices' },
@@ -626,23 +624,30 @@ export function LandingPage() {
       </section>
 
       {/* ── CTA Final ── */}
-      <section className="py-24 px-6 lg:px-8 bg-gray-900">
-        <div className="max-w-3xl mx-auto text-center">
+      <section className="relative overflow-hidden py-24 px-6 lg:px-8 bg-[#0B1F3A]">
+        <img
+          src="/branding/ksm-hero-illustration.png"
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute left-0 bottom-0 w-72 md:w-96 opacity-30 object-contain select-none"
+        />
+        <div className="pointer-events-none absolute -right-10 top-0 h-64 w-64 rounded-full bg-[#F27121]/25 blur-2xl" />
+        <div className="relative max-w-3xl mx-auto text-center">
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
             Votre entreprise mérite<br />un seul système.
           </h2>
-          <p className="text-gray-400 text-lg mb-10 leading-relaxed">
+          <p className="text-blue-100 text-lg mb-10 leading-relaxed">
             Rejoignez les entreprises qui ont arrêté de jongler entre leurs outils et commencé à piloter depuis une seule interface.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" onClick={() => setIsLoginOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-xl px-8 py-3 text-base font-semibold">
+            <Button size="lg" onClick={() => setIsLoginOpen(true)} className="bg-[#F27121] hover:bg-[#d95f14] text-white gap-2 rounded-xl px-8 py-3 text-base font-semibold shadow-lg shadow-orange-900/30">
               Démarrer gratuitement <ArrowRight className="h-5 w-5" />
             </Button>
-            <Button size="lg" variant="outline" onClick={() => setIsLoginOpen(true)} className="border-gray-700 text-gray-300 hover:bg-gray-800 rounded-xl px-8 py-3 text-base">
+            <Button size="lg" variant="outline" onClick={() => setIsLoginOpen(true)} className="border-white/30 text-white hover:bg-white/10 rounded-xl px-8 py-3 text-base">
               Se connecter
             </Button>
           </div>
-          <p className="mt-6 text-sm text-gray-600">
+          <p className="mt-6 text-sm text-blue-200/70">
             Aucune carte bancaire requise. Accès immédiat. Support en français inclus.
           </p>
         </div>

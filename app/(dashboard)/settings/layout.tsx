@@ -1,14 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Building2, Users, Shield, ClipboardList, CalendarRange, Landmark, UserCircle, ChevronRight, AlertTriangle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuthStore, resolveTenantFromJwt } from "@/lib/stores/auth.store"
 import { OrgSwitcher } from "@/components/layout/org-switcher"
-import { OrganizationsService } from "@/lib/services/OrganizationsService"
 import { ProfileCoverHeader } from "@/components/ui/profile-cover-header"
+import { useOrganizationCover } from "@/hooks/use-organization-cover"
 
 const NAV = [
     {
@@ -71,28 +71,12 @@ const NAV = [
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
     const path = usePathname()
-    const { user, tenantId, organizationId } = useAuthStore()
-    const [orgLogoUri, setOrgLogoUri] = useState<string | undefined>(user?.orgLogoUri)
-    const [orgName, setOrgName] = useState<string | undefined>()
+    const { user, tenantId } = useAuthStore()
+    const { orgLogoUri, orgName } = useOrganizationCover()
 
     useEffect(() => {
         if (!tenantId) resolveTenantFromJwt()
     }, [tenantId])
-
-    useEffect(() => {
-        let cancelled = false
-        OrganizationsService.getMyOrganizations()
-            .then((orgs) => {
-                if (cancelled) return
-                const active = orgs.find((o: any) => o.id === organizationId) ?? orgs[0]
-                setOrgLogoUri(active?.logoUri ?? user?.orgLogoUri)
-                setOrgName(active?.name)
-            })
-            .catch(() => {
-                if (!cancelled) setOrgLogoUri(user?.orgLogoUri)
-            })
-        return () => { cancelled = true }
-    }, [organizationId, user?.orgLogoUri])
 
     const sessionStale = !tenantId
 

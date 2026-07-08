@@ -5,7 +5,6 @@ import { useTiersStore } from "@/lib/tiers/store"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { TierAvatar } from "@/components/ui/tier-avatar"
 import {
     ArrowLeft, Mail, Phone, MapPin, Globe, Calendar, Building2,
     CheckCircle2, Clock, Ban, CreditCard, Package, FileText,
@@ -25,6 +24,9 @@ import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
 import { useTierDetail } from "@/hooks/use-tier-detail"
+import { ProfileCoverHeader } from "@/components/ui/profile-cover-header"
+import { useOrganizationCover } from "@/hooks/use-organization-cover"
+import { getTierLogoUrl } from "@/lib/tiers/display"
 
 const statusConfig = {
     PENDING: { label: 'En attente', color: 'text-orange-600', bg: 'bg-orange-100' },
@@ -65,6 +67,7 @@ export default function ClientDetailPage() {
     const [isToggling, setIsToggling] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const { ConfirmDialog, confirm } = useConfirm()
+    const { orgLogoUri, orgName } = useOrganizationCover()
 
     if (loading) {
         return (
@@ -102,57 +105,64 @@ export default function ClientDetailPage() {
     return (
         <div className="space-y-6">
             <ConfirmDialog />
-            {/* Header */}
-            <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/clients')} className="shrink-0">
+            {/* Header Facebook-like : cover org + avatar rond */}
+            <div className="flex items-start gap-3">
+                <Button variant="ghost" size="icon" onClick={() => router.push('/tiers/clients')} className="shrink-0 mt-2">
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
-                <div className="flex items-center gap-4 flex-1">
-                    <TierAvatar tier={client} size="lg" className="h-14 w-14" />
-                    <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-2xl font-bold text-gray-900">{client.name}</h1>
-                            <Badge className={client.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                                {client.active ? 'Actif' : 'Inactif'}
-                            </Badge>
-                            {client.isInternal && (
-                                <Badge className="bg-purple-100 text-purple-800 text-[10px]">Tiers Interne</Badge>
-                            )}
-                        </div>
-                        <p className="text-sm text-gray-500">{client.code} · {client.familleClient} · {client.city}</p>
-                    </div>
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                    <EditTierDialog tier={client} />
-                    <Button variant="outline" size="sm" onClick={() => openScheduler(client.id)}>
-                        <Calendar className="mr-2 h-4 w-4" /> Planifier Action
-                    </Button>
-                    <ResendCredentialsButton tier={client} />
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isToggling}
-                        onClick={async () => {
-                            setIsToggling(true)
-                            try {
-                                if (client.active) await deactivateTier(client.id, 'client')
-                                else await activateTier(client.id, 'client')
-                            } catch { /* handled by store */ }
-                            finally { setIsToggling(false) }
-                        }}
-                    >
-                        {isToggling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : client.active ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-                        {client.active ? 'Désactiver' : 'Activer'}
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={isDeleting}
-                        onClick={handleDelete}
-                    >
-                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                        Supprimer
-                    </Button>
+                <div className="flex-1 min-w-0">
+                    <ProfileCoverHeader
+                        coverSrc={orgLogoUri}
+                        coverName={orgName || "Organisation"}
+                        avatarSrc={getTierLogoUrl(client)}
+                        displayName={client.name}
+                        subtitle={[client.code, client.familleClient, client.city].filter(Boolean).join(" · ")}
+                        email={client.email}
+                        badge={
+                            <>
+                                <Badge className={client.active ? 'bg-green-100 text-green-800 border-0' : 'bg-red-100 text-red-800 border-0'}>
+                                    {client.active ? 'Actif' : 'Inactif'}
+                                </Badge>
+                                {client.isInternal && (
+                                    <Badge className="bg-[#e8f0fe] text-[#1a73e8] border-0 text-[10px]">Tiers Interne</Badge>
+                                )}
+                            </>
+                        }
+                        actions={
+                            <div className="flex gap-2 flex-wrap justify-end">
+                                <EditTierDialog tier={client} />
+                                <Button variant="outline" size="sm" onClick={() => openScheduler(client.id)}>
+                                    <Calendar className="mr-2 h-4 w-4" /> Planifier Action
+                                </Button>
+                                <ResendCredentialsButton tier={client} />
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isToggling}
+                                    onClick={async () => {
+                                        setIsToggling(true)
+                                        try {
+                                            if (client.active) await deactivateTier(client.id, 'client')
+                                            else await activateTier(client.id, 'client')
+                                        } catch { /* handled by store */ }
+                                        finally { setIsToggling(false) }
+                                    }}
+                                >
+                                    {isToggling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : client.active ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                                    {client.active ? 'Désactiver' : 'Activer'}
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={isDeleting}
+                                    onClick={handleDelete}
+                                >
+                                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                    Supprimer
+                                </Button>
+                            </div>
+                        }
+                    />
                 </div>
             </div>
 

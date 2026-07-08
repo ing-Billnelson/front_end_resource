@@ -94,9 +94,11 @@ export function MarketingFooter() {
                     {/* Brand column */}
                     <div className="col-span-2 md:col-span-3 lg:col-span-1">
                         <Link href="/" className="flex items-center gap-2.5 mb-4">
-                            <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                                <TrendingUp className="h-5 w-5 text-white" />
-                            </div>
+                            <img
+                                src="/branding/ksm-logo.png"
+                                alt="KSM"
+                                className="h-10 w-auto object-contain bg-white rounded-lg p-1"
+                            />
                             <div>
                                 <span className="text-base font-bold text-white leading-none">KSM</span>
                                 <span className="block text-[10px] text-gray-500 leading-none mt-1">
