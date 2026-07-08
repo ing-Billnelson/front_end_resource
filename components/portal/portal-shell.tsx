@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,7 +11,7 @@ import {
     User, CreditCard, FolderOpen, Activity, Lock,
     LayoutDashboard, Download, FileText,
     Clock, Building2, Package, Briefcase, Target,
-    RefreshCw, Menu, ChevronRight, Banknote, FileSpreadsheet, Truck, Receipt, X,
+    RefreshCw, Menu, ChevronRight, Banknote, FileSpreadsheet, Truck, Receipt, X, Save, Camera,
 } from "lucide-react"
 import {
     PortalService,
@@ -19,7 +19,9 @@ import {
     PortalDocument, PortalActivity,
 } from "@/lib/services/PortalService"
 import { AuthService } from "@/lib/services/AuthService"
+import { extractStoredFileId, toBackendFileUri } from "@/lib/display/file-id"
 import { proxyAssetUrl } from "@/lib/api"
+import { toast } from "sonner"
 import {
     PORTAL_TABS_BY_TIER,
     PORTAL_TAB_LABELS,
@@ -68,42 +70,47 @@ const TAB_ICONS: Record<PortalTab, React.ElementType> = {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
+/** Palette alignée sur le thème app Google (#1a73e8 / Material). */
 const TIER_CFG = {
     client: {
         label: 'Client', Icon: Building2,
-        accent: 'text-blue-600',
-        iconBg: 'bg-blue-50', iconText: 'text-blue-600',
-        badge: 'bg-blue-100 text-blue-800 border-blue-200',
-        navActive: 'bg-blue-100 text-blue-900',
-        completenessOk: 'bg-blue-100 text-blue-700',
-        avatarFrom: 'from-blue-500', avatarTo: 'to-indigo-600',
+        accent: 'text-[#1a73e8]',
+        iconBg: 'bg-[#e8f0fe]', iconText: 'text-[#1a73e8]',
+        badge: 'bg-[#e8f0fe] text-[#1a73e8] border-[#d2e3fc]',
+        navActive: 'bg-[#e8f0fe] text-[#174ea6]',
+        completenessOk: 'bg-[#e8f0fe] text-[#1a73e8]',
+        avatarFrom: 'from-[#1a73e8]', avatarTo: 'to-[#174ea6]',
+        btn: 'bg-[#1a73e8] hover:bg-[#174ea6]',
     },
     fournisseur: {
         label: 'Fournisseur', Icon: Package,
-        accent: 'text-violet-600',
-        iconBg: 'bg-violet-50', iconText: 'text-violet-600',
-        badge: 'bg-violet-100 text-violet-800 border-violet-200',
-        navActive: 'bg-violet-100 text-violet-900',
-        completenessOk: 'bg-violet-100 text-violet-700',
-        avatarFrom: 'from-violet-500', avatarTo: 'to-purple-700',
+        accent: 'text-[#1a73e8]',
+        iconBg: 'bg-[#e8f0fe]', iconText: 'text-[#1a73e8]',
+        badge: 'bg-[#e8f0fe] text-[#1a73e8] border-[#d2e3fc]',
+        navActive: 'bg-[#e8f0fe] text-[#174ea6]',
+        completenessOk: 'bg-[#e8f0fe] text-[#1a73e8]',
+        avatarFrom: 'from-[#1a73e8]', avatarTo: 'to-[#174ea6]',
+        btn: 'bg-[#1a73e8] hover:bg-[#174ea6]',
     },
     commercial: {
         label: 'Commercial', Icon: Briefcase,
-        accent: 'text-emerald-600',
-        iconBg: 'bg-emerald-50', iconText: 'text-emerald-600',
-        badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        navActive: 'bg-emerald-100 text-emerald-900',
-        completenessOk: 'bg-emerald-100 text-emerald-700',
-        avatarFrom: 'from-emerald-500', avatarTo: 'to-green-700',
+        accent: 'text-[#1a73e8]',
+        iconBg: 'bg-[#e8f0fe]', iconText: 'text-[#1a73e8]',
+        badge: 'bg-[#e8f0fe] text-[#1a73e8] border-[#d2e3fc]',
+        navActive: 'bg-[#e8f0fe] text-[#174ea6]',
+        completenessOk: 'bg-[#e8f0fe] text-[#1a73e8]',
+        avatarFrom: 'from-[#1a73e8]', avatarTo: 'to-[#174ea6]',
+        btn: 'bg-[#1a73e8] hover:bg-[#174ea6]',
     },
     prospect: {
         label: 'Prospect', Icon: Target,
-        accent: 'text-amber-600',
-        iconBg: 'bg-amber-50', iconText: 'text-amber-600',
-        badge: 'bg-amber-100 text-amber-800 border-amber-200',
-        navActive: 'bg-amber-100 text-amber-900',
-        completenessOk: 'bg-amber-100 text-amber-700',
-        avatarFrom: 'from-amber-500', avatarTo: 'to-orange-600',
+        accent: 'text-[#1a73e8]',
+        iconBg: 'bg-[#e8f0fe]', iconText: 'text-[#1a73e8]',
+        badge: 'bg-[#e8f0fe] text-[#1a73e8] border-[#d2e3fc]',
+        navActive: 'bg-[#e8f0fe] text-[#174ea6]',
+        completenessOk: 'bg-[#e8f0fe] text-[#1a73e8]',
+        avatarFrom: 'from-[#1a73e8]', avatarTo: 'to-[#174ea6]',
+        btn: 'bg-[#1a73e8] hover:bg-[#174ea6]',
     },
 } as const
 
@@ -179,24 +186,72 @@ function PortalAvatar({
 
 // ─── OrgLogo ──────────────────────────────────────────────────────────────────
 
-function OrgLogo({ src, name, portalToken }: { src?: string | null; name: string; portalToken: string }) {
+function useAuthedImageUrl(src: string | null | undefined, portalToken: string) {
     const [blobUrl, setBlobUrl] = useState<string | null>(null)
 
     useEffect(() => {
-        if (!src) return
+        if (!src) {
+            setBlobUrl(null)
+            return
+        }
         let objectUrl = ''
+        let cancelled = false
         const fullUrl = src.startsWith('http') ? src : proxyAssetUrl(src)
         fetch(fullUrl, { headers: { Authorization: `Bearer ${portalToken}` } })
             .then(r => r.ok ? r.blob() : null)
-            .then(b => { if (b) { objectUrl = URL.createObjectURL(b); setBlobUrl(objectUrl) } })
+            .then(b => {
+                if (!b || cancelled) return
+                objectUrl = URL.createObjectURL(b)
+                setBlobUrl(objectUrl)
+            })
             .catch(() => {})
-        return () => { if (objectUrl) URL.revokeObjectURL(objectUrl) }
+        return () => {
+            cancelled = true
+            if (objectUrl) URL.revokeObjectURL(objectUrl)
+        }
     }, [src, portalToken])
+
+    return blobUrl
+}
+
+function OrgLogo({ src, name, portalToken }: { src?: string | null; name: string; portalToken: string }) {
+    const blobUrl = useAuthedImageUrl(src, portalToken)
 
     if (blobUrl) return <img src={blobUrl} alt={name} className="h-7 w-7 rounded-lg object-contain" />
     return (
         <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center">
             <Building2 className="h-4 w-4 text-white" />
+        </div>
+    )
+}
+
+/** Cover image = organisation logo (Facebook-style banner). */
+function OrgCover({
+    src, name, portalToken, fallbackClassName,
+}: {
+    src?: string | null
+    name: string
+    portalToken: string
+    fallbackClassName: string
+}) {
+    const blobUrl = useAuthedImageUrl(src, portalToken)
+
+    return (
+        <div className={`relative w-full h-44 sm:h-52 overflow-hidden ${fallbackClassName}`}>
+            {blobUrl ? (
+                <>
+                    <img
+                        src={blobUrl}
+                        alt={name}
+                        className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
+                </>
+            ) : (
+                <div className="absolute inset-0 flex items-center justify-center opacity-30">
+                    <Building2 className="h-16 w-16 text-white" />
+                </div>
+            )}
         </div>
     )
 }
@@ -216,7 +271,7 @@ function InfoRow({ label, value }: { label: string; value?: React.ReactNode }) {
 
 function StatCard({ label, value, icon }: { label: string; value: React.ReactNode; icon?: React.ReactNode }) {
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm p-5">
             <div className="flex items-center justify-between mb-1.5">
                 <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">{label}</p>
                 {icon && <div className="text-gray-300">{icon}</div>}
@@ -250,7 +305,104 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
     const [activeTab,   setActiveTab]   = useState<Tab>('dashboard')
     const [sidebarOpen, setSidebarOpen] = useState(false)
 
-    // ── Profile (lecture seule) ──────────────────────────────────────────────
+    // ── Profile edition (S2) ─────────────────────────────────────────────────
+    const [profileDraft, setProfileDraft] = useState<Partial<PortalProfile>>({})
+    const [isSavingProfile, setIsSavingProfile] = useState(false)
+    const [isUploadingLogo, setIsUploadingLogo] = useState(false)
+    const logoInputRef = useRef<HTMLInputElement>(null)
+
+    useEffect(() => {
+        if (!profile) return
+        setProfileDraft({
+            phoneNumber: profile.phoneNumber ?? '',
+            website: profile.website ?? '',
+            address: profile.address ?? '',
+            addressComplement: profile.addressComplement ?? '',
+            postalCode: profile.postalCode ?? '',
+            city: profile.city ?? '',
+            country: profile.country ?? '',
+            notes: profile.notes ?? '',
+            logoUri: profile.logoUri ?? profile.logoUrl,
+            logoId: profile.logoId,
+        })
+    }, [profile])
+
+    const handleSaveProfile = useCallback(async () => {
+        if (!token) return
+        setIsSavingProfile(true)
+        try {
+            const updated = await PortalService.updateProfile(token, {
+                phoneNumber: profileDraft.phoneNumber,
+                website: profileDraft.website,
+                address: profileDraft.address,
+                addressComplement: profileDraft.addressComplement,
+                postalCode: profileDraft.postalCode,
+                city: profileDraft.city,
+                country: profileDraft.country,
+                notes: profileDraft.notes,
+                logoId: profileDraft.logoId,
+                logoUri: profileDraft.logoUri,
+            })
+            setProfile(updated)
+            toast.success('Profil mis à jour')
+        } catch (err: any) {
+            toast.error(err?.message || 'Impossible de mettre à jour le profil')
+        } finally {
+            setIsSavingProfile(false)
+        }
+    }, [token, profileDraft])
+
+    const handlePortalLogoUpload = useCallback(async (file: File) => {
+        if (!token) return
+        if (!file.type.startsWith('image/')) {
+            toast.error('Choisissez une image (JPEG, PNG, WebP)')
+            return
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            toast.error("L'image ne doit pas dépasser 2 Mo")
+            return
+        }
+        setIsUploadingLogo(true)
+        try {
+            const formData = new FormData()
+            formData.append('file', file)
+            const tenantId = typeof window !== 'undefined' ? localStorage.getItem('portalTenantId') : null
+            const res = await fetch(proxyAssetUrl('/api/files'), {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+                },
+                body: formData,
+            })
+            if (!res.ok) {
+                let msg = `Erreur ${res.status}`
+                try {
+                    const err = await res.json()
+                    msg = err.message || err.errorCode || msg
+                } catch { /* ignore */ }
+                throw new Error(msg)
+            }
+            const json = await res.json()
+            const storedFile = json?.data ?? json
+            const fileId = storedFile?.id as string | undefined
+            const logoUri = fileId
+                ? toBackendFileUri(fileId) ?? `/api/files/${fileId}`
+                : toBackendFileUri(storedFile?.publicUrl) ?? storedFile?.publicUrl
+            setProfileDraft(prev => ({
+                ...prev,
+                logoId: fileId ?? extractStoredFileId(logoUri),
+                logoUri,
+                logoUrl: logoUri,
+            }))
+            toast.success('Photo téléversée — enregistrez pour appliquer')
+        } catch (err: any) {
+            toast.error(err?.message || "Erreur lors de l'upload de la photo")
+        } finally {
+            setIsUploadingLogo(false)
+            if (logoInputRef.current) logoInputRef.current.value = ''
+        }
+    }, [token])
 
     // ── Password change ────────────────────────────────────────────────────
     const [currentPwd,    setCurrentPwd]    = useState('')
@@ -347,7 +499,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
     // ── Loading ────────────────────────────────────────────────────────────
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-[#f6f8fc] flex items-center justify-center" style={{ fontFamily: "'Roboto', sans-serif" }}>
+            <div className="min-h-screen bg-[#f1f3f4] flex items-center justify-center" style={{ fontFamily: "'Roboto', sans-serif" }}>
                 <div className="text-center">
                     <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin mx-auto mb-4" />
                     <p className="text-sm text-gray-400 font-medium">Chargement de votre espace…</p>
@@ -466,7 +618,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
     )
 
     return (
-        <div className="min-h-screen flex bg-[#f6f8fc]" style={{ fontFamily: "'Roboto', sans-serif" }}>
+        <div className="min-h-screen flex bg-[#f1f3f4]" style={{ fontFamily: "'Roboto', sans-serif" }}>
 
             {/* ── SIDEBAR desktop ──────────────────────────────────────── */}
             <aside className="hidden md:flex w-64 flex-col bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-30">
@@ -578,7 +730,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                             {/* Profile completeness card */}
                             {pct !== undefined && (
-                                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                                <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm p-6">
                                     <div className="flex items-center justify-between mb-4">
                                         <div>
                                             <p className="font-semibold text-gray-900 text-sm">Complétude du profil</p>
@@ -618,7 +770,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                             {/* Recent activities */}
                             {activities.length > 0 && (
-                                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                                <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                                     <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
                                         <p className="font-semibold text-gray-900 text-sm">Activités récentes</p>
                                         <button onClick={() => navigate('activities')} className={`text-xs ${cfg.accent} hover:underline`}>
@@ -652,7 +804,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── FACTURES ──────────────────────────────────────────── */}
                     {activeTab === 'factures' && tierId && portalSession && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
                                     <Receipt className={`h-4 w-4 ${cfg.iconText}`} /> Mes factures
@@ -666,7 +818,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── PAIEMENTS ─────────────────────────────────────────── */}
                     {activeTab === 'paiements' && tierId && portalSession && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
                                     <Banknote className={`h-4 w-4 ${cfg.iconText}`} /> Mes paiements
@@ -680,7 +832,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── DEVIS ─────────────────────────────────────────────── */}
                     {activeTab === 'devis' && portalSession && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
                                     <FileSpreadsheet className={`h-4 w-4 ${cfg.iconText}`} /> Mes devis
@@ -698,7 +850,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── BONS DE LIVRAISON ─────────────────────────────────── */}
                     {activeTab === 'bons_livraison' && portalSession && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
                                     <Truck className={`h-4 w-4 ${cfg.iconText}`} /> Mes bons de livraison
@@ -717,50 +869,130 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                     {/* ── PROFILE ─────────────────────────────────────────── */}
                     {activeTab === 'profile' && profile && (
                         <div className="space-y-5">
-                            <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-800">
-                                Vos informations sont affichées en lecture seule. Pour toute modification, contactez votre partenaire commercial.
+                            <div className="rounded-xl bg-[#e8f0fe] border border-[#d2e3fc] px-4 py-3 text-sm text-[#174ea6]">
+                                Vous pouvez mettre à jour vos coordonnées et votre photo. Les informations administratives restent gérées par votre partenaire.
                             </div>
-                            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                                <div className={`h-20 bg-gradient-to-r ${cfg.avatarFrom} ${cfg.avatarTo} relative`} />
-                                <div className="px-6 pb-6">
-                                    <div className="flex items-end -mt-10 mb-4">
-                                        <PortalAvatar
-                                            src={profile.logoUrl}
-                                            name={displayName}
-                                            size={80}
-                                            portalToken={token ?? ''}
-                                            className="ring-4 ring-white shadow-xl"
-                                        />
+                            <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
+                                {/* Cover = logo organisation (style Facebook) */}
+                                <OrgCover
+                                    src={orgInfo?.logoUrl || dashboard?.organizationLogoUrl}
+                                    name={orgInfo?.name || dashboard?.organizationName || 'Organisation'}
+                                    portalToken={token ?? ''}
+                                    fallbackClassName={`bg-gradient-to-r ${cfg.avatarFrom} ${cfg.avatarTo}`}
+                                />
+                                <div className="px-5 sm:px-6 pb-6">
+                                    {/* Avatar rond chevauchant la couverture */}
+                                    <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-5 -mt-14 mb-5">
+                                        <div className="relative self-start">
+                                            <PortalAvatar
+                                                src={profileDraft.logoUri || profile.logoUrl}
+                                                name={displayName}
+                                                size={112}
+                                                portalToken={token ?? ''}
+                                                className="ring-4 ring-white shadow-xl bg-white"
+                                            />
+                                            <button
+                                                type="button"
+                                                disabled={isUploadingLogo}
+                                                onClick={() => logoInputRef.current?.click()}
+                                                className="absolute bottom-1 right-1 h-9 w-9 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-colors disabled:opacity-60"
+                                                title="Changer la photo"
+                                            >
+                                                {isUploadingLogo
+                                                    ? <Loader2 className="h-4 w-4 animate-spin text-gray-500" />
+                                                    : <Camera className="h-4 w-4 text-gray-700" />}
+                                            </button>
+                                            <input
+                                                ref={logoInputRef}
+                                                type="file"
+                                                accept="image/jpeg,image/png,image/webp"
+                                                className="hidden"
+                                                onChange={(e) => {
+                                                    const file = e.target.files?.[0]
+                                                    if (file) void handlePortalLogoUpload(file)
+                                                }}
+                                            />
+                                        </div>
+                                        <div className="flex-1 min-w-0 pb-1 sm:pt-12">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h2 className="text-xl font-bold text-gray-900 truncate">{displayName}</h2>
+                                                <Badge className={`${cfg.badge} border text-[10px]`}>{cfg.label}</Badge>
+                                                {profile.active !== undefined && (
+                                                    <Badge className={profile.active
+                                                        ? 'bg-green-100 text-green-700 border-0 text-[10px]'
+                                                        : 'bg-gray-100 text-gray-500 border-0 text-[10px]'}>
+                                                        {profile.active ? 'Actif' : 'Inactif'}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            {(orgInfo?.name || dashboard?.organizationName) && (
+                                                <p className="text-sm text-gray-500 mt-0.5 truncate">
+                                                    {orgInfo?.name || dashboard?.organizationName}
+                                                </p>
+                                            )}
+                                            {profile.email && (
+                                                <p className="text-xs text-gray-400 mt-0.5 truncate">{profile.email}</p>
+                                            )}
+                                        </div>
                                     </div>
+
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <Label className="text-xs text-gray-400 mb-1 block font-medium">Nom / Raison sociale</Label>
+                                            <p className="text-sm text-gray-800">{profile.name || <span className="text-gray-300 text-xs">—</span>}</p>
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs text-gray-400 mb-1 block font-medium">Abréviation</Label>
+                                            <p className="text-sm text-gray-800">{profile.shortName || <span className="text-gray-300 text-xs">—</span>}</p>
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs text-gray-400 mb-1 block font-medium">Email</Label>
+                                            <p className="text-sm text-gray-800">{profile.email || <span className="text-gray-300 text-xs">—</span>}</p>
+                                        </div>
                                         {([
-                                            { key: 'name',              label: 'Nom / Raison sociale' },
-                                            { key: 'shortName',         label: 'Abréviation' },
-                                            { key: 'email',             label: 'Email' },
-                                            { key: 'phoneNumber',       label: 'Téléphone' },
-                                            { key: 'fax',               label: 'Fax' },
-                                            { key: 'website',           label: 'Site web' },
-                                            { key: 'address',           label: 'Adresse' },
+                                            { key: 'phoneNumber', label: 'Téléphone' },
+                                            { key: 'website', label: 'Site web' },
+                                            { key: 'address', label: 'Adresse' },
                                             { key: 'addressComplement', label: "Complément d'adresse" },
-                                            { key: 'postalCode',        label: 'Code postal' },
-                                            { key: 'city',              label: 'Ville' },
-                                            { key: 'country',           label: 'Pays' },
+                                            { key: 'postalCode', label: 'Code postal' },
+                                            { key: 'city', label: 'Ville' },
+                                            { key: 'country', label: 'Pays' },
                                         ] as { key: keyof PortalProfile; label: string }[]).map(({ key, label }) => (
                                             <div key={String(key)}>
                                                 <Label className="text-xs text-gray-400 mb-1 block font-medium">{label}</Label>
-                                                <p className="text-sm text-gray-800">{(profile as any)[key] || <span className="text-gray-300 text-xs">—</span>}</p>
+                                                <Input
+                                                    className="h-9 text-sm"
+                                                    value={(profileDraft[key] as string) ?? ''}
+                                                    onChange={(e) => setProfileDraft(prev => ({ ...prev, [key]: e.target.value }))}
+                                                />
                                             </div>
                                         ))}
                                         <div className="sm:col-span-2">
                                             <Label className="text-xs text-gray-400 mb-1 block font-medium">Notes</Label>
-                                            <p className="text-sm text-gray-800 whitespace-pre-wrap">{profile.notes || <span className="text-gray-300 text-xs">—</span>}</p>
+                                            <textarea
+                                                className="w-full min-h-[88px] rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm"
+                                                value={profileDraft.notes ?? ''}
+                                                onChange={(e) => setProfileDraft(prev => ({ ...prev, notes: e.target.value }))}
+                                            />
                                         </div>
+                                    </div>
+                                    <div className="mt-5 flex justify-end">
+                                        <Button
+                                            type="button"
+                                            className={`${cfg.btn} text-white`}
+                                            disabled={isSavingProfile}
+                                            onClick={() => void handleSaveProfile()}
+                                        >
+                                            {isSavingProfile
+                                                ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enregistrement…</>
+                                                : <><Save className="h-4 w-4 mr-2" /> Enregistrer le profil</>}
+                                        </Button>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Admin / read-only info */}
-                            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                            <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm p-6">
                                 <h3 className="font-semibold text-gray-900 text-sm mb-4">Informations administratives</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
                                     <InfoRow label="Code" value={profile.code ? <span className="font-mono font-semibold">{profile.code}</span> : undefined} />
@@ -780,7 +1012,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── BANK ACCOUNTS ───────────────────────────────────── */}
                     {activeTab === 'banks' && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm">Comptes bancaires ({bankAccounts.length})</h2>
                             </div>
@@ -815,7 +1047,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── DOCUMENTS ───────────────────────────────────────── */}
                     {activeTab === 'documents' && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm">Documents ({documents.length})</h2>
                             </div>
@@ -828,8 +1060,16 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                                 <div className="divide-y divide-gray-50">
                                     {documents.map(doc => {
                                         const name = doc.label || doc.file?.fileName || doc.fileName || 'Document'
-                                        const url  = doc.file?.publicUrl || doc.publicUrl
+                                        const url  = doc.file?.publicUrl || doc.publicUrl || (doc.storedFileId ? `/api/files/${doc.storedFileId}` : undefined)
                                         const size = doc.file?.size || doc.fileSize
+                                        const status = doc.verificationStatus || doc.file?.analysisStatus
+                                        const statusCls = status === 'ACCEPTED'
+                                            ? 'bg-green-100 text-green-700'
+                                            : status === 'REJECTED'
+                                              ? 'bg-red-100 text-red-700'
+                                              : status === 'PENDING'
+                                                ? 'bg-amber-100 text-amber-700'
+                                                : ''
                                         return (
                                             <div key={doc.id} className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition-colors">
                                                 <div className={`w-10 h-10 rounded-xl ${cfg.iconBg} flex items-center justify-center shrink-0`}>
@@ -839,12 +1079,13 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                                                     <p className="text-sm font-medium text-gray-900 truncate">{name}</p>
                                                     <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-2 flex-wrap">
                                                         {doc.documentType && <span className="font-medium text-gray-500">{DOC_TYPE_LABELS[doc.documentType] || doc.documentType}</span>}
+                                                        {status && <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${statusCls}`}>{status === 'PENDING' ? 'En vérification' : status === 'ACCEPTED' ? 'Accepté' : 'Rejeté'}</span>}
                                                         {size && <span>{(size / 1024).toFixed(1)} Ko</span>}
                                                         <span>{fmtDate(doc.uploadedAt)}</span>
                                                     </p>
                                                 </div>
                                                 {url && (
-                                                    <a href={url} target="_blank" rel="noopener noreferrer"
+                                                    <a href={proxyAssetUrl(url)} target="_blank" rel="noopener noreferrer"
                                                         className={`shrink-0 ${cfg.accent} hover:opacity-70 transition-opacity p-2 rounded-lg hover:bg-gray-100`} title="Télécharger">
                                                         <Download className="h-4 w-4" />
                                                     </a>
@@ -859,7 +1100,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
 
                     {/* ── ACTIVITIES ──────────────────────────────────────── */}
                     {activeTab === 'activities' && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-gray-100">
                                 <h2 className="font-semibold text-gray-900 text-sm">Historique CRM ({activities.length})</h2>
                             </div>
@@ -909,7 +1150,7 @@ export function PortalShell({ tierType, renderDashboardExtras }: PortalShellProp
                     {/* ── SECURITY ────────────────────────────────────────── */}
                     {activeTab === 'security' && (
                         <div className="max-w-md">
-                            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                            <div className="bg-white rounded-xl border border-[#dadce0] shadow-sm p-6">
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className={`w-10 h-10 rounded-xl ${cfg.iconBg} flex items-center justify-center`}>
                                         <Lock className={`h-5 w-5 ${cfg.iconText}`} />

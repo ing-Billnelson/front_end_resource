@@ -13,7 +13,10 @@ import {
     TierDocumentService,
     TierDocument,
     TierDocumentType,
+    KycDocumentType,
+    DocumentVerificationStatus,
     TIER_DOCUMENT_TYPE_LABELS,
+    KYC_DOCUMENT_TYPE_LABELS,
 } from "@/lib/services/TierDocumentService"
 import { proxyAssetUrl } from "@/lib/api"
 import { getStoredToken } from "@/lib/stores/auth.store"
@@ -26,6 +29,12 @@ interface TierDocumentsSectionProps {
 
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp',
     'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+
+const STATUS_BADGE: Record<DocumentVerificationStatus, { label: string; className: string }> = {
+    PENDING: { label: 'En vérification', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+    ACCEPTED: { label: 'Accepté', className: 'bg-green-50 text-green-700 border-green-200' },
+    REJECTED: { label: 'Rejeté', className: 'bg-red-50 text-red-700 border-red-200' },
+}
 
 const formatSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`
@@ -40,6 +49,7 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
     const [showUpload, setShowUpload] = useState(false)
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
     const [docType, setDocType] = useState<TierDocumentType>('AUTRE')
+    const [kycType, setKycType] = useState<KycDocumentType>('ID_CARD')
     const [docLabel, setDocLabel] = useState('')
     const [deletingId, setDeletingId] = useState<string | null>(null)
     const fileRef = useRef<HTMLInputElement>(null)
@@ -80,14 +90,25 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
         if (!selectedFile) return
         setIsUploading(true)
         try {
-            const doc = await TierDocumentService.uploadDocument(tierId, selectedFile, docType, docLabel || undefined)
+            const doc = await TierDocumentService.uploadDocument(
+                tierId,
+                selectedFile,
+                docType,
+                docLabel || undefined,
+                docType === 'IDENTIFICATION' ? kycType : undefined,
+            )
             setDocuments(prev => [...prev, doc])
             setSelectedFile(null)
             setDocLabel('')
             setDocType('AUTRE')
+            setKycType('ID_CARD')
             setShowUpload(false)
             if (fileRef.current) fileRef.current.value = ''
-            toast.success('Document ajouté avec succès')
+            toast.success(
+                docType === 'IDENTIFICATION'
+                    ? 'Document envoyé — vérification VerifID en cours'
+                    : 'Document ajouté avec succès',
+            )
         } catch (err: any) {
             toast.error(err?.message || 'Erreur lors de l\'upload')
         } finally {
@@ -110,9 +131,13 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
 
     const handleDownload = async (doc: TierDocument) => {
         const token = getStoredToken()
-        const url = proxyAssetUrl(`/api/files/${doc.storedFileId}`)
+        const path = doc.file?.publicUrl || doc.file?.url || `/api/files/${doc.storedFileId}`
+        const url = proxyAssetUrl(path)
         const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-        if (!res.ok) return
+        if (!res.ok) {
+            toast.error('Téléchargement impossible')
+            return
+        }
         const blob = await res.blob()
         const filename = doc.file?.originalFilename || doc.label || doc.id
         const a = document.createElement('a')
@@ -135,7 +160,6 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
                 </Button>
             </div>
 
-            {/* Upload Form */}
             {showUpload && (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-3">
                     <p className="text-xs font-semibold text-blue-700 uppercase tracking-wider">Nouveau document</p>
@@ -165,6 +189,23 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
                             />
                         </div>
                     </div>
+                    {docType === 'IDENTIFICATION' && (
+                        <div>
+                            <Label className="text-xs text-gray-600 mb-1 block">Type de pièce (VerifID)</Label>
+                            <Select value={kycType} onValueChange={(v) => setKycType(v as KycDocumentType)}>
+                                <SelectTrigger className="h-8 text-xs">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {(Object.keys(KYC_DOCUMENT_TYPE_LABELS) as KycDocumentType[]).map(t => (
+                                        <SelectItem key={t} value={t} className="text-xs">
+                                            {KYC_DOCUMENT_TYPE_LABELS[t]}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                     <div>
                         <Label className="text-xs text-gray-600 mb-1 block">Fichier (PDF, JPEG, PNG, DOCX — max 10 Mo)</Label>
                         <div
@@ -193,7 +234,6 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
                 </div>
             )}
 
-            {/* Document List */}
             {isLoading ? (
                 <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
@@ -202,54 +242,63 @@ export function TierDocumentsSection({ tierId }: TierDocumentsSectionProps) {
                 <div className="text-center py-8">
                     <FileText className="h-10 w-10 text-gray-200 mx-auto mb-3" />
                     <p className="text-sm text-gray-400">Aucun document joint</p>
-                    <p className="text-xs text-gray-300 mt-1">RC, attestations fiscales, statuts…</p>
+                    <p className="text-xs text-gray-300 mt-1">RC, attestations fiscales, pièces d&apos;identité…</p>
                 </div>
             ) : (
                 <div className="space-y-2">
-                    {documents.map(doc => (
-                        <div key={doc.id} className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-white hover:bg-gray-50 transition-colors">
-                            <FileText className="h-5 w-5 text-blue-500 shrink-0" />
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-gray-800 truncate">
-                                    {doc.label || doc.file?.originalFilename || 'Document'}
-                                </p>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                    <Badge className="bg-blue-50 text-blue-700 text-[10px] px-1.5 py-0 border border-blue-200">
-                                        {TIER_DOCUMENT_TYPE_LABELS[doc.documentType] || doc.documentType}
-                                    </Badge>
-                                    {doc.file?.size && (
-                                        <span className="text-[10px] text-gray-400">{formatSize(doc.file.size)}</span>
-                                    )}
-                                    {doc.uploadedAt && (
-                                        <span className="text-[10px] text-gray-400">
-                                            {new Date(doc.uploadedAt).toLocaleDateString('fr-FR')}
-                                        </span>
-                                    )}
+                    {documents.map(doc => {
+                        const status = doc.verificationStatus || doc.file?.analysisStatus
+                        const badge = status ? STATUS_BADGE[status] : null
+                        return (
+                            <div key={doc.id} className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-white hover:bg-gray-50 transition-colors">
+                                <FileText className="h-5 w-5 text-blue-500 shrink-0" />
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium text-gray-800 truncate">
+                                        {doc.label || doc.file?.originalFilename || 'Document'}
+                                    </p>
+                                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                        <Badge className="bg-blue-50 text-blue-700 text-[10px] px-1.5 py-0 border border-blue-200">
+                                            {TIER_DOCUMENT_TYPE_LABELS[doc.documentType] || doc.documentType}
+                                        </Badge>
+                                        {badge && (
+                                            <Badge className={`text-[10px] px-1.5 py-0 border ${badge.className}`}>
+                                                {badge.label}
+                                            </Badge>
+                                        )}
+                                        {doc.file?.size ? (
+                                            <span className="text-[10px] text-gray-400">{formatSize(doc.file.size)}</span>
+                                        ) : null}
+                                        {doc.uploadedAt && (
+                                            <span className="text-[10px] text-gray-400">
+                                                {new Date(doc.uploadedAt).toLocaleDateString('fr-FR')}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-gray-400 hover:text-blue-600"
+                                        onClick={() => handleDownload(doc)}
+                                    >
+                                        <Download className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-gray-400 hover:text-red-600"
+                                        disabled={deletingId === doc.id}
+                                        onClick={() => handleDelete(doc.id)}
+                                    >
+                                        {deletingId === doc.id
+                                            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                            : <Trash2 className="h-3.5 w-3.5" />}
+                                    </Button>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 text-gray-400 hover:text-blue-600"
-                                    onClick={() => handleDownload(doc)}
-                                >
-                                    <Download className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 text-gray-400 hover:text-red-600"
-                                    disabled={deletingId === doc.id}
-                                    onClick={() => handleDelete(doc.id)}
-                                >
-                                    {deletingId === doc.id
-                                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        : <Trash2 className="h-3.5 w-3.5" />}
-                                </Button>
-                            </div>
-                        </div>
-                    ))}
+                        )
+                    })}
                 </div>
             )}
         </div>

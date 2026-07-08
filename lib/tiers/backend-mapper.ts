@@ -63,12 +63,64 @@ function mapCanonicalTierFields(tierData: Record<string, any>): Record<string, a
     return mapped
 }
 
+function firstDefined<T>(...values: Array<T | null | undefined>): T | undefined {
+    for (const value of values) {
+        if (value !== undefined && value !== null && value !== "") return value
+    }
+    return undefined
+}
+
+/** Flatten nested salesAgentProfile (S4) onto commercial UI fields. */
+function mapSalesAgentProfile(raw: Record<string, any>): Record<string, any> {
+    const profile = raw.salesAgentProfile ?? {}
+    const commissionRate = firstDefined(profile.commissionRate, raw.commissionRate, raw.commission)
+    const contractStart = firstDefined(profile.contractStartDate, raw.contractStartDate)
+    const contractEnd = firstDefined(profile.contractEndDate, raw.contractEndDate)
+    return {
+        agentType: firstDefined(profile.agentType, raw.agentType),
+        matricule: firstDefined(profile.matricule, raw.matricule),
+        coveredZones: firstDefined(profile.coveredZones, raw.coveredZones),
+        specializations: firstDefined(profile.specializations, raw.specializations),
+        commission: commissionRate != null ? Number(commissionRate) : undefined,
+        commissionRate: commissionRate != null ? Number(commissionRate) : undefined,
+        contractStartDate: contractStart ? new Date(contractStart) : undefined,
+        contractEndDate: contractEnd ? new Date(contractEnd) : undefined,
+        salesAgentProfile: Object.keys(profile).length > 0 ? profile : undefined,
+    }
+}
+
+function buildSalesAgentProfilePayload(tierData: Record<string, any>): Record<string, any> | undefined {
+    const nested = tierData.salesAgentProfile && typeof tierData.salesAgentProfile === "object"
+        ? tierData.salesAgentProfile
+        : {}
+    const commissionRate = firstDefined(
+        nested.commissionRate,
+        tierData.commissionRate,
+        tierData.commission,
+    )
+    const profile: Record<string, any> = {
+        agentType: firstDefined(nested.agentType, tierData.agentType),
+        matricule: firstDefined(nested.matricule, tierData.matricule),
+        coveredZones: firstDefined(nested.coveredZones, tierData.coveredZones),
+        specializations: firstDefined(nested.specializations, tierData.specializations),
+        commissionRate: commissionRate != null ? Number(commissionRate) : undefined,
+        contractStartDate: firstDefined(nested.contractStartDate, tierData.contractStartDate),
+        contractEndDate: firstDefined(nested.contractEndDate, tierData.contractEndDate),
+    }
+    const cleaned = Object.fromEntries(
+        Object.entries(profile).filter(([, v]) => v !== "" && v !== null && v !== undefined),
+    )
+    return Object.keys(cleaned).length > 0 ? cleaned : undefined
+}
+
 /** Maps a backend third-party DTO to the frontend Tier shape. */
 export function mapBackendTierToFrontend(raw: Record<string, any>, type: TierType): Tier {
     const displayName = raw.displayName ?? raw.name ?? raw.referenceCode ?? ""
     const logoUri = raw.logoUri ?? raw.logoUrl
+    const agentFields = type === "commercial" ? mapSalesAgentProfile(raw) : {}
     return {
         ...raw,
+        ...agentFields,
         type,
         id: raw.id,
         name: displayName,
@@ -79,6 +131,7 @@ export function mapBackendTierToFrontend(raw: Record<string, any>, type: TierTyp
         prospect: raw.prospect ?? type === "prospect",
         logoUrl: logoUri,
         logoUri,
+        logoId: raw.logoId ?? extractLogoId(logoUri),
         email: raw.email ?? "",
         phoneNumber: raw.phoneNumber ?? raw.phone ?? "",
         vatSubject: raw.vatSubject,
@@ -124,11 +177,19 @@ export function buildCreateTierPayload(
         ...mapCanonicalTierFields(tierData),
     }
 
+    if (tierData.email) body.email = String(tierData.email).trim()
+    if (tierData.phoneNumber) body.phoneNumber = String(tierData.phoneNumber).trim()
+
     const resolvedLogoUri = tierData.logoUri ?? tierData.logoUrl
     const backendLogoUri = toBackendFileUri(resolvedLogoUri)
     if (backendLogoUri) body.logoUri = backendLogoUri
     const logoId = tierData.logoId ?? extractLogoId(resolvedLogoUri)
     if (logoId) body.logoId = logoId
+
+    if (type === "commercial") {
+        const salesAgentProfile = buildSalesAgentProfilePayload(tierData)
+        if (salesAgentProfile) body.salesAgentProfile = salesAgentProfile
+    }
 
     return Object.fromEntries(
         Object.entries(body).filter(([, v]) => v !== "" && v !== null && v !== undefined),
@@ -205,11 +266,23 @@ export function buildUpdateTierPayload(
         body.vatSubject = existingTier.vatSubject
     }
 
+    const email = updates.email ?? existingTier.email
+    if (email !== undefined && email !== null) body.email = String(email).trim()
+    const phoneNumber = updates.phoneNumber ?? existingTier.phoneNumber
+    if (phoneNumber !== undefined && phoneNumber !== null) {
+        body.phoneNumber = String(phoneNumber).trim()
+    }
+
     if (resolvedLogoUri !== undefined) {
         const backendLogoUri = toBackendFileUri(resolvedLogoUri)
         if (backendLogoUri) body.logoUri = backendLogoUri
     }
     if (logoId) body.logoId = logoId
+
+    if (type === "commercial") {
+        const salesAgentProfile = buildSalesAgentProfilePayload({ ...existingTier, ...updates })
+        if (salesAgentProfile) body.salesAgentProfile = salesAgentProfile
+    }
 
     return Object.fromEntries(
         Object.entries(body).filter(

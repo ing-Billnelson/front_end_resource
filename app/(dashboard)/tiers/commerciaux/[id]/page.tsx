@@ -18,6 +18,7 @@ import { AssignCompteDialog } from "@/components/tiers/assign-compte-dialog"
 import { EditTierDialog } from "@/components/tiers/forms/edit-tier-dialog"
 import { ResendCredentialsButton } from "@/components/tiers/resend-credentials-button"
 import { BankAccountsTab } from "@/components/tiers/tabs/bank-accounts-tab"
+import { TierDocumentsSection } from "@/components/tiers/TierDocumentsSection"
 import { toast } from "sonner"
 import { useConfirm } from "@/hooks/use-confirm"
 import { useTierDetail } from "@/hooks/use-tier-detail"
@@ -53,7 +54,7 @@ export default function CommercialDetailPage() {
     const { tier: commercialRaw, loading } = useTierDetail(id, "commercial")
     const commercial = commercialRaw as TiersCommercial | undefined
     const { openScheduler, updateTier, activateTier, deactivateTier, deleteTier } = useTiersStore()
-    const [activeTab, setActiveTab] = useState<'commissions' | 'affaires' | 'paiements' | 'actions' | 'bank_accounts'>('commissions')
+    const [activeTab, setActiveTab] = useState<'commissions' | 'affaires' | 'paiements' | 'actions' | 'documents' | 'bank_accounts'>('commissions')
     const [isToggling, setIsToggling] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const { ConfirmDialog, confirm } = useConfirm()
@@ -187,7 +188,7 @@ export default function CommercialDetailPage() {
             {/* KPI Cards */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 {[
-                    { label: 'Commission', value: `${commercial.commission || 0}%`, icon: DollarSign, color: 'text-green-600', bg: 'bg-green-50' },
+                    { label: 'Commission', value: `${(commercial.commissionRate ?? commercial.commission) || 0}%`, icon: DollarSign, color: 'text-green-600', bg: 'bg-green-50' },
                     { label: 'Affaires gagnées', value: `${affairesGagnees.length}/${(commercial.affaires || []).length}`, icon: TrendingUp, color: 'text-blue-600', bg: 'bg-blue-50' },
                     { label: 'Commission totale due', value: `${totalDu.toLocaleString('fr-FR')} XAF`, icon: Banknote, color: 'text-purple-600', bg: 'bg-purple-50' },
                     { label: 'Total versé', value: `${totalPaye.toLocaleString('fr-FR')} XAF`, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -249,6 +250,7 @@ export default function CommercialDetailPage() {
                             { key: 'affaires', label: `Affaires (${(commercial.affaires || []).length})`, icon: <TrendingUp className="h-3.5 w-3.5" /> },
                             { key: 'paiements', label: `Paiements (${(commercial.paiements || []).length})`, icon: <DollarSign className="h-3.5 w-3.5" /> },
                             { key: 'actions', label: `Actions (${(commercial.actions || []).length})`, icon: <Clock className="h-3.5 w-3.5" /> },
+                            { key: 'documents', label: 'Documents', icon: <FileText className="h-3.5 w-3.5" /> },
                             { key: 'bank_accounts', label: `Comptes Bancaires`, icon: <CreditCard className="h-3.5 w-3.5" /> },
                         ] as const).map(tab => (
                             <button
@@ -465,6 +467,12 @@ export default function CommercialDetailPage() {
                                     </div>
                                 )
                             })}
+                        </div>
+                    )}
+
+                    {activeTab === 'documents' && (
+                        <div className="rounded-xl border border-gray-200 bg-white p-5">
+                            <TierDocumentsSection tierId={commercial.id} />
                         </div>
                     )}
 

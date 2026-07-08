@@ -160,9 +160,9 @@ function tierToEditFormValues(tier: Tier): EditFormValues {
         certification: fournisseurData ? (fournisseurData.certification || "") : "",
         agentType: commercialData ? (commercialData.agentType || "") : "",
         matricule: commercialData ? (commercialData.matricule || "") : "",
-        commission: commercialData?.commission,
-        coveredZones: commercialData ? (commercialData.coveredZones || "") : "",
-        specializations: commercialData ? (commercialData.specializations || "") : "",
+        commission: commercialData?.commissionRate ?? commercialData?.commission,
+        coveredZones: commercialData ? (String(commercialData.coveredZones || "")) : "",
+        specializations: commercialData ? (String(commercialData.specializations || "")) : "",
         contractStartDate: commercialData?.contractStartDate
             ? new Date(commercialData.contractStartDate as any).toISOString().split("T")[0]
             : "",
@@ -640,14 +640,40 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                             <FormField control={form.control} name="coveredZones" render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Zones couvertes</FormLabel>
-                                                    <FormControl><Input placeholder="Ex: Douala, Littoral..." {...field} /></FormControl>
+                                                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Zone géographique" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="Littoral">Littoral (Douala)</SelectItem>
+                                                            <SelectItem value="Centre">Centre (Yaoundé)</SelectItem>
+                                                            <SelectItem value="Ouest">Ouest (Bafoussam)</SelectItem>
+                                                            <SelectItem value="Nord-Ouest">Nord-Ouest (Bamenda)</SelectItem>
+                                                            <SelectItem value="Adamaoua">Adamaoua (Ngaoundéré)</SelectItem>
+                                                            <SelectItem value="Nord">Nord (Garoua)</SelectItem>
+                                                            <SelectItem value="Extrême-Nord">Extrême-Nord (Maroua)</SelectItem>
+                                                            <SelectItem value="Est">Est (Bertoua)</SelectItem>
+                                                            <SelectItem value="Sud">Sud (Ebolowa)</SelectItem>
+                                                            <SelectItem value="Sud-Ouest">Sud-Ouest (Buea)</SelectItem>
+                                                            <SelectItem value="National">National (tout le Cameroun)</SelectItem>
+                                                            <SelectItem value="International">International (CEMAC)</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </FormItem>
                                             )} />
                                         </div>
                                         <FormField control={form.control} name="specializations" render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Spécialisations</FormLabel>
-                                                <FormControl><Input placeholder="Ex: Électronique, BTP..." {...field} /></FormControl>
+                                                <Select onValueChange={field.onChange} value={field.value || ""}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Marché cible" /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="B2B">B2B (Entreprises)</SelectItem>
+                                                        <SelectItem value="B2C">B2C (Particuliers)</SelectItem>
+                                                        <SelectItem value="B2G">B2G (Secteur public)</SelectItem>
+                                                        <SelectItem value="GRANDS_COMPTES">Grands comptes</SelectItem>
+                                                        <SelectItem value="PME">PME / TPE</SelectItem>
+                                                        <SelectItem value="EXPORT">Export</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
                                             </FormItem>
                                         )} />
                                         <div className="grid grid-cols-2 gap-4">
@@ -778,14 +804,12 @@ export function EditTierDialog({ tier, compact }: EditTierDialogProps) {
                                         </FormItem>
                                     )} />
                                 </div>
-                                {(tier as any).siret !== undefined && (
-                                    <FormField control={form.control} name="siret" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>SIRET</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
-                                        </FormItem>
-                                    )} />
-                                )}
+                                <FormField control={form.control} name="siret" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>SIRET</FormLabel>
+                                        <FormControl><Input placeholder="Optionnel" {...field} /></FormControl>
+                                    </FormItem>
+                                )} />
                             </TabsContent>
                         </Tabs>
 

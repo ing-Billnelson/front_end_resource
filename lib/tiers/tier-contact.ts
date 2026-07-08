@@ -69,9 +69,10 @@ function mergeContactIntoTier(tier: Tier, contact: Awaited<ReturnType<typeof loa
     if (!contact.email && !contact.phoneNumber && !contact.fax) return tier
     return {
         ...tier,
-        ...(contact.email ? { email: contact.email } : {}),
-        ...(contact.phoneNumber ? { phoneNumber: contact.phoneNumber } : {}),
-        ...(contact.fax ? { fax: contact.fax } : {}),
+        // Prefer native third_party fields (S1) over address-book when already present.
+        ...(contact.email && !tier.email ? { email: contact.email } : {}),
+        ...(contact.phoneNumber && !tier.phoneNumber ? { phoneNumber: contact.phoneNumber } : {}),
+        ...(contact.fax && !(tier as { fax?: string }).fax ? { fax: contact.fax } : {}),
     } as Tier
 }
 

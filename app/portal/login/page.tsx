@@ -176,8 +176,8 @@ function PortalLoginForm() {
                             Mot de passe oublié ?
                         </Link>
                         <p className="text-xs text-gray-400 leading-relaxed">
-                            Vos identifiants vous ont été transmis par votre partenaire commercial.
-                            Consultation de vos informations en lecture seule.
+                            Vos identifiants vous ont été transmis par e-mail lors de la création de votre compte.
+                            Vous pouvez mettre à jour votre photo et vos coordonnées dans votre profil.
                         </p>
                     </div>
                 </div>

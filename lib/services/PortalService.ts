@@ -53,6 +53,7 @@ export interface PortalProfile {
     preferredChannel?: string;
     logoUrl?: string;
     logoUri?: string;
+    logoId?: string;
     notes?: string;
     segment?: string;
     formeJuridique?: string;
@@ -181,6 +182,7 @@ export interface PortalDocument {
     documentType?: PortalDocumentType;
     label?: string;
     storedFileId?: string;
+    verificationStatus?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
     file?: {
         id?: string;
         publicUrl?: string;
@@ -188,6 +190,7 @@ export interface PortalDocument {
         contentType?: string;
         size?: number;
         createdAt?: string;
+        analysisStatus?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
     };
     uploadedBy?: string;
     uploadedAt: string;
@@ -242,6 +245,7 @@ function mapThirdPartyToProfile(raw: Record<string, any>): PortalProfile {
         preferredChannel: raw.preferredChannel,
         logoUrl: logoUri,
         logoUri,
+        logoId: raw.logoId,
         notes: raw.notes,
         segment: raw.segment,
         formeJuridique: raw.legalForm ?? raw.formeJuridique,
@@ -422,7 +426,16 @@ export class PortalService {
     }
 
     static async updateProfile(token: string, data: Partial<PortalProfile>): Promise<PortalProfile> {
-        const raw = await portalRequest<Record<string, any>>('/api/v1/portal/me', 'PATCH', data, token);
+        const payload: Record<string, unknown> = {};
+        const editableKeys: (keyof PortalProfile)[] = [
+            'phoneNumber', 'website', 'preferredChannel', 'notes',
+            'address', 'addressComplement', 'postalCode', 'city', 'country',
+            'logoId', 'logoUri', 'logoUrl',
+        ];
+        for (const key of editableKeys) {
+            if (data[key] !== undefined) payload[key] = data[key];
+        }
+        const raw = await portalRequest<Record<string, any>>('/api/v1/portal/me', 'PATCH', payload, token);
         return mapThirdPartyToProfile(raw);
     }
 

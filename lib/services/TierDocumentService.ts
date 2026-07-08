@@ -1,3 +1,7 @@
+import { OpenAPI } from '@/lib/generated/core/OpenAPI';
+import { request as __request } from '@/lib/generated/core/request';
+import { unwrap } from '@/lib/api-envelope';
+
 export type TierDocumentType =
     | 'REGISTRE_COMMERCE'
     | 'STATUTS'
@@ -8,15 +12,26 @@ export type TierDocumentType =
     | 'IDENTIFICATION'
     | 'AUTRE';
 
+export type KycDocumentType = 'ID_CARD' | 'PASSPORT' | 'DRIVER_LICENSE' | 'RESIDENCE_PERMIT';
+
+export type DocumentVerificationStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
 export const TIER_DOCUMENT_TYPE_LABELS: Record<TierDocumentType, string> = {
     REGISTRE_COMMERCE: 'Registre de Commerce',
-    STATUTS: 'Statuts de l\'Entreprise',
+    STATUTS: "Statuts de l'Entreprise",
     CARTE_CONTRIBUABLE: 'Carte de Contribuable',
     POUVOIR_SIGNATAIRE: 'Pouvoir Signataire',
     CONTRAT: 'Contrat',
     BILAN_FINANCIER: 'Bilan Financier',
-    IDENTIFICATION: 'Pièce d\'Identité',
+    IDENTIFICATION: "Pièce d'Identité",
     AUTRE: 'Autre',
+};
+
+export const KYC_DOCUMENT_TYPE_LABELS: Record<KycDocumentType, string> = {
+    ID_CARD: "Carte d'identité",
+    PASSPORT: 'Passeport',
+    DRIVER_LICENSE: 'Permis de conduire',
+    RESIDENCE_PERMIT: 'Titre de séjour',
 };
 
 export interface TierDocument {
@@ -25,6 +40,7 @@ export interface TierDocument {
     documentType: TierDocumentType;
     label?: string;
     storedFileId: string;
+    verificationStatus?: DocumentVerificationStatus;
     uploadedBy?: string;
     uploadedAt?: string;
     file?: {
@@ -33,36 +49,86 @@ export interface TierDocument {
         contentType: string;
         size: number;
         url?: string;
+        publicUrl?: string;
+        analysisStatus?: DocumentVerificationStatus;
+    };
+}
+
+function normalizeDocument(raw: any): TierDocument {
+    const file = raw?.file ?? {};
+    const verificationStatus =
+        raw?.verificationStatus ??
+        file?.analysisStatus ??
+        file?.verificationStatus ??
+        undefined;
+    const storedFileId = raw?.storedFileId ?? file?.id ?? '';
+    const publicUrl = file?.publicUrl ?? file?.url ?? (storedFileId ? `/api/files/${storedFileId}` : undefined);
+    return {
+        id: raw?.id ?? '',
+        tierId: raw?.tierId ?? '',
+        documentType: raw?.documentType,
+        label: raw?.label,
+        storedFileId,
+        verificationStatus,
+        uploadedBy: raw?.uploadedBy,
+        uploadedAt: raw?.uploadedAt,
+        file: storedFileId
+            ? {
+                  id: file?.id ?? storedFileId,
+                  originalFilename: file?.originalFilename ?? file?.fileName ?? raw?.label ?? 'document',
+                  contentType: file?.contentType ?? 'application/octet-stream',
+                  size: Number(file?.size ?? 0),
+                  url: publicUrl,
+                  publicUrl,
+                  analysisStatus: file?.analysisStatus ?? verificationStatus,
+              }
+            : undefined,
     };
 }
 
 /**
- * Tier documents.
- *
- * The legacy `/api/v1/tiers/{tierId}/documents` surface no longer exists. The new backend
- * manages documents through the generic `document-hub` / `document-governance` model
- * (`/api/document-hub/links`, `/api/document-hub/targets/{targetType}/{targetId}`), which
- * uses a different shape (upload via `/api/files`, then link to a target). Until that flow
- * is wired & validated against a running backend, these methods degrade gracefully.
+ * Documents justificatifs tiers — contrats S3 (file-core + VerifID pour IDENTIFICATION).
  */
-const UNAVAILABLE =
-    "La gestion documentaire des tiers a migré vers le nouveau hub documentaire et n'est pas encore reconnectée.";
-
 export class TierDocumentService {
-    public static listDocuments(_tierId: string): Promise<TierDocument[]> {
-        return Promise.resolve([]);
+    public static async listDocuments(tierId: string): Promise<TierDocument[]> {
+        const result = await __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/tiers/{tierId}/documents',
+            path: { tierId },
+        });
+        const docs = unwrap<any[]>(result);
+        return Array.isArray(docs) ? docs.map(normalizeDocument) : [];
     }
 
-    public static uploadDocument(
-        _tierId: string,
-        _file: File,
-        _documentType: TierDocumentType,
-        _label?: string,
+    public static async uploadDocument(
+        tierId: string,
+        file: File,
+        documentType: TierDocumentType,
+        label?: string,
+        kycDocumentType?: KycDocumentType,
     ): Promise<TierDocument> {
-        return Promise.reject(new Error(UNAVAILABLE));
+        const result = await __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/tiers/{tierId}/documents',
+            path: { tierId },
+            query: {
+                documentType,
+                label,
+                ...(documentType === 'IDENTIFICATION' && kycDocumentType
+                    ? { kycDocumentType }
+                    : {}),
+            },
+            formData: { file },
+            mediaType: 'multipart/form-data',
+        });
+        return normalizeDocument(unwrap<any>(result));
     }
 
-    public static deleteDocument(_tierId: string, _docId: string): Promise<void> {
-        return Promise.reject(new Error(UNAVAILABLE));
+    public static async deleteDocument(tierId: string, docId: string): Promise<void> {
+        await __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/tiers/{tierId}/documents/{documentId}',
+            path: { tierId, documentId: docId },
+        });
     }
 }

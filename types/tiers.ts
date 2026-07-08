@@ -293,6 +293,7 @@ export interface TierBase {
     avatar?: string;
     logoUrl?: string;
     logoUri?: string;
+    logoId?: string;
     email: string;
     phoneNumber: string;
     website?: string;
@@ -424,7 +425,9 @@ export interface CommissionFacture {
 export interface TiersCommercial extends TierBase {
     type: 'commercial';
     agentType?: TypeCommercial;
+    /** Taux de commission (%) — alias UI de salesAgentProfile.commissionRate */
     commission?: number;
+    commissionRate?: number;
     contractStartDate?: Date;
     contractEndDate?: Date;
     coveredZones?: ZoneCouverture;
@@ -433,10 +436,19 @@ export interface TiersCommercial extends TierBase {
     contact?: string;
     notes?: string;
     matricule?: string;
+    salesAgentProfile?: {
+        agentType?: string;
+        matricule?: string;
+        coveredZones?: string;
+        specializations?: string;
+        commissionRate?: number;
+        contractStartDate?: string;
+        contractEndDate?: string;
+    };
     clients?: string[];
     affaires?: Affaire[];
     paiements?: PaiementCommission[];
-    commissionFactures?: CommissionFacture[]; // Factures clients avec suivi commission
+    commissionFactures?: CommissionFacture[]; // Factures clients avec suivi commission (mock local)
 }
 
 export interface TiersProspect extends TierBase {
