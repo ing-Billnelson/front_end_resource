@@ -8,6 +8,7 @@ import {
   Cpu, FolderOpen, ShoppingCart, Users2,
   Warehouse, CheckCircle, TrendingUp,
   RefreshCw, BarChart2, Star,
+  Clock, Building2, Truck, Target,
 } from 'lucide-react';
 import { MarketingNavbar } from './marketing-navbar';
 import { MarketingFooter } from './marketing-footer';
@@ -18,16 +19,16 @@ import { TiersOdooComparison } from './tiers-odoo-comparison';
 
 const PAIN_POINTS = [
   {
-    before: 'Excel pour le stock, un logiciel pour la compta, un autre pour les clients…',
-    after: 'Tout sur une seule plateforme, connecté en temps réel.',
+    before: 'Vos clients sont dans Excel, vos fournisseurs dans WhatsApp, vos prospects dans un carnet…',
+    after: 'Clients, fournisseurs, prospects et commerciaux — un seul répertoire centralisé.',
   },
   {
-    before: 'Vous ressaisissez la même commande trois fois dans trois systèmes différents.',
-    after: 'Une commande confirmée génère automatiquement la facture et l\'écriture comptable.',
+    before: 'Vous ne savez plus qui relancer, ni quand le dernier contact a eu lieu.',
+    after: 'Historique complet, actions CRM et alertes de relance automatiques.',
   },
   {
-    before: 'En fin de mois, vous cherchez où est parti l\'argent.',
-    after: 'Votre trésorerie, vos comptes bancaires et votre caisse sont synchronisés en permanence.',
+    before: 'Chaque nouveau tiers implique une ressaisie dans la vente, la compta et la trésorerie.',
+    after: 'Un tiers créé une fois est réutilisé partout : commandes, factures, paiements, portail.',
   },
 ];
 
@@ -305,43 +306,109 @@ export function LandingPage() {
       {/* ── Navigation ── */}
       <MarketingNavbar />
 
-      {/* ── Hero ── */}
+      {/* ── Hero Tiers ── */}
       <section className="relative overflow-hidden pt-20 pb-24 px-6 lg:px-8">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-white" />
-        <div className="relative max-w-7xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-sm font-medium mb-8">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-            Conçu pour les entreprises africaines
-          </div>
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-blue-50/40" />
+        <div className="relative max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          <div className="text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-semibold tracking-wide uppercase mb-8">
+              Clients · Fournisseurs · Prospects
+            </div>
 
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-gray-900 leading-[1.05] mb-6">
-            Gérez toute votre<br />
-            <span className="text-blue-600">entreprise</span> en un seul endroit.
-          </h1>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 leading-[1.08] mb-6">
+              Vos clients, fournisseurs et prospects —{' '}
+              <span className="text-blue-600">au même endroit.</span>
+            </h1>
 
-          <p className="text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed mb-10">
-            Ventes, stock, comptabilité, trésorerie, ressources humaines — tout est connecté.
-            Chaque action se répercute automatiquement partout dans le système.
-            Fini les ressaisies, les erreurs et les outils qui ne se parlent pas.
-          </p>
+            <p className="text-lg md:text-xl text-gray-500 max-w-xl leading-relaxed mb-10">
+              Centralisez chaque relation commerciale, suivez vos relances et donnez à vos tiers
+              un portail libre-service. Une plateforme unique, sécurisée et conforme, pensée pour
+              les entreprises africaines.
+            </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <Button size="lg" onClick={() => setIsLoginOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-xl px-8 py-3 text-base font-semibold shadow-lg shadow-blue-100">
-              Démarrer gratuitement <ArrowRight className="h-5 w-5" />
-            </Button>
-            <Button size="lg" variant="outline" className="gap-2 rounded-xl px-8 py-3 text-base border-gray-200 text-gray-600">
-              <a href="/tarifs">Voir les tarifs</a>
-            </Button>
-          </div>
+            <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              <Button
+                size="lg"
+                onClick={() => setIsLoginOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-xl px-8 py-3 text-base font-semibold shadow-lg shadow-blue-100"
+              >
+                Accéder à mes tiers <ArrowRight className="h-5 w-5" />
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => setIsLoginOpen(true)}
+                className="gap-2 rounded-xl px-8 py-3 text-base border-gray-200 text-gray-600"
+              >
+                Créer un compte
+              </Button>
+            </div>
 
-          {/* Bande de confiance */}
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-gray-400">
-            {['Aucune carte bancaire requise', 'Prise en main en moins d\'une heure', 'Support en français', 'Conforme OHADA'].map((item) => (
-              <span key={item} className="flex items-center gap-1.5">
-                <CheckCircle className="h-4 w-4 text-green-500" />
-                {item}
+            <div className="flex flex-wrap items-center gap-6 text-sm text-gray-500">
+              <span className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-blue-500" />
+                Mise en route &lt; 1 jour
               </span>
-            ))}
+              <span className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-blue-500" />
+                Multi-organisations &amp; portail tiers
+              </span>
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-xl shadow-blue-100/50">
+              <div className="flex items-start justify-between gap-4 mb-6">
+                <div>
+                  <p className="text-lg font-bold text-gray-900">Répertoire — Clients &amp; Fournisseurs</p>
+                  <p className="text-sm text-gray-400 mt-1">Organisation · Douala</p>
+                </div>
+                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 border border-green-100">
+                  Actif
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-3">
+                  <span className="flex items-center gap-2 text-sm text-gray-600">
+                    <Users2 className="h-4 w-4 text-blue-500" />
+                    Clients actifs
+                  </span>
+                  <span className="text-sm font-bold text-gray-900">128</span>
+                </div>
+                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-3">
+                  <span className="flex items-center gap-2 text-sm text-gray-600">
+                    <Truck className="h-4 w-4 text-blue-500" />
+                    Fournisseurs
+                  </span>
+                  <span className="text-sm font-bold text-gray-900">45</span>
+                </div>
+                <div className="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-3">
+                  <span className="flex items-center gap-2 text-sm text-gray-600">
+                    <Target className="h-4 w-4 text-blue-500" />
+                    Prospects en cours
+                  </span>
+                  <span className="text-sm font-bold text-green-600">+ 23</span>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between rounded-2xl bg-blue-600 px-4 py-4 text-white">
+                <span className="text-sm font-medium">Complétude moyenne</span>
+                <span className="text-lg font-bold">87 %</span>
+              </div>
+            </div>
+
+            <div className="absolute -bottom-5 left-6 rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-lg">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-50">
+                  <CheckCircle className="h-5 w-5 text-green-500" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">Portail tiers</p>
+                  <p className="text-xs text-gray-400">12 comptes actifs</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -351,9 +418,9 @@ export function LandingPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              Vous vous reconnaissez dans ces situations ?
+              Vos tiers méritent mieux qu&apos;un fichier Excel
             </h2>
-            <p className="text-gray-500 text-lg">KSM a été conçu précisément pour les résoudre.</p>
+            <p className="text-gray-500 text-lg">KSM centralise chaque relation commerciale — du premier contact au portail client.</p>
           </div>
 
           <div className="space-y-4">
