@@ -15,7 +15,8 @@ import Link from 'next/link';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { completeLoginWithContext, discoverLoginContexts, registerUser, type LoginOrgOption, isEmailVerificationRequired } from '@/lib/api';
+import { completeLoginWithContext, discoverLoginContexts, probeLoginMfa, registerUser, type LoginOrgOption, isEmailVerificationRequired, type MfaChallenge } from '@/lib/api';
+import { MfaLoginStep } from '@/components/landing/mfa-login-step';
 import { useAuthStore } from '@/lib/stores/auth.store';
 import { toast } from 'sonner';
 import { RegisterSuccessSummary } from '@/components/landing/register-success-summary';
@@ -48,7 +49,8 @@ const registerSchema = z.object({
   username: z.string().optional(),
   email: z.string().min(1, 'Email requis').email('Email invalide'),
   phoneNumber: z.string().optional(),
-  company: z.string().min(1, 'Entreprise requise'),
+  company: z.string().optional(),
+  organizationCode: z.string().optional(),
   accountType: z.enum(['BUSINESS', 'PROSPECT'], {
     required_error: 'Choisissez un type de compte',
   }),
@@ -69,6 +71,9 @@ const registerSchema = z.object({
 }).refine(d => d.password === d.confirmPassword, {
   message: 'Les mots de passe ne correspondent pas',
   path: ['confirmPassword'],
+}).refine(d => Boolean(d.company?.trim() || d.organizationCode?.trim()), {
+  message: 'Indiquez le nom de votre entreprise ou un code organisation',
+  path: ['company'],
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -160,7 +165,8 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
   const [serverError, setServerError] = useState<string | null>(null);
-  const [loginStep, setLoginStep] = useState<'credentials' | 'organization'>('credentials');
+  const [loginStep, setLoginStep] = useState<'credentials' | 'mfa' | 'organization'>('credentials');
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
   const [selectionToken, setSelectionToken] = useState<string | null>(null);
   const [orgOptions, setOrgOptions] = useState<LoginOrgOption[]>([]);
   const [pendingEmail, setPendingEmail] = useState('');
@@ -186,6 +192,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
   const resetLoginFlow = () => {
     setLoginStep('credentials');
+    setMfaChallenge(null);
     setSelectionToken(null);
     setOrgOptions([]);
     setPendingEmail('');
@@ -203,6 +210,14 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     setServerError(null);
     setIsLoading(true);
     try {
+      const mfa = await probeLoginMfa(data.email, data.password);
+      if (mfa) {
+        setMfaChallenge(mfa);
+        setPendingEmail(data.email);
+        setLoginStep('mfa');
+        return;
+      }
+
       const discovered = await discoverLoginContexts(data as any);
       if (discovered.options.length > 1) {
         setSelectionToken(discovered.selectionToken);
@@ -223,6 +238,11 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleMfaSuccess = async () => {
+    const { organizationId } = useAuthStore.getState();
+    finishLogin(organizationId);
   };
 
   const handleSelectOrganization = async (option: LoginOrgOption) => {
@@ -263,9 +283,10 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
       const { confirmPassword, company, acceptMarketing, ...rest } = data;
       const session = await registerUser({
         ...rest,
-        company,
+        company: company ?? '',
+        organizationCode: rest.organizationCode,
         acceptMarketing: acceptMarketing === 'yes',
-        onboardingData: { tradeName: company },
+        onboardingData: { tradeName: company ?? rest.organizationCode },
       });
 
       if (isEmailVerificationRequired(session)) {
@@ -352,6 +373,15 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                 Retour
               </button>
             )}
+            {loginStep === 'mfa' && (
+              <button
+                type="button"
+                onClick={resetLoginFlow}
+                className="text-xs text-blue-600 hover:underline font-medium"
+              >
+                Retour
+              </button>
+            )}
           </div>
           <div className="flex items-center justify-center space-x-2">
             <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
@@ -382,7 +412,14 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
           {/* ── Connexion ── */}
           <TabsContent value="login" className="mt-4">
-            {loginStep === 'organization' ? (
+            {loginStep === 'mfa' && mfaChallenge ? (
+              <MfaLoginStep
+                challenge={mfaChallenge}
+                email={pendingEmail}
+                onSuccess={handleMfaSuccess}
+                onBack={resetLoginFlow}
+              />
+            ) : loginStep === 'organization' ? (
               <div className="space-y-3">
                 <p className="text-sm text-gray-600">
                   Votre compte est rattaché à plusieurs organisations. Sélectionnez celle que vous souhaitez utiliser.
@@ -535,7 +572,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="company">Entreprise <span className="text-red-500">*</span></Label>
+                <Label htmlFor="company">Entreprise</Label>
                 <div className="relative">
                   <Building2 className="absolute left-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
                   <Input
@@ -546,6 +583,18 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                   />
                 </div>
                 <FieldError message={registerForm.formState.errors.company?.message} />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="organizationCode">Code organisation (optionnel)</Label>
+                <Input
+                  id="organizationCode"
+                  placeholder="Ex: COMOPS-DLA"
+                  {...registerForm.register('organizationCode')}
+                />
+                <p className="text-xs text-gray-500">
+                  Si votre organisation vous a fourni un code, saisissez-le pour rejoindre son espace.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

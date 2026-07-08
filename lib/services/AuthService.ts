@@ -31,23 +31,15 @@ const _authFetch = (endpoint: string, options: RequestInit = {}): Promise<Respon
     });
 };
 
+import { forgotPasswordFlow, type ForgotPasswordResult } from '@/lib/auth/auth-flow';
+
 export class AuthService {
     static async logout(_token?: string): Promise<void> {
         return;
     }
 
-    static async forgotPassword(principal: string): Promise<Record<string, any>> {
-        const res = await fetch(`${_API_PREFIX}/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', ..._clientHeaders() },
-            body: JSON.stringify({ principal }),
-        });
-        if (!res.ok && res.status !== 204) {
-            let msg = `Erreur serveur (${res.status})`;
-            try { const e = await res.json(); msg = e.message || e.errorCode || msg; } catch { /* ignore */ }
-            throw new Error(msg);
-        }
-        try { return _unwrap<Record<string, any>>(await res.json()); } catch { return {}; }
+    static async forgotPassword(principal: string, contextId?: string, selectionToken?: string): Promise<ForgotPasswordResult> {
+        return forgotPasswordFlow(principal, contextId, selectionToken);
     }
 
     static async resetPassword(resetToken: string, newPassword: string): Promise<void> {

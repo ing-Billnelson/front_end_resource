@@ -1,32 +1,41 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CustomerManagementService } from '@/lib/services/CustomerManagementService';
 import { OrganizationsService } from '@/lib/services/OrganizationsService';
 import { BusinessActorsService } from '@/lib/services/BusinessActorsService';
 import { EmployeesRbacService } from '@/lib/services/EmployeesRbacService';
 import { CrmActionsService } from '@/lib/services/CrmActionsService';
-import { request as __request } from '@/lib/core/request';
+
+const generatedRequestMock = vi.hoisted(() => vi.fn().mockResolvedValue({}));
+const coreRequestMock = vi.hoisted(() => vi.fn().mockResolvedValue({}));
+
+vi.mock('@/lib/generated/core/request', () => ({
+    request: generatedRequestMock,
+}));
 
 vi.mock('@/lib/core/request', () => ({
-    request: vi.fn().mockResolvedValue({}),
+    request: coreRequestMock,
 }));
 
 describe('Frontend Compliance with Audit', () => {
+    beforeEach(() => {
+        generatedRequestMock.mockClear();
+        coreRequestMock.mockClear();
+    });
     
     it('CustomerManagementService.getAllCustomers should fetch all customers', async () => {
         await CustomerManagementService.getAllCustomers('tenant-1', 1, 20);
-        expect(__request).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        expect(generatedRequestMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'GET',
-            url: '/api/v1/customers',
+            url: '/api/customers',
             query: expect.objectContaining({
-                page: 1,
-                size: 20
+                organizationId: 'tenant-1',
             })
         }));
     });
 
     it('EmployeesRbacService.getEmployees should include pagination and filters', async () => {
         await EmployeesRbacService.getEmployees('john', 'agency-1', true, 'role-1', 'FULL_TIME', 0, 10);
-        expect(__request).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        expect(coreRequestMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'GET',
             url: '/api/v1/employees',
             query: expect.objectContaining({
@@ -44,9 +53,9 @@ describe('Frontend Compliance with Audit', () => {
     it('OrganizationsService.updateOrganization should use PATCH and CreateOrganizationRequest', async () => {
         const updateData = { websiteUrl: 'https://test.com', ceoName: 'CEO Name' };
         await OrganizationsService.updateOrganization('org-1', updateData as any);
-        expect(__request).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        expect(generatedRequestMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'PATCH',
-            url: '/organizations/{id}',
+            url: '/api/organizations/{organizationId}',
             body: updateData
         }));
     });
@@ -61,9 +70,9 @@ describe('Frontend Compliance with Audit', () => {
     it('BusinessActorsService.updateMyProfile should accept photoId', async () => {
         const profileUpdate = { photoId: 'photo-uuid-123' };
         await BusinessActorsService.updateMyProfile(profileUpdate);
-        expect(__request).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        expect(generatedRequestMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'PUT',
-            url: '/api/v1/actors/me',
+            url: '/api/actors/me',
             body: profileUpdate
         }));
     });

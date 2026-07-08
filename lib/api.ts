@@ -28,8 +28,10 @@ export {
     proxyAssetUrl,
     BFF_PROXY_BASE,
 } from "@/lib/api-config";
-export { unwrap } from "@/lib/api-envelope";
+export type { ForgotPasswordResult, MfaChallenge, PasswordResetContextOption, SignUpContextOption } from '@/lib/auth/auth-flow';
+export { confirmLoginMfa, discoverSignUpContexts, forgotPasswordFlow, probeLoginMfa } from '@/lib/auth/auth-flow';
 import { unwrap } from "@/lib/api-envelope";
+import { discoverSignUpContexts } from "@/lib/auth/auth-flow";
 
 const buildHeaders = (extra?: Record<string, string>): Record<string, string> => {
     const token = getAuthToken();
@@ -137,6 +139,14 @@ export const registerUser = async (data: RegisterData & {
     };
     if ((data as any).username) body.username = (data as any).username;
     if ((data as any).phoneNumber) body.phoneNumber = (data as any).phoneNumber;
+
+    if (data.organizationCode?.trim()) {
+        const discovered = await discoverSignUpContexts(data.organizationCode.trim());
+        const ctx = discovered.contexts[0];
+        body.tenantId = ctx.tenantId;
+        body.signUpSelectionToken = discovered.selectionToken;
+        body.contextId = ctx.contextId;
+    }
 
     const response = await fetch(`${API_PREFIX}/auth/sign-up`, {
         method: 'POST',

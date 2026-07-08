@@ -1,7 +1,7 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
+/**
+ * @deprecated Use `lib/api.ts` (`discoverLoginContexts`, `registerUser`) and `lib/auth/auth-flow.ts` instead.
+ * Legacy OpenAPI client — not wired to the BFF auth flow used by the landing modal.
+ */
 import type { AuthRequest } from '../models/AuthRequest';
 import type { AuthResponse } from '../models/AuthResponse';
 import type { PortalAuthResponse } from '../models/PortalAuthResponse';

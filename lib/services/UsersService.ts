@@ -18,4 +18,7 @@ export class UsersService {
     static updateOnboarding(requestBody: any): Promise<any> {
         return pick(UserControllerService.updateOnboarding({ requestBody }));
     }
+    static updateIdentityOnboarding(requestBody: any): Promise<any> {
+        return pick(UserControllerService.updateIdentityOnboarding({ requestBody }));
+    }
 }

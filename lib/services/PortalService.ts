@@ -54,6 +54,7 @@ export interface PortalProfile {
     logoUrl?: string;
     logoUri?: string;
     notes?: string;
+    segment?: string;
     formeJuridique?: string;
     address?: string;
     addressComplement?: string;

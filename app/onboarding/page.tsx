@@ -325,6 +325,25 @@ function ActorStep({ onSuccess, onError }: { onSuccess: () => void; onError: (ms
             if (tenantId && !useAuthStore.getState().tenantId) {
                 useAuthStore.getState().setTenantId(tenantId)
             }
+            try {
+                const { user } = useAuthStore.getState()
+                await UsersService.updateOnboarding({ step: 1, status: 'IN_PROGRESS' })
+                await UsersService.updateIdentityOnboarding({
+                    accountType: 'BUSINESS',
+                    businessType: 'SERVICES',
+                    step: 1,
+                    status: 'IN_PROGRESS',
+                    data: {
+                        tradeName: values.name,
+                        contactPhone: values.contactPhone,
+                        niu: values.niu,
+                        tradeRegistryNumber: values.tradeRegistryNumber,
+                        businessProfile: values.businessProfile,
+                    },
+                })
+            } catch {
+                // Non-blocking — le profil acteur est déjà créé côté backend.
+            }
             onSuccess()
         } catch (e: any) {
             if (e?.status === 409) {
@@ -467,6 +486,22 @@ function OrgStep({ onSuccess, onError }: { onSuccess: () => Promise<void>; onErr
                 } catch {
                     // Non-blocking — l'utilisateur pourra activer les services depuis l'UI.
                 }
+            }
+
+            try {
+                await UsersService.updateOnboarding({ step: 2, status: 'IN_PROGRESS' })
+                await UsersService.updateIdentityOnboarding({
+                    accountType: 'BUSINESS',
+                    step: 2,
+                    status: 'IN_PROGRESS',
+                    data: {
+                        organizationName: values.name,
+                        legalForm: values.legalForm,
+                        taxNumber: values.taxNumber,
+                    },
+                })
+            } catch {
+                // Non-blocking
             }
 
             await onSuccess()

@@ -1,28 +1,33 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SystemAuditsService } from '@/lib/services/SystemAuditsService';
-import { OpenAPI } from '@/lib/core/OpenAPI';
-import { request as __request } from '@/lib/core/request';
 
-vi.mock('@/lib/core/request', () => ({
-    request: vi.fn().mockResolvedValue([]),
+const requestMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock('@/lib/generated/core/request', () => ({
+    request: requestMock,
 }));
 
 describe('SystemAuditsService', () => {
+    beforeEach(() => {
+        requestMock.mockClear();
+    });
+
     it('should pass filters to getOrganizationActivity', async () => {
         await SystemAuditsService.getOrganizationActivity({ page: 0, size: 20 });
 
-        expect(__request).toHaveBeenCalledWith(OpenAPI, expect.objectContaining({
+        expect(requestMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'GET',
-            url: '/system-audits/organization',
+            url: '/api/administration/audit',
+            query: expect.objectContaining({ limit: 20 }),
         }));
     });
 
     it('should use default filters when not provided', async () => {
         await SystemAuditsService.getOrganizationActivity();
 
-        expect(__request).toHaveBeenCalledWith(OpenAPI, expect.objectContaining({
+        expect(requestMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             method: 'GET',
-            url: '/system-audits/organization',
+            url: '/api/administration/audit',
+            query: expect.objectContaining({ limit: 100 }),
         }));
     });
 });
