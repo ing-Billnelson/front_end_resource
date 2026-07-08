@@ -71,6 +71,11 @@ export const useAuthStore = create<AuthState>()(
 export function decodeAuthJwtPayload(): Record<string, unknown> | null {
   const token = getAuthToken();
   if (!token) return null;
+  return decodeJwtPayload(token);
+}
+
+/** Decode a JWT access token payload (no signature verification). */
+export function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
     const b64 = token.split(".")[1];
     if (!b64) return null;
@@ -130,6 +135,7 @@ export function resolveOrganizationFromJwt(): string | null {
   const organizationId =
     (payload.organizationId as string | undefined) ??
     (payload.org_id as string | undefined) ??
+    (payload.oid as string | undefined) ??
     null;
 
   if (organizationId) {

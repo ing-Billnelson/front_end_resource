@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { OrganizationsService } from "@/lib/services/OrganizationsService"
+import { ensureApiSession } from "@/lib/auth/ensure-session"
 import { useAuthStore } from "@/lib/stores/auth.store"
 
 /**
@@ -16,8 +17,14 @@ export function useOrganizationCover() {
 
     useEffect(() => {
         let cancelled = false
-        OrganizationsService.getMyOrganizations()
-            .then((orgs) => {
+        ;(async () => {
+            const session = await ensureApiSession()
+            if (!session || cancelled) {
+                if (!cancelled) setLogoUri(fallbackLogo)
+                return
+            }
+            try {
+                const orgs = await OrganizationsService.getMyOrganizations()
                 if (cancelled) return
                 const active =
                     orgs.find((o: { id?: string }) => o.id === organizationId) ?? orgs[0]
@@ -35,12 +42,12 @@ export function useOrganizationCover() {
                         )
                     }
                 }
-            })
-            .catch(() => {
+            } catch {
                 if (!cancelled) {
                     setLogoUri(fallbackLogo)
                 }
-            })
+            }
+        })()
         return () => {
             cancelled = true
         }

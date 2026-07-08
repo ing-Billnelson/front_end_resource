@@ -4,7 +4,7 @@
 import { API_PREFIX, clientAuthHeaders } from '@/lib/api-config';
 import { unwrap } from '@/lib/api-envelope';
 import type { AuthUser } from '@/lib/stores/auth.store';
-import { useAuthStore } from '@/lib/stores/auth.store';
+import { decodeJwtPayload, useAuthStore } from '@/lib/stores/auth.store';
 
 export type PasswordResetContextOption = {
   contextId: string;
@@ -58,8 +58,17 @@ export function mapLoginSession(
   fallbackEmail?: string,
 ): { token: string; tenantId?: string; user: AuthUser; organizationId?: string } {
   const token: string = session?.accessToken ?? session?.sessionToken ?? '';
-  const tenantId: string | undefined = session?.tenantId ?? undefined;
-  const organizationId: string | undefined = session?.organizations?.[0]?.organizationId ?? undefined;
+  const jwtClaims = token ? decodeJwtPayload(token) : null;
+  const tenantId: string | undefined =
+    session?.tenantId ??
+    (jwtClaims?.tid as string | undefined) ??
+    (jwtClaims?.tenantId as string | undefined) ??
+    undefined;
+  const organizationId: string | undefined =
+    session?.organizations?.[0]?.organizationId ??
+    (jwtClaims?.oid as string | undefined) ??
+    (jwtClaims?.organizationId as string | undefined) ??
+    undefined;
   const user: AuthUser = {
     id: session?.id ?? '',
     email: session?.email ?? fallbackEmail ?? '',

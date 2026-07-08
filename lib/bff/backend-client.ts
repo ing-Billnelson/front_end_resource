@@ -71,6 +71,20 @@ export async function proxyToBackend(
     }
   }
 
+  // Inject tenant/org from JWT when the client did not send context headers
+  if (!headers.get('x-tenant-id') || !headers.get('x-organization-id')) {
+    const { decodeJwtContextClaims, bearerTokenFromAuthHeader } = await import('@/lib/bff/jwt-claims');
+    const claims = decodeJwtContextClaims(
+      bearerTokenFromAuthHeader(request.headers.get('authorization')),
+    );
+    if (!headers.get('x-tenant-id') && claims.tenantId) {
+      headers.set('X-Tenant-Id', claims.tenantId);
+    }
+    if (!headers.get('x-organization-id') && claims.organizationId) {
+      headers.set('X-Organization-Id', claims.organizationId);
+    }
+  }
+
   // ── Build fetch options ───────────────────────────────────────────────────
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);

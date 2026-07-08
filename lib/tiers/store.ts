@@ -447,6 +447,10 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
     },
 
     resendCredentials: async (id, type) => {
+        const session = await ensureApiSession()
+        if (!session) {
+            throw new Error("Session expirée ou incomplète. Reconnectez-vous pour renvoyer les identifiants.")
+        }
         try {
             if (type === "client") {
                 await CustomerManagementService.resendCredentials(id)
@@ -461,6 +465,9 @@ export const useTiersStore = create<TiersStore>((set, get) => ({
             const msg: string = error?.message ?? ""
             if (msg.toLowerCase().includes("portail") || msg.toLowerCase().includes("compte")) {
                 throw new Error("Aucun compte portail pour ce tiers. Créez d'abord un accès via le menu portail.")
+            }
+            if (msg.includes("TENANT_CONTEXT") || msg.toLowerCase().includes("x-tenant-id")) {
+                throw new Error("Contexte tenant manquant. Déconnectez-vous puis reconnectez-vous.")
             }
             throw new Error(formatTierApiError(error))
         }
