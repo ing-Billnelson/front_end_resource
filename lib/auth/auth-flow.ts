@@ -124,10 +124,11 @@ export async function discoverSignUpContexts(organizationCode: string): Promise<
   return { selectionToken, contexts };
 }
 
-/** Detect MFA requirement via POST /auth/login (202 + CONFIRM_MFA). */
+/** @deprecated Ne pas appeler avant discover-contexts : /auth/login exige X-Tenant-Id (500 sinon). */
 export async function probeLoginMfa(principal: string, password: string): Promise<MfaChallenge | null> {
-  const { status, data } = await authPost<Record<string, any>>('/auth/login', { principal, password });
+  const { status, data, raw } = await authPost<Record<string, any>>('/auth/login', { principal, password });
   if (status === 401) throw new Error('Email ou mot de passe invalide.');
+  if (status >= 500) throw new Error(raw?.message || 'Erreur serveur lors de la connexion.');
   if (status !== 202) return null;
   const payload = unwrap<Record<string, any>>(data);
   if (payload?.status !== 'CONFIRM_MFA' && !payload?.mfaToken) return null;

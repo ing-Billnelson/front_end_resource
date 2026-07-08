@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { completeLoginWithContext, discoverLoginContexts, probeLoginMfa, registerUser, type LoginOrgOption, isEmailVerificationRequired, type MfaChallenge } from '@/lib/api';
+import { completeLoginWithContext, discoverLoginContexts, registerUser, type LoginOrgOption, isEmailVerificationRequired, type MfaChallenge } from '@/lib/api';
 import { MfaLoginStep } from '@/components/landing/mfa-login-step';
 import { useAuthStore } from '@/lib/stores/auth.store';
 import { toast } from 'sonner';
@@ -210,14 +210,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     setServerError(null);
     setIsLoading(true);
     try {
-      const mfa = await probeLoginMfa(data.email, data.password);
-      if (mfa) {
-        setMfaChallenge(mfa);
-        setPendingEmail(data.email);
-        setLoginStep('mfa');
-        return;
-      }
-
+      // discover-contexts → select-context (pas de POST /auth/login sans tenant : 500 en prod)
       const discovered = await discoverLoginContexts(data as any);
       if (discovered.options.length > 1) {
         setSelectionToken(discovered.selectionToken);
